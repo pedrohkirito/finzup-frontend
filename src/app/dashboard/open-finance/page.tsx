@@ -183,7 +183,7 @@ export default function OpenFinancePage() {
           <Landmark className="h-6 w-6 text-brand-500" aria-hidden /> Open Finance
         </h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          A Finzup só lê saldos, transações, faturas e investimentos. Nada é pago nem transferido. As compras confirmadas caem na{' '}
+          A Finzup só lê saldos, transações, faturas e investimentos. Nada é pago nem transferido. Se as contas já estão no Meu Pluggy, escolha o conector MeuPluggy no widget. As compras confirmadas caem na{' '}
           <Link href="/dashboard/importar" className="text-brand-600 underline dark:text-brand-400">
             conferência de extratos
           </Link>
@@ -306,7 +306,7 @@ export default function OpenFinancePage() {
             </ul>
           )}
           {items.data && items.data.length === 0 && (
-            <p className="text-sm text-slate-500">Nenhum banco conectado. A autorização acontece no app do banco.</p>
+            <p className="text-sm text-slate-500">Nenhum banco conectado. No widget, escolha o banco ou o conector MeuPluggy.</p>
           )}
         </>
       )}
