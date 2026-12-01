@@ -6,6 +6,7 @@ import { useMonthStore } from '@/hooks/use-month';
 import { useMonthSummary } from '@/hooks/use-month-summary';
 import { SummaryCards } from '@/components/dashboard/summary-cards';
 import { TipsStrip } from '@/components/dashboard/tips-strip';
+import { SettlementSessionCard } from '@/components/baby-steps/settlement-session';
 import { ScopeBreakdownCard } from '@/components/dashboard/scope-breakdown-card';
 import { useBusinessEnabled, useScopeFilter, useScopeLabel } from '@/hooks/use-finance-scope';
 
@@ -33,6 +34,7 @@ export default function DashboardPage() {
         description={scopeLabel ? `Visão geral das suas finanças · ${scopeLabel}` : 'Visão geral das suas finanças'}
         actions={<ExportButton />}
       />
+      <SettlementSessionCard monthId={selectedMonthId} />
       <SummaryCards summary={summary} />
       {businessEnabled && scope === 'all' && summary.scopeBreakdown && (
         <ScopeBreakdownCard breakdown={summary.scopeBreakdown} spaces={summary.spaceBreakdown} />

@@ -36,6 +36,7 @@ const ENTRY_KEYS = [
   ['baby-steps'],
   ['owner-dashboard'],
   ['pro-labore'],
+  ['settlement'],
 ];
 
 export function useStatementImports() {

@@ -11,6 +11,7 @@ export const MONTH_ENTRY_RELATED_KEYS: QueryKey[] = [
   ['bank-accounts'],
   ['baby-steps'],
   ['owner-dashboard'],
+  ['settlement'],
 ];
 
 /** CRUD otimista em listas do React Query (receitas, doações, aportes, etc.). */

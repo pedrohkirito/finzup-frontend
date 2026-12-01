@@ -1,0 +1,344 @@
+'use client';
+
+import { useState, type ButtonHTMLAttributes } from 'react';
+import Link from 'next/link';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { AlertTriangle, Check, ChevronRight, CreditCard, Heart, Landmark, Receipt, Snowflake, type LucideIcon } from 'lucide-react';
+import { api } from '@/lib/api';
+import { cn, formatCurrency } from '@/lib/utils';
+import { useBabySteps } from '@/hooks/use-baby-steps';
+import { useCommitImport } from '@/hooks/use-statement-imports';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { CurrencyInput } from '@/components/ui/currency-input';
+import { Input } from '@/components/ui/input';
+
+type Spend = { categoryId: string | null; categoryName: string; amount: number };
+type Split = {
+  titheDue: number;
+  tithePaid: number;
+  tithePercent: number | null;
+  minimums: Array<{ id: string; name: string; due: number; paid: number; target: boolean }>;
+  minimumsDue: number;
+  fixedDue: number;
+  fixedSpent: number;
+  attackPlanned: number;
+  attackPaid: number;
+  attackRemaining: number;
+  eatenAmount: number;
+  targetDebtName: string | null;
+  freeToSpend: number;
+  eatenBy: Spend[];
+  locked: boolean;
+};
+type PendingLine = { id: string; date: string; name: string; amount: number };
+type PendingGroup = { importId: string; accountName: string; count: number; lines: PendingLine[] };
+export type SettlementSession = {
+  active: boolean;
+  monthId: string | null;
+  pendingCount: number;
+  pending: PendingGroup[];
+  split: Split | null;
+};
+
+function dayLabel(iso: string) {
+  const [, month, day] = iso.split('-');
+  return day && month ? `${day}/${month}` : iso;
+}
+
+export function SettlementSessionCard({ monthId }: { monthId: string }) {
+  const { data: steps } = useBabySteps();
+  const enabled = steps?.currentKey === 'debt_snowball';
+  const queryClient = useQueryClient();
+  const { data } = useQuery({
+    queryKey: ['settlement', monthId],
+    queryFn: () => api.get<SettlementSession>(`/baby-steps/settlement?monthId=${monthId}`),
+    enabled,
+  });
+
+  if (!enabled || !data?.active || !data.split) return null;
+  return <SettlementBody monthId={monthId} session={data} onChange={() => queryClient.invalidateQueries({ queryKey: ['settlement', monthId] })} />;
+}
+
+function SettlementBody({
+  monthId,
+  session,
+  onChange,
+}: {
+  monthId: string;
+  session: SettlementSession;
+  onChange: () => void;
+}) {
+  const split = session.split!;
+  const commit = useCommitImport();
+  const queryClient = useQueryClient();
+  const [name, setName] = useState('');
+  const [amount, setAmount] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const lock = useMutation({
+    mutationFn: () => api.post<{ nextMonthId: string }>('/baby-steps/settlement/lock', { monthId }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['settlement'] });
+      onChange();
+    },
+  });
+  const target = split.targetDebtName ?? 'a menor dívida';
+
+  const saveMissing = async () => {
+    const trimmed = name.trim();
+    if (!trimmed || amount <= 0) return;
+    setSaving(true);
+    try {
+      await api.post(`/months/${monthId}/expenses`, { name: trimmed, amount, notes: 'Fora do extrato' });
+      setName('');
+      setAmount(0);
+      await queryClient.invalidateQueries({ queryKey: ['settlement', monthId] });
+      await queryClient.invalidateQueries({ queryKey: ['expenses'] });
+      await queryClient.invalidateQueries({ queryKey: ['summary'] });
+      await queryClient.invalidateQueries({ queryKey: ['baby-steps'] });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const points = attentionPoints(split, target);
+  const openPoints = points.filter((point) => !point.done);
+  const donePoints = points.filter((point) => point.done);
+  const attackEaten = split.eatenAmount > 0.009;
+
+  return (
+    <section className="space-y-4">
+      <div className="rounded-[1.25rem] border border-brand-100 bg-gradient-to-br from-brand-50 to-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_rgba(15,23,42,0.05)] sm:p-6 dark:border-white/10 dark:from-brand-500/15 dark:to-white/[0.04] dark:shadow-none">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Livre para gastar</p>
+            <p
+              className={cn(
+                'mt-2 truncate text-3xl font-bold tracking-tight sm:text-4xl',
+                attackEaten ? 'text-red-500 dark:text-red-400' : 'brand-gradient-text',
+              )}
+            >
+              {formatCurrency(split.freeToSpend)}
+            </p>
+            <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">Passo 2 · {target}</p>
+          </div>
+          <div
+            className={cn(
+              'icon-chip',
+              attackEaten
+                ? 'bg-red-500/15 text-red-500 dark:bg-red-500/15 dark:text-red-400'
+                : 'bg-brand-500/15 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300',
+            )}
+          >
+            <Snowflake className="h-4 w-4" />
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        {openPoints.map((point) => (
+          <PointCard key={point.key} point={point} />
+        ))}
+        {split.eatenBy.length > 0 && (
+          <Card className="relative col-span-2 overflow-hidden p-4 pt-5 xl:col-span-2">
+            <span className="absolute inset-x-0 top-0 h-[3px] bg-orange-700" />
+            <div className="icon-chip bg-orange-700/10 text-orange-800 dark:bg-orange-500/15 dark:text-orange-300">
+              <AlertTriangle className="h-4 w-4" />
+            </div>
+            <p className="mt-3 text-xs font-medium text-slate-500 dark:text-slate-400">Comeu o ataque</p>
+            <ul className="mt-2 space-y-1.5">
+              {split.eatenBy.map((row) => (
+                <li key={`${row.categoryId ?? row.categoryName}`} className="flex items-baseline justify-between gap-3">
+                  <span className="truncate text-sm text-slate-600 dark:text-slate-300">{row.categoryName}</span>
+                  <span className="shrink-0 text-sm font-semibold tabular-nums text-orange-800 dark:text-orange-300">
+                    {formatCurrency(row.amount)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+        {session.pending.map((group) => (
+          <Card key={group.importId} className="relative col-span-2 overflow-hidden p-4 pt-5 xl:col-span-2">
+            <span className="absolute inset-x-0 top-0 h-[3px] bg-brand-500" />
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="icon-chip bg-brand-500/15 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
+                  <Landmark className="h-4 w-4" />
+                </div>
+                <p className="mt-3 truncate text-xs font-medium text-slate-500 dark:text-slate-400">{group.accountName}</p>
+                <p className="mt-1 text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+                  {group.count} para confirmar
+                </p>
+              </div>
+              <Button size="sm" variant="outline" disabled={commit.isPending} onClick={() => commit.mutate(group.importId, { onSuccess: onChange })}>
+                Confirmar
+              </Button>
+            </div>
+            <ul className="mt-3 space-y-1">
+              {group.lines.map((line) => (
+                <li key={line.id} className="flex justify-between gap-3 text-xs text-slate-500">
+                  <span className="truncate">{dayLabel(line.date)} · {line.name}</span>
+                  <span className="shrink-0 tabular-nums">{formatCurrency(line.amount)}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        ))}
+        {donePoints.map((point) => (
+          <PointCard key={point.key} point={point} />
+        ))}
+      </div>
+
+      {adding && (
+        <form
+          className="grid gap-2 sm:grid-cols-[1fr_9rem_auto]"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void saveMissing();
+          }}
+        >
+          <Input value={name} onChange={(event) => setName(event.target.value)} placeholder="Nome do gasto" aria-label="Nome do gasto" />
+          <CurrencyInput value={amount} onChange={setAmount} aria-label="Valor" />
+          <Button type="submit" className="h-10" disabled={saving || !name.trim() || amount <= 0}>
+            {saving ? 'Lançando...' : 'Lançar'}
+          </Button>
+        </form>
+      )}
+
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <TextAction onClick={() => setAdding((open) => !open)}>{adding ? 'Fechar' : 'Gasto fora do banco'}</TextAction>
+        <TextAction disabled={lock.isPending || split.locked} onClick={() => lock.mutate()}>
+          {split.locked || lock.isSuccess ? 'Travado no mês seguinte' : lock.isPending ? 'Travando...' : 'Travar no mês seguinte'}
+        </TextAction>
+        <Link href="/dashboard/importar" className="flex items-center gap-0.5 text-xs font-medium text-slate-500 transition-colors hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200">
+          Importar extrato
+          <ChevronRight className="h-3.5 w-3.5" />
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+type Point = {
+  key: string;
+  label: string;
+  done: boolean;
+  gap: number;
+  note: string;
+  icon: LucideIcon;
+};
+
+function covered(paid: number, due: number) {
+  return due <= 0.009 || paid + 0.009 >= due;
+}
+
+function attentionPoints(split: Split, target: string): Point[] {
+  const points: Point[] = [];
+
+  if (split.titheDue > 0.009) {
+    const done = covered(split.tithePaid, split.titheDue);
+    points.push({
+      key: 'tithe',
+      label: split.tithePercent != null ? `Dízimo ${split.tithePercent}%` : 'Dízimo',
+      done,
+      gap: Math.max(0, split.titheDue - split.tithePaid),
+      note: 'ainda não lançado',
+      icon: Heart,
+    });
+  }
+
+  for (const debt of split.minimums) {
+    if (debt.due <= 0.009 && debt.paid <= 0.009) continue;
+    const done = covered(debt.paid, debt.due);
+    points.push({
+      key: debt.id,
+      label: debt.name,
+      done,
+      gap: Math.max(0, debt.due - debt.paid),
+      note: debt.target ? 'dívida-alvo' : 'mínimo em aberto',
+      icon: debt.id === 'credit-card-bill' ? CreditCard : Landmark,
+    });
+  }
+
+  if (split.fixedDue > 0.009) {
+    const done = covered(split.fixedSpent, split.fixedDue);
+    points.push({
+      key: 'fixed',
+      label: 'Contas fixas',
+      done,
+      gap: Math.max(0, split.fixedDue - split.fixedSpent),
+      note: 'ainda não lançado',
+      icon: Receipt,
+    });
+  }
+
+  if (split.attackPlanned > 0.009) {
+    const unpaid = Math.max(0, split.attackRemaining - split.attackPaid);
+    if (unpaid > 0.009) {
+      points.push({
+        key: 'attack',
+        label: 'Ataque',
+        done: false,
+        gap: unpaid,
+        note: `falta ir para ${target}`,
+        icon: Snowflake,
+      });
+    } else if (split.eatenAmount <= 0.009) {
+      points.push({
+        key: 'attack',
+        label: 'Ataque',
+        done: true,
+        gap: 0,
+        note: '',
+        icon: Snowflake,
+      });
+    }
+  }
+
+  return points;
+}
+
+function PointCard({ point }: { point: Point }) {
+  const Icon = point.done ? Check : point.icon;
+  return (
+    <Card className="relative overflow-hidden p-4 pt-5">
+      <span className={cn('absolute inset-x-0 top-0 h-[3px]', point.done ? 'bg-brand-green-500' : 'bg-orange-700')} />
+      <div
+        className={cn(
+          'icon-chip',
+          point.done
+            ? 'bg-brand-green-500/15 text-brand-green-700 dark:bg-brand-green-500/15 dark:text-brand-green-400'
+            : 'bg-orange-700/10 text-orange-800 dark:bg-orange-500/15 dark:text-orange-300',
+        )}
+      >
+        <Icon className="h-4 w-4" />
+      </div>
+      <p className="mt-3 truncate text-xs font-medium text-slate-500 dark:text-slate-400">{point.label}</p>
+      {point.done ? (
+        <p className="mt-1 text-sm font-semibold text-brand-green-700 dark:text-brand-green-400">Pago</p>
+      ) : (
+        <>
+          <p className="mt-1 truncate text-lg font-bold tracking-tight text-orange-800 sm:text-xl dark:text-orange-300">
+            {formatCurrency(point.gap)}
+          </p>
+          <p className="mt-1.5 truncate text-xs text-slate-400">{point.note}</p>
+        </>
+      )}
+    </Card>
+  );
+}
+
+function TextAction({ children, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      type="button"
+      className="flex items-center gap-0.5 text-xs font-medium text-slate-500 transition-colors hover:text-slate-800 disabled:opacity-50 dark:text-slate-400 dark:hover:text-slate-200"
+      {...props}
+    >
+      {children}
+      <ChevronRight className="h-3.5 w-3.5" />
+    </button>
+  );
+}

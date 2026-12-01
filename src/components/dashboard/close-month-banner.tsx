@@ -22,6 +22,14 @@ interface ClosePreview {
   investmentsToCarry?: { id: string; name: string; amount: string | number; day?: number | null }[];
   /** Transferências recorrentes (pró-labore etc.). */
   transfersToCarry?: { id: string; name: string; amount: string | number; day?: number | null }[];
+  settlement?: {
+    targetDebtName: string | null;
+    attackPlanned: number;
+    attackPaid: number;
+    freeToSpend: number;
+    eatenBy: { categoryName: string; amount: number }[];
+    locked: boolean;
+  } | null;
 }
 
 export function CloseMonthBanner({ month }: { month: FinancialMonth }) {
@@ -34,6 +42,20 @@ export function CloseMonthBanner({ month }: { month: FinancialMonth }) {
     queryFn: () => api.get<ClosePreview>(`/months/${month.id}/close-preview`),
     enabled: open && month.status === 'open',
   });
+
+  const [locking, setLocking] = useState(false);
+  const [locked, setLocked] = useState(false);
+
+  const handleLock = async () => {
+    setLocking(true);
+    try {
+      await api.post(`/baby-steps/settlement/lock`, { monthId: month.id });
+      setLocked(true);
+      await queryClient.invalidateQueries({ queryKey: ['settlement'] });
+    } finally {
+      setLocking(false);
+    }
+  };
 
   const handleClose = async () => {
     setLoading(true);
@@ -95,6 +117,25 @@ export function CloseMonthBanner({ month }: { month: FinancialMonth }) {
           <p className="text-sm text-slate-500">
             Receitas, doações, despesas recorrentes, aportes recorrentes e a meta de investimentos serão copiados para o próximo mês.
           </p>
+          {preview?.settlement && (
+            <div className="space-y-2 rounded-xl border border-slate-200 p-3 text-sm dark:border-white/10">
+              <p className="font-medium">Ataque de {preview.settlement.targetDebtName ?? 'a menor dívida'}</p>
+              <p className="text-slate-500">
+                Separado {formatCurrency(preview.settlement.attackPlanned)} · foi além do mínimo {formatCurrency(preview.settlement.attackPaid)} · livre para gastar {formatCurrency(preview.settlement.freeToSpend)}
+              </p>
+              {preview.settlement.eatenBy.length > 0 && (
+                <div className="text-slate-500">
+                  <p>O que comeu o ataque:</p>
+                  {preview.settlement.eatenBy.map((row) => (
+                    <p key={row.categoryName}>{row.categoryName} — {formatCurrency(row.amount)}</p>
+                  ))}
+                </div>
+              )}
+              <Button type="button" variant="outline" size="sm" onClick={handleLock} disabled={locking || locked}>
+                {locked ? 'Separação travada no mês seguinte' : locking ? 'Travando...' : 'Travar esta separação no mês seguinte'}
+              </Button>
+            </div>
+          )}
           {preview && (
             <ScrollArea className="max-h-64">
               <div className="space-y-3 text-sm">
