@@ -63,7 +63,7 @@ export function MobileNav() {
                 >
                   <Icon className="h-5 w-5" />
                 </span>
-                <span className="truncate">{label}</span>
+                <span className="max-w-full truncate">{navLabel(href, label)}</span>
               </Link>
             );
           })}

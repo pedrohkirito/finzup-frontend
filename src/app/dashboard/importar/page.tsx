@@ -420,6 +420,39 @@ function RulesCard() {
   );
 }
 
+function RecentActivity({
+  onOpenBatch,
+  onOpenImport,
+}: {
+  onOpenBatch: (id: string) => void;
+  onOpenImport: (id: string) => void;
+}) {
+  const { data: batches, isLoading: batchesLoading } = useStatementBatches();
+  const { data: imports, isLoading: importsLoading } = useStatementImports();
+  const hasBatches = (batches?.filter((batch) => batch.status !== 'discarded').length ?? 0) > 0;
+  const hasImports = (imports?.length ?? 0) > 0;
+
+  if (batchesLoading || importsLoading) return null;
+
+  if (!hasBatches && !hasImports) {
+    return (
+      <div className="rounded-[1.25rem] border border-dashed border-slate-200 px-6 py-10 text-center dark:border-white/10">
+        <p className="text-sm font-medium text-slate-700 dark:text-slate-200">Nenhum extrato enviado ainda</p>
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          Envie um arquivo acima para revisar os lançamentos antes de gravar no mês.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <RecentBatches onOpen={onOpenBatch} />
+      <RecentImports onOpen={onOpenImport} />
+    </>
+  );
+}
+
 export default function ImportarPage() {
   const canImport = useHasFeature('statement_import');
   const openFinance = useOpenFinance();
@@ -471,10 +504,9 @@ export default function ImportarPage() {
         </>
       ) : (
         <>
-          <ConferenceCard onCreated={setBatchId} />
           <UploadCard onUploaded={setActiveId} />
-          <RecentBatches onOpen={setBatchId} />
-          <RecentImports onOpen={setActiveId} />
+          <ConferenceCard onCreated={setBatchId} />
+          <RecentActivity onOpenBatch={setBatchId} onOpenImport={setActiveId} />
           <RulesCard />
         </>
       )}

@@ -16,7 +16,19 @@ export function ScopeTag({ scope, label }: { scope: 'personal' | 'business' | 'm
 }
 
 /** Texto curto "dia 5 · Itaú · PJ" para a linha do lançamento. */
-export function EntryExtrasMeta({ entry, recurring = false }: { entry: EntryExtras; recurring?: boolean }) {
+export function EntryExtrasMeta({
+  entry,
+  recurring = false,
+  hideDay = false,
+  prefix,
+}: {
+  entry: EntryExtras;
+  recurring?: boolean;
+  /** O dia já aparece no cabeçalho do grupo. */
+  hideDay?: boolean;
+  /** Trechos que vêm antes da conta e do escopo. O ponto só entra entre partes existentes. */
+  prefix?: Array<string | number | null | undefined | false>;
+}) {
   const { data: accounts } = useBankAccounts();
   const businessEnabled = useBusinessEnabled();
   const { spaces, businesses } = useActiveSpaces();
@@ -25,11 +37,12 @@ export function EntryExtrasMeta({ entry, recurring = false }: { entry: EntryExtr
   const account = entry.bankAccountId ? accounts?.find((a) => a.id === entry.bankAccountId) : undefined;
   const showScope = businessEnabled || entry.scope === 'business';
   const parts = [
-    entry.day ? (recurring ? `todo dia ${entry.day}` : `dia ${entry.day}`) : null,
+    ...(prefix ?? []),
+    !hideDay && entry.day ? (recurring ? `todo dia ${entry.day}` : `dia ${entry.day}`) : null,
     account?.name,
     showScope ? scopeLabel(entry.scope ?? 'personal', spaceName) : null,
-  ].filter(Boolean);
+  ].filter((part) => part !== null && part !== undefined && part !== false && part !== '');
 
   if (!parts.length) return null;
-  return <span> · {parts.join(' · ')}</span>;
+  return <span>{parts.join(' · ')}</span>;
 }

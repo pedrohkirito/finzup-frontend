@@ -31,6 +31,12 @@ export function getInstallmentProgress(plan: InstallmentPlanProgress, monthId?: 
   return { total, paid, currentNumber };
 }
 
+export function installmentProgressLabel(plan: InstallmentPlanProgress, monthId?: string | null) {
+  const { total, currentNumber, paid } = getInstallmentProgress(plan, monthId);
+  const label = currentNumber && total > 0 ? `${currentNumber} de ${total}` : `${paid} de ${total}`;
+  return `Parcela ${label}`;
+}
+
 export function InstallmentProgress({
   plan,
   monthId,
@@ -38,9 +44,5 @@ export function InstallmentProgress({
   plan: InstallmentPlanProgress;
   monthId?: string | null;
 }) {
-  const { total, currentNumber, paid } = getInstallmentProgress(plan, monthId);
-  const label =
-    currentNumber && total > 0 ? `${currentNumber} de ${total}` : `${paid} de ${total}`;
-
-  return <span>Parcela {label}</span>;
+  return <span>{installmentProgressLabel(plan, monthId)}</span>;
 }

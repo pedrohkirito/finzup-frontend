@@ -260,7 +260,7 @@ export default function FluxoDeCaixaPage() {
                     }
                     return (
                       <li key={d.day}>
-                        <details>
+                        <details open>
                           <summary className="cursor-pointer">{summary}</summary>
                           <ul className="pb-2">
                             {d.movements.map((m) => (

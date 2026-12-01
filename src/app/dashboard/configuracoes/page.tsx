@@ -116,6 +116,68 @@ function formatPeriodEnd(date: string | null | undefined) {
 }
 
 
+const SETTINGS_SECTIONS = [
+  { id: 'perfil', label: 'Perfil' },
+  { id: 'pagamento', label: 'Pagamento' },
+  { id: 'contas', label: 'Contas' },
+  { id: 'assinatura', label: 'Assinatura' },
+] as const;
+
+function SettingsSectionNav() {
+  const [active, setActive] = useState<(typeof SETTINGS_SECTIONS)[number]['id']>('perfil');
+
+  useEffect(() => {
+    const nodes = SETTINGS_SECTIONS.map((section) => document.getElementById(section.id)).filter(
+      (node): node is HTMLElement => !!node,
+    );
+    if (!nodes.length) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        const id = visible?.target.id;
+        if (id && SETTINGS_SECTIONS.some((section) => section.id === id)) {
+          setActive(id as (typeof SETTINGS_SECTIONS)[number]['id']);
+        }
+      },
+      { rootMargin: '-20% 0px -55% 0px', threshold: [0.15, 0.4, 0.75] },
+    );
+
+    nodes.forEach((node) => observer.observe(node));
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <nav className="sticky top-0 z-20 inline-flex max-w-full flex-wrap gap-1 rounded-xl bg-slate-100/95 p-1 backdrop-blur dark:border dark:border-white/[0.08] dark:bg-[#020618]/90">
+      {SETTINGS_SECTIONS.map((section) => {
+        const selected = active === section.id;
+        return (
+          <a
+            key={section.id}
+            href={`#${section.id}`}
+            aria-current={selected ? 'true' : undefined}
+            className={cn(
+              'rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
+              selected
+                ? 'bg-white text-brand-800 shadow-sm dark:bg-white/[0.1] dark:text-brand-300'
+                : 'text-slate-600 hover:bg-brand-50 hover:text-brand-800 dark:text-slate-300 dark:hover:bg-brand-500/15 dark:hover:text-brand-300',
+            )}
+            onClick={(event) => {
+              event.preventDefault();
+              setActive(section.id);
+              document.getElementById(section.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }}
+          >
+            {section.label}
+          </a>
+        );
+      })}
+    </nav>
+  );
+}
+
 export default function ConfiguracoesPage() {
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -224,25 +286,10 @@ export default function ConfiguracoesPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Configurações" description="Perfil, segurança e métodos de pagamento" />
-      <nav className="inline-flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 text-slate-500 dark:border dark:border-white/[0.08] dark:bg-white/[0.05]">
-        {[
-          ['#perfil', 'Perfil'],
-          ['#pagamento', 'Pagamento'],
-          ['#contas', 'Contas'],
-          ['#assinatura', 'Assinatura'],
-        ].map(([href, label]) => (
-          <a
-            key={href}
-            href={href}
-            className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-brand-50 hover:text-brand-800 dark:text-slate-300 dark:hover:bg-brand-500/15 dark:hover:text-brand-300"
-          >
-            {label}
-          </a>
-        ))}
-      </nav>
+      <SettingsSectionNav />
 
       {/* ── Perfil ── */}
-      <Card id="perfil">
+      <Card id="perfil" className="scroll-mt-16">
         <CardContent className="p-0">
           {!editingProfile ? (
             <>
@@ -390,7 +437,7 @@ export default function ConfiguracoesPage() {
       </Card>
 
       {/* ── Métodos de pagamento ── */}
-      <Card id="pagamento">
+      <Card id="pagamento" className="scroll-mt-16">
         <CardHeader className="flex flex-col gap-3 pb-3 sm:flex-row sm:items-center sm:justify-between">
           <CardTitle className="flex items-center gap-2.5 text-base">
             <div className="icon-chip bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
@@ -515,7 +562,7 @@ export default function ConfiguracoesPage() {
       <AddPaymentMethodDialog open={addMethodOpen} onOpenChange={setAddMethodOpen} />
 
       {/* ── Contas bancárias e PF/PJ ── */}
-      <div id="contas" className="space-y-6">
+      <div id="contas" className="scroll-mt-16 space-y-6">
       <BankAccountsCard />
       <BusinessScopeCard />
       <WhatsAppCard />
@@ -591,7 +638,7 @@ export default function ConfiguracoesPage() {
       </Card>
 
       {/* ── Assinatura ── */}
-      <Card id="assinatura" className="border-slate-200 dark:border-white/[0.08]">
+      <Card id="assinatura" className="scroll-mt-16 border-slate-200 dark:border-white/[0.08]">
         <CardHeader>
           <CardTitle className="flex items-center gap-2.5 text-base">
             <div className="icon-chip bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">

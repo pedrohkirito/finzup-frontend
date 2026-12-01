@@ -1,5 +1,8 @@
+'use client';
+
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { useEntryDragHandle } from '@/components/finance/entry-drag-handle';
 
 type ExpenseCardLayoutProps = {
   dragHandle?: ReactNode;
@@ -42,11 +45,12 @@ export function ExpenseCardLayout({
   children,
 }: ExpenseCardLayoutProps) {
   const detail = meta || badges || progress?.label;
+  const handle = dragHandle ?? useEntryDragHandle();
 
   return (
-    <div className="group px-3.5 py-3.5">
+    <div className="group px-3.5 py-3">
       <div className="flex items-start gap-2">
-        {dragHandle}
+        {handle}
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
             <p className="min-w-0 truncate text-sm font-medium text-slate-900 dark:text-white">{title}</p>

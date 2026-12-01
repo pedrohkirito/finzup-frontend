@@ -9,6 +9,7 @@ import { api } from '@/lib/api';
 import { useMonthStore, useMonths } from '@/hooks/use-month';
 import { useOptimisticList } from '@/hooks/use-optimistic-list';
 import { useReorder } from '@/hooks/use-reorder';
+import { financeTones } from '@/lib/finance-tones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FormCurrencyInput } from '@/components/ui/currency-input';
@@ -18,7 +19,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { PaymentMethodField } from '@/components/payment-methods/payment-method-field';
 import { ItemActions } from '@/components/despesas/item-actions';
 import { ExpenseCardLayout } from '@/components/despesas/expense-card-layout';
-import { SortableList } from '@/components/despesas/sortable-list';
+import { CategoryChip, DatedEntryList, EmptyEntries, SignedAmount } from '@/components/finance/dated-entry-list';
 import { formatCurrency } from '@/lib/utils';
 import type { DonationEntry, PaymentMethod } from '@/types';
 import { Plus } from 'lucide-react';
@@ -148,7 +149,9 @@ export default function DoacoesPage() {
         description={
           <>
             Total do mês{' '}
-            <span className="font-semibold text-slate-900 dark:text-white">{formatCurrency(totalDonated)}</span>
+            <span className={`font-semibold ${financeTones.donation.amount}`}>
+              {formatCurrency(totalDonated)}
+            </span>
           </>
         }
         actions={
@@ -189,50 +192,55 @@ export default function DoacoesPage() {
         }
       />
 
-      <div className="grid gap-3">
-        {entries?.length === 0 && (
-          <p className="rounded-[1.25rem] border border-dashed border-slate-200 px-6 py-10 text-center text-sm text-slate-500 dark:border-white/10 dark:text-slate-400">
-            Nenhuma doação neste mês.
-          </p>
-        )}
-        {entries && entries.length > 0 && (
-          <SortableList
-            items={entries}
-            sortable={!!isMonthOpen}
-            onReorder={(items) =>
-              reorder(['donations', selectedMonthId!], `/months/${selectedMonthId}/donations/reorder`, items)
-            }
-          >
-            {(entry, dragHandle) => (
-              <ExpenseCardLayout
-                key={entry.id}
-                dragHandle={dragHandle}
-                title={entry.name}
-                meta={
-                  <>
-                    {[entry.budgetTemplate?.name, entry.paymentMethod?.name, entry.carryForward ? 'Repete' : null]
-                      .filter(Boolean)
-                      .join(' · ')}
-                    <EntryExtrasMeta entry={entry} recurring={entry.carryForward} />
-                  </>
-                }
-                amount={
-                  <span className="text-slate-900 dark:text-white">
-                    {formatCurrency(Number(entry.amount))}
-                  </span>
-                }
-                actions={
-                  <ItemActions
-                    readOnly={!isMonthOpen}
-                    onEdit={() => openEdit(entry)}
-                    onDelete={() => optimistic.remove(entry.id, () => api.delete(`/months/${selectedMonthId}/donations/${entry.id}`))}
-                  />
-                }
-              />
-            )}
-          </SortableList>
-        )}
-      </div>
+      {entries?.length === 0 && (
+        <EmptyEntries
+          message="Nenhuma doação neste mês."
+          action={
+            isMonthOpen ? (
+              <Button variant="outline" className="h-11" onClick={() => setOpen(true)}>
+                <Plus className="h-4 w-4" />
+                Adicionar doação
+              </Button>
+            ) : null
+          }
+        />
+      )}
+      {entries && entries.length > 0 && (
+        <DatedEntryList
+          items={entries}
+          sortable={!!isMonthOpen}
+          onReorder={(items) =>
+            reorder(['donations', selectedMonthId!], `/months/${selectedMonthId}/donations/reorder`, items)
+          }
+        >
+          {(entry) => (
+            <ExpenseCardLayout
+              title={entry.name}
+              meta={
+                <EntryExtrasMeta
+                  entry={entry}
+                  recurring={entry.carryForward}
+                  hideDay
+                  prefix={[
+                    entry.paymentMethod?.name,
+                    entry.carryForward ? 'Repete' : null,
+                    entry.notes,
+                  ]}
+                />
+              }
+              badges={entry.budgetTemplate?.name ? <CategoryChip name={entry.budgetTemplate.name} /> : null}
+              amount={<SignedAmount tone="donation" value={Number(entry.amount)} />}
+              actions={
+                <ItemActions
+                  readOnly={!isMonthOpen}
+                  onEdit={() => openEdit(entry)}
+                  onDelete={() => optimistic.remove(entry.id, () => api.delete(`/months/${selectedMonthId}/donations/${entry.id}`))}
+                />
+              }
+            />
+          )}
+        </DatedEntryList>
+      )}
 
       <Dialog open={!!editTarget} onOpenChange={(open) => !open && setEditTarget(null)}>
         <DialogContent>

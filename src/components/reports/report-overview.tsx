@@ -155,10 +155,8 @@ export function ReportOverview({
       )}
 
       {hasExpenses && expenseDistributionItems.length > 0 && (
-        <details className="rounded-[1.25rem] border border-slate-200/70 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_rgba(15,23,42,0.05)] dark:border-white/10 dark:bg-white/[0.05] dark:shadow-none">
-          <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-slate-800 dark:text-slate-100">
-            Despesas
-          </summary>
+        <section className="rounded-[1.25rem] border border-slate-200/70 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_rgba(15,23,42,0.05)] dark:border-white/10 dark:bg-white/[0.05] dark:shadow-none">
+          <h2 className="px-4 py-3 text-sm font-medium text-slate-800 dark:text-slate-100">Despesas</h2>
           <div className="space-y-6 px-4 pb-4">
             <ReportIncomeCompositionChart
               items={expenseDistributionItems.map((item) => ({
@@ -174,16 +172,14 @@ export function ReportOverview({
               <ReportTopExpenses expenses={expenses} embedded />
             </div>
           </div>
-        </details>
+        </section>
       )}
 
       {children && (
-        <details className="rounded-[1.25rem] border border-slate-200/70 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_rgba(15,23,42,0.05)] dark:border-white/10 dark:bg-white/[0.05] dark:shadow-none">
-          <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-slate-800 dark:text-slate-100">
-            Outros gráficos
-          </summary>
+        <section className="rounded-[1.25rem] border border-slate-200/70 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_rgba(15,23,42,0.05)] dark:border-white/10 dark:bg-white/[0.05] dark:shadow-none">
+          <h2 className="px-4 py-3 text-sm font-medium text-slate-800 dark:text-slate-100">Outros gráficos</h2>
           <div className="px-4 pb-4">{children}</div>
-        </details>
+        </section>
       )}
     </div>
   );

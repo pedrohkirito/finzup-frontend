@@ -9,6 +9,7 @@ import { api } from '@/lib/api';
 import { useMonthStore, useMonths } from '@/hooks/use-month';
 import { useOptimisticList } from '@/hooks/use-optimistic-list';
 import { useReorder } from '@/hooks/use-reorder';
+import { financeTones } from '@/lib/finance-tones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FormCurrencyInput } from '@/components/ui/currency-input';
@@ -16,7 +17,7 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { ItemActions } from '@/components/despesas/item-actions';
-import { SortableList } from '@/components/despesas/sortable-list';
+import { CategoryChip, DatedEntryList, EmptyEntries, SignedAmount } from '@/components/finance/dated-entry-list';
 import { formatCurrency } from '@/lib/utils';
 import type { IncomeEntry } from '@/types';
 import { Plus } from 'lucide-react';
@@ -137,7 +138,9 @@ export default function ReceitasPage() {
         description={
           <>
             Total do mês{' '}
-            <span className="font-semibold text-slate-900 dark:text-white">{formatCurrency(totalIncome)}</span>
+            <span className={`font-semibold ${financeTones.income.amount}`}>
+              {formatCurrency(totalIncome)}
+            </span>
           </>
         }
         actions={
@@ -180,40 +183,38 @@ export default function ReceitasPage() {
       />
 
       {incomes?.length === 0 ? (
-        <div className="rounded-[1.25rem] border border-dashed border-slate-200 px-6 py-10 text-center dark:border-white/10">
-          <p className="text-sm text-slate-500 dark:text-slate-400">Nenhuma receita neste mês.</p>
-          {isMonthOpen && (
-            <Button variant="outline" className="mt-5 h-11" onClick={() => setOpen(true)}>
-              <Plus className="h-4 w-4" />
-              Adicionar receita
-            </Button>
-          )}
-        </div>
+        <EmptyEntries
+          message="Nenhuma receita neste mês."
+          action={
+            isMonthOpen ? (
+              <Button variant="outline" className="h-11" onClick={() => setOpen(true)}>
+                <Plus className="h-4 w-4" />
+                Adicionar receita
+              </Button>
+            ) : null
+          }
+        />
       ) : incomes ? (
-        <SortableList
+        <DatedEntryList
           items={incomes}
           sortable={!!isMonthOpen}
           onReorder={(items) =>
             reorder(['incomes', selectedMonthId], `/months/${selectedMonthId}/incomes/reorder`, items)
           }
         >
-          {(income, dragHandle) => (
+          {(income) => (
             <ExpenseCardLayout
-              key={income.id}
-              dragHandle={dragHandle}
               title={income.name}
               meta={
-                <>
-                  {income.category?.name}
-                  {income.carryForward && <span>{income.category ? ' · ' : ''}Repete</span>}
-                  <EntryExtrasMeta entry={income} recurring={income.carryForward} />
-                </>
+                <EntryExtrasMeta
+                  entry={income}
+                  recurring={income.carryForward}
+                  hideDay
+                  prefix={[income.carryForward ? 'Repete' : null]}
+                />
               }
-              amount={
-                <span className="text-slate-900 dark:text-white">
-                  {formatCurrency(Number(income.amount))}
-                </span>
-              }
+              badges={income.category?.name ? <CategoryChip name={income.category.name} /> : null}
+              amount={<SignedAmount tone="income" value={Number(income.amount)} />}
               actions={
                 <ItemActions
                   readOnly={!isMonthOpen}
@@ -223,7 +224,7 @@ export default function ReceitasPage() {
               }
             />
           )}
-        </SortableList>
+        </DatedEntryList>
       ) : null}
 
       {/* Dialog de edição */}

@@ -35,17 +35,17 @@ function AssistentePageContent() {
           'shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_rgba(15,23,42,0.05)] dark:shadow-[0_8px_32px_rgb(2_6_23/0.4),inset_0_1px_0_rgb(255_255_255/0.06)]',
         )}
       >
-        <div className="relative border-b border-white/[0.08] px-4 py-3.5 sm:px-5">
+        <div className="relative border-b border-slate-200 px-4 py-3.5 sm:px-5 dark:border-white/[0.08]">
           <div className="pointer-events-none absolute inset-0 opacity-[0.4] [background-image:linear-gradient(rgba(148,163,184,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(148,163,184,0.05)_1px,transparent_1px)] [background-size:40px_40px] [mask-image:linear-gradient(to_bottom,black,transparent)]" aria-hidden />
 
           <div className="relative flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="brand-gradient-bg relative flex h-9 w-9 items-center justify-center rounded-full text-white shadow-md shadow-brand-500/30">
                 <Sparkles className="h-4 w-4" aria-hidden />
-                <span className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-slate-950 bg-brand-green-400" />
+                <span className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-brand-green-400 dark:border-slate-950" />
               </div>
               <div className="leading-tight">
-                <h1 className="text-sm font-semibold text-white sm:text-base">Finzup Assistente</h1>
+                <h1 className="text-sm font-semibold text-slate-900 sm:text-base dark:text-white">Finzup Assistente</h1>
                 <p className="flex items-center gap-1.5 text-[11px] text-brand-green-400">
                   <span className="h-1.5 w-1.5 rounded-full bg-brand-green-400" />
                   Online · lê o seu mês agora
@@ -54,12 +54,12 @@ function AssistentePageContent() {
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="hidden rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[10px] font-bold tracking-wider text-slate-400 uppercase sm:inline">
+              <span className="hidden rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-bold tracking-wider text-slate-500 uppercase sm:inline dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-400">
                 Seus dados
               </span>
               <div className="flex items-center gap-1.5 rounded-full border border-brand-500/30 bg-brand-500/10 px-3 py-1.5">
                 <Sparkles className="h-3.5 w-3.5 text-brand-400" aria-hidden />
-                <span className="text-sm font-bold leading-none text-white">
+                <span className="text-sm font-bold leading-none text-slate-900 dark:text-white">
                   {user?.aiCredits?.balance ?? 0}
                 </span>
                 <span className="text-[10px] font-semibold tracking-wide text-brand-300 uppercase">

@@ -345,7 +345,7 @@ export function AssistantChat({
     lastAwaitingConfirmation;
 
   return (
-    <div className={cn('flex flex-col', compact ? 'h-full min-h-0' : 'h-[calc(100vh-10rem)]')}>
+    <div className={cn('flex min-h-0 flex-col', compact ? 'h-full' : 'h-[calc(100dvh-10rem-var(--mobile-nav-height)-var(--mobile-nav-extra))] md:h-[calc(100dvh-10rem)]')}>
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <ScrollArea className={cn('flex-1', compact ? 'p-4' : 'p-4 sm:p-6')}>
           <div className="space-y-4 sm:space-y-5">
@@ -362,7 +362,7 @@ export function AssistantChat({
                     <div className="brand-gradient-bg mt-1 hidden h-7 w-7 shrink-0 items-center justify-center rounded-full text-white shadow-md shadow-brand-500/25 sm:flex">
                       <Sparkles className="h-3.5 w-3.5" aria-hidden />
                     </div>
-                    <div className="max-w-[92%] rounded-2xl rounded-tl-md border border-white/[0.08] bg-white/[0.06] px-4 py-3.5 text-sm leading-relaxed text-slate-200 sm:max-w-[85%]">
+                    <div className="max-w-[92%] rounded-2xl rounded-tl-md border border-slate-200 bg-slate-50 dark:border-white/[0.08] dark:bg-white/[0.06] px-4 py-3.5 text-sm leading-relaxed text-slate-700 dark:text-slate-200 sm:max-w-[85%]">
                       {pageFlow.openingMessage}
                     </div>
                   </div>
@@ -372,7 +372,7 @@ export function AssistantChat({
                   <button
                     type="button"
                     onClick={() => setSuggestionsIntroOpen((open) => !open)}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 transition-colors hover:text-slate-200"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 transition-colors hover:text-slate-700 dark:hover:text-slate-200"
                   >
                     {suggestionsIntroOpen ? 'Minimizar texto' : 'Mostrar texto'}
                     <ChevronDown
@@ -391,7 +391,7 @@ export function AssistantChat({
                           'inline-flex items-center rounded-full px-3.5 py-1.5 text-xs font-semibold transition-opacity disabled:opacity-50',
                           action.variant === 'primary'
                             ? 'brand-gradient-bg-r font-bold text-white shadow-md shadow-brand-500/25'
-                            : 'border border-white/[0.1] bg-white/[0.04] text-slate-400 hover:bg-white/[0.08] hover:text-slate-200',
+                            : 'border border-slate-200 bg-white dark:border-white/[0.1] dark:bg-white/[0.04] text-slate-400 hover:bg-slate-100 hover:text-slate-800 dark:hover:bg-white/[0.08] dark:hover:text-slate-200',
                         )}
                       >
                         {action.label}
@@ -443,7 +443,7 @@ export function AssistantChat({
                   )}
                 >
                   {msg.role === 'assistant' ? (
-                    <div className="rounded-2xl rounded-tl-md border border-white/[0.08] bg-white/[0.06] px-4 py-3.5">
+                    <div className="rounded-2xl rounded-tl-md border border-slate-200 bg-slate-50 dark:border-white/[0.08] dark:bg-white/[0.06] px-4 py-3.5">
                       <AssistantMessage content={msg.content} />
                     </div>
                   ) : (
@@ -470,7 +470,7 @@ export function AssistantChat({
                       <button
                         type="button"
                         onClick={() => inputRef.current?.focus()}
-                        className="inline-flex items-center rounded-full border border-white/[0.1] bg-white/[0.04] px-3.5 py-1.5 text-xs font-semibold text-slate-400 hover:bg-white/[0.08] hover:text-slate-200"
+                        className="inline-flex items-center rounded-full border border-slate-200 bg-white dark:border-white/[0.1] dark:bg-white/[0.04] px-3.5 py-1.5 text-xs font-semibold text-slate-400 hover:bg-slate-100 hover:text-slate-800 dark:hover:bg-white/[0.08] dark:hover:text-slate-200"
                       >
                         Ajustar valores
                       </button>
@@ -485,7 +485,7 @@ export function AssistantChat({
                 <div className="brand-gradient-bg mt-1 hidden h-7 w-7 shrink-0 items-center justify-center rounded-full text-white shadow-md shadow-brand-500/25 sm:flex">
                   <Sparkles className="h-3.5 w-3.5" aria-hidden />
                 </div>
-                <div className="flex items-center gap-2 rounded-2xl rounded-tl-md border border-white/[0.08] bg-white/[0.06] px-4 py-3 text-sm text-slate-400">
+                <div className="flex items-center gap-2 rounded-2xl rounded-tl-md border border-slate-200 bg-slate-50 dark:border-white/[0.08] dark:bg-white/[0.06] px-4 py-3 text-sm text-slate-400">
                   <Loader2 className="h-4 w-4 animate-spin text-brand-400" />
                   Pensando…
                 </div>
@@ -496,12 +496,12 @@ export function AssistantChat({
         </ScrollArea>
 
         {error && (
-          <p className="border-t border-white/[0.08] px-4 py-2 text-sm text-red-400">{error}</p>
+          <p className="border-t border-slate-200 dark:border-white/[0.08] px-4 py-2 text-sm text-red-400">{error}</p>
         )}
 
         <div
           className={cn(
-            'shrink-0 min-w-0 border-t border-white/[0.08] bg-white/[0.02]',
+            'shrink-0 min-w-0 border-t border-slate-200 dark:border-white/[0.08] bg-slate-50/80 dark:bg-white/[0.02]',
             compact
               ? 'p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]'
               : 'p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4',
@@ -516,7 +516,7 @@ export function AssistantChat({
                 <button
                   type="button"
                   onClick={() => setSuggestionsIntroOpen((open) => !open)}
-                  className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-slate-400 transition-colors hover:text-slate-200"
+                  className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-slate-400 transition-colors hover:text-slate-700 dark:hover:text-slate-200"
                 >
                   {suggestionsIntroOpen ? 'Minimizar' : 'Mostrar'}
                   <ChevronDown
@@ -537,7 +537,7 @@ export function AssistantChat({
                       type="button"
                       onClick={() => void handleOpeningAction(action)}
                       disabled={loading || credits <= 0}
-                      className="inline-flex max-w-full items-center rounded-full border border-white/[0.1] bg-white/[0.04] px-3 py-1.5 text-left text-xs font-semibold text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white disabled:opacity-50"
+                      className="inline-flex max-w-full items-center rounded-full border border-slate-200 bg-white dark:border-white/[0.1] dark:bg-white/[0.04] px-3 py-1.5 text-left text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-white disabled:opacity-50"
                     >
                       {action.label}
                     </button>
@@ -587,7 +587,7 @@ export function AssistantChat({
               rows={1}
               placeholder={credits > 0 ? 'Digite sua mensagem…' : 'Sem créditos disponíveis'}
               disabled={loading || credits <= 0}
-              className="max-h-40 min-h-11 min-w-0 flex-1 resize-none overflow-y-auto rounded-2xl border border-white/[0.1] bg-white/[0.04] px-4 py-2.5 text-sm leading-relaxed text-slate-100 outline-none placeholder:text-slate-500 focus:border-brand-500/50 focus:bg-white/[0.06] disabled:opacity-50 scrollbar-none"
+              className="max-h-40 min-h-11 min-w-0 flex-1 resize-none overflow-y-auto rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm leading-relaxed text-slate-900 outline-none placeholder:text-slate-400 focus:border-brand-500/50 disabled:opacity-50 scrollbar-none dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-white/[0.06]"
             />
             <Button
               type="submit"

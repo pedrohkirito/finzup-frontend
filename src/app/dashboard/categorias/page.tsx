@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { Input } from '@/components/ui/input';
-import { Progress } from '@/components/ui/progress';
+import { BudgetProgress } from '@/components/finance/budget-progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useMonthStore, useMonths } from '@/hooks/use-month';
 import { useActiveSpaces, useEffectiveSpace, useSelectedSpace } from '@/hooks/use-spaces';
@@ -148,23 +148,18 @@ function CategoryRow({
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-slate-900 dark:text-white">{category.name}</p>
-          {category.kind === 'expense' && category.defaultLimit > 0 && !budget && (
-            <p className="text-xs text-slate-500">
-              Limite {formatCurrency(category.defaultLimit)}/mês
-            </p>
+          {category.kind === 'expense' && budget && (
+            <BudgetProgress
+              compact
+              className="mt-2"
+              spent={budget.spent}
+              limit={budget.limit}
+              progress={budget.progress}
+              overBudget={budget.overBudget}
+            />
           )}
-          {budget && category.kind === 'expense' && (
-            <div className="mt-1.5">
-              <Progress
-                value={budget.limit > 0 ? Math.min(budget.progress, 100) : 0}
-                className={cn(
-                  'h-1.5',
-                  budget.overBudget && '[&>div]:bg-red-500',
-                  !budget.overBudget && budget.progress >= 85 && budget.limit > 0 && '[&>div]:bg-amber-400',
-                )}
-                aria-label={`${formatCurrency(budget.spent)} de ${formatCurrency(budget.limit)}`}
-              />
-            </div>
+          {category.kind === 'expense' && !budget && category.defaultLimit > 0 && (
+            <p className="mt-1 text-xs text-slate-400">Limite {formatCurrency(category.defaultLimit)}/mês</p>
           )}
         </div>
         {category.isDefault && (
@@ -189,14 +184,16 @@ function CategoryRow({
         <p className={cn('mt-1 text-xs', error ? 'text-red-600 dark:text-red-400' : 'text-slate-500')}>{error ?? notice}</p>
       )}
       {category.kind === 'expense' && isMonthOpen && monthId && (
-        <div className="mt-1">
-          <button
+        <div className="mt-2">
+          <Button
             type="button"
-            className="text-xs font-medium text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+            size="sm"
+            variant="ghost"
+            className="h-7 px-2 text-xs text-slate-500"
             onClick={() => setShowMonth((open) => !open)}
           >
-            Limite só deste mês
-          </button>
+            Limite deste mês
+          </Button>
           {showMonth && (
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <CurrencyInput

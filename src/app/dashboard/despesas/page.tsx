@@ -10,6 +10,7 @@ import { api } from '@/lib/api';
 import { invalidateQueriesLater, runOptimisticQuery } from '@/lib/optimistic-cache';
 import { useMonthStore, useMonths } from '@/hooks/use-month';
 import { useReorder } from '@/hooks/use-reorder';
+import { expenseAmountTone, financeTones } from '@/lib/finance-tones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FormCurrencyInput } from '@/components/ui/currency-input';
@@ -19,10 +20,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CreditPaymentToggle } from '@/components/despesas/credit-payment-toggle';
 import { ItemActions } from '@/components/despesas/item-actions';
 import { ExpenseCardLayout } from '@/components/despesas/expense-card-layout';
-import { InstallmentProgress } from '@/components/despesas/installment-progress';
+import { installmentProgressLabel } from '@/components/despesas/installment-progress';
 import { SortableList } from '@/components/despesas/sortable-list';
 import { PaymentMethodField } from '@/components/payment-methods/payment-method-field';
-import { formatCurrency } from '@/lib/utils';
+import { cn, formatCurrency } from '@/lib/utils';
 import type {
   ExpenseEntry,
   FixedExpenseTemplate,
@@ -40,12 +41,8 @@ import { useBabySteps } from '@/hooks/use-baby-steps';
 import { CategorySelect } from '@/components/finance/category-select';
 import { EntryExtrasFields, entryExtrasFormShape, extrasFormValues } from '@/components/finance/entry-extras-fields';
 import { EntryExtrasMeta } from '@/components/finance/entry-extras-meta';
-
-function getExpenseAmountColor(isCredit: boolean, isPaid: boolean) {
-  return isCredit && !isPaid
-    ? 'text-violet-600 dark:text-violet-400'
-    : 'text-orange-600 dark:text-orange-400';
-}
+import { CategoryChip, DatedEntryList, EmptyEntries, SignedAmount } from '@/components/finance/dated-entry-list';
+import { EntrySearchEmpty, EntrySearchField, useEntryFilter } from '@/components/finance/entry-search';
 
 function withPaidAt<T extends { id: string; paidAt?: string | null }>(
   items: T[] | undefined,
@@ -186,6 +183,7 @@ export default function DespesasPage() {
     queryKey: ['financings'],
     queryFn: () => api.get<Financing[]>('/financings'),
   });
+  const financingSearch = useEntryFilter(financings ?? []);
 
 
   const { data: summary } = useQuery({
@@ -263,7 +261,7 @@ export default function DespesasPage() {
         description={
           <>
             Total do mês{' '}
-            <span className="font-semibold text-slate-900 dark:text-white">
+            <span className={cn('font-semibold', financeTones.expense.amount)}>
               {formatCurrency(summary?.totalExpenses ?? 0)}
             </span>
           </>
@@ -329,15 +327,28 @@ export default function DespesasPage() {
           </Dialog>
           )}
 
-          {oneOff && (
-            <SortableList
+          {oneOff?.length === 0 && (
+            <EmptyEntries
+              message="Nenhuma despesa avulsa neste mês."
+              action={
+                isMonthOpen ? (
+                  <Button variant="outline" className="h-11" onClick={() => setDialog('expense')}>
+                    <Plus className="h-4 w-4" />
+                    Adicionar despesa
+                  </Button>
+                ) : null
+              }
+            />
+          )}
+          {oneOff && oneOff.length > 0 && (
+            <DatedEntryList
               items={oneOff}
               sortable={!!isMonthOpen}
               onReorder={(items) =>
                 reorder(['expenses', selectedMonthId, 'one_off'], `/months/${selectedMonthId}/expenses/reorder`, items)
               }
             >
-              {(e, dragHandle) => {
+              {(e) => {
                 const isCredit = e.paymentMethod?.type === 'credit';
                 const isPaid = !!e.paidAt;
 
@@ -357,20 +368,10 @@ export default function DespesasPage() {
 
                 return (
                   <ExpenseCardLayout
-                    dragHandle={dragHandle}
                     title={e.name}
-                    meta={
-                      <>
-                        <span>{e.paymentMethod?.name}</span>
-                        <EntryExtrasMeta entry={e} />
-                      </>
-                    }
-                    badges={e.budgetTemplate ? <span>· {e.budgetTemplate.name}</span> : null}
-                    amount={
-                      <span className={getExpenseAmountColor(isCredit, isPaid)}>
-                        {formatCurrency(Number(e.amount))}
-                      </span>
-                    }
+                    meta={<EntryExtrasMeta entry={e} hideDay prefix={[e.paymentMethod?.name]} />}
+                    badges={e.budgetTemplate ? <CategoryChip name={e.budgetTemplate.name} /> : null}
+                    amount={<SignedAmount tone={expenseAmountTone(isCredit, isPaid)} value={Number(e.amount)} />}
                     status={
                       isCredit ? (
                         <CreditPaymentToggle
@@ -403,7 +404,7 @@ export default function DespesasPage() {
                   />
                 );
               }}
-            </SortableList>
+            </DatedEntryList>
           )}
         </TabsContent>
 
@@ -448,12 +449,23 @@ export default function DespesasPage() {
                 </form>
               </DialogContent>
             </Dialog>
-          {fixed && (
-            <SortableList
+          {fixed?.length === 0 && (
+            <EmptyEntries
+              message="Nenhuma despesa fixa."
+              action={
+                <Button variant="outline" className="h-11" onClick={() => setDialog('fixed')}>
+                  <Plus className="h-4 w-4" />
+                  Adicionar despesa fixa
+                </Button>
+              }
+            />
+          )}
+          {fixed && fixed.length > 0 && (
+            <DatedEntryList
               items={fixed}
               onReorder={(items) => reorder(['fixed-templates'], '/fixed-expense-templates/reorder', items)}
             >
-              {(t, dragHandle) => {
+              {(t) => {
                 const monthEntry = fixedEntries?.find((e) => e.templateId === t.id);
                 const isCredit = (monthEntry?.paymentMethod ?? t.paymentMethod)?.type === 'credit';
                 const isPaid = !!monthEntry?.paidAt;
@@ -474,27 +486,26 @@ export default function DespesasPage() {
 
                 return (
                   <ExpenseCardLayout
-                    dragHandle={dragHandle}
                     title={t.name}
                     meta={
-                      <>
-                        <span>Repete</span>
-                        {(t.paymentMethod?.name ?? monthEntry?.paymentMethod?.name) && (
-                          <span>· {t.paymentMethod?.name ?? monthEntry?.paymentMethod?.name}</span>
-                        )}
-                        <EntryExtrasMeta entry={t} recurring />
-                      </>
+                      <EntryExtrasMeta
+                        entry={t}
+                        recurring
+                        hideDay
+                        prefix={['Repete', t.paymentMethod?.name ?? monthEntry?.paymentMethod?.name]}
+                      />
                     }
                     badges={
                       <>
-                        {t.isSystemSeeded && <span>· Sugerida</span>}
-                        {t.budgetTemplate && <span>· {t.budgetTemplate.name}</span>}
+                        {t.isSystemSeeded && <span className="text-slate-400">Sugerida</span>}
+                        {t.budgetTemplate && <CategoryChip name={t.budgetTemplate.name} />}
                       </>
                     }
                     amount={
-                      <span className={getExpenseAmountColor(!!monthEntry && isCredit, isPaid)}>
-                        {formatCurrency(Number(monthEntry?.amount ?? t.defaultAmount))}
-                      </span>
+                      <SignedAmount
+                        tone={expenseAmountTone(!!monthEntry && isCredit, isPaid)}
+                        value={Number(monthEntry?.amount ?? t.defaultAmount)}
+                      />
                     }
                     status={
                       monthEntry && isCredit ? (
@@ -519,7 +530,7 @@ export default function DespesasPage() {
                   />
                 );
               }}
-            </SortableList>
+            </DatedEntryList>
           )}
         </TabsContent>
 
@@ -570,12 +581,25 @@ export default function DespesasPage() {
           </Dialog>
           )}
 
-          {installments && (
-            <SortableList
+          {installments?.length === 0 && (
+            <EmptyEntries
+              message="Nenhum parcelamento."
+              action={
+                isMonthOpen ? (
+                  <Button variant="outline" className="h-11" onClick={() => setDialog('installment')}>
+                    <Plus className="h-4 w-4" />
+                    Adicionar parcelamento
+                  </Button>
+                ) : null
+              }
+            />
+          )}
+          {installments && installments.length > 0 && (
+            <DatedEntryList
               items={installments}
               onReorder={(items) => reorder(['installments'], '/installment-plans/reorder', items)}
             >
-              {(p, dragHandle) => {
+              {(p) => {
                 const monthEntry = p.installmentEntries?.find((e) => e.financialMonthId === selectedMonthId);
                 const isCredit = p.paymentMethod?.type === 'credit';
                 const isPaid = !!monthEntry?.paidAt;
@@ -608,25 +632,22 @@ export default function DespesasPage() {
 
                 return (
                   <ExpenseCardLayout
-                    dragHandle={dragHandle}
                     title={p.name}
                     meta={
-                      <>
-                        <span>{p.paymentMethod?.name}</span>
-                        <EntryExtrasMeta entry={p} recurring />
-                        {p.budgetTemplate && <span>· {p.budgetTemplate.name}</span>}
-                        <span>· </span>
-                        <InstallmentProgress plan={p} monthId={selectedMonthId} />
-                      </>
+                      <EntryExtrasMeta
+                        entry={p}
+                        recurring
+                        hideDay
+                        prefix={[p.paymentMethod?.name, installmentProgressLabel(p, selectedMonthId)]}
+                      />
                     }
-                    badges={null}
+                    badges={p.budgetTemplate ? <CategoryChip name={p.budgetTemplate.name} /> : null}
                     amount={
-                      <span className={getExpenseAmountColor(!!monthEntry && isCredit, isPaid)}>
-                        {formatCurrency(Number(monthEntry?.amount ?? p.installmentAmount))}
-                        {!monthEntry && (
-                          <span className="ml-0.5 text-xs font-medium text-slate-400">/mês</span>
-                        )}
-                      </span>
+                      <SignedAmount
+                        tone={expenseAmountTone(!!monthEntry && isCredit, isPaid)}
+                        value={Number(monthEntry?.amount ?? p.installmentAmount)}
+                        suffix={!monthEntry ? <span className="ml-0.5 text-xs font-medium text-slate-400">/mês</span> : null}
+                      />
                     }
                     status={
                       monthEntry && isCredit ? (
@@ -651,7 +672,7 @@ export default function DespesasPage() {
                   />
                 );
               }}
-            </SortableList>
+            </DatedEntryList>
           )}
         </TabsContent>
 
@@ -694,12 +715,23 @@ export default function DespesasPage() {
             </DialogContent>
           </Dialog>
 
-          {subscriptions && (
-            <SortableList
+          {subscriptions?.length === 0 && (
+            <EmptyEntries
+              message="Nenhuma assinatura."
+              action={
+                <Button variant="outline" className="h-11" onClick={() => setDialog('subscription')}>
+                  <Plus className="h-4 w-4" />
+                  Adicionar assinatura
+                </Button>
+              }
+            />
+          )}
+          {subscriptions && subscriptions.length > 0 && (
+            <DatedEntryList
               items={subscriptions}
               onReorder={(items) => reorder(['subscriptions'], '/subscriptions/reorder', items)}
             >
-              {(s, dragHandle) => {
+              {(s) => {
                 const monthEntry = s.subscriptionEntries?.find((e) => e.financialMonthId === selectedMonthId);
                 const isCredit = s.paymentMethod?.type === 'credit';
                 const isPaid = !!monthEntry?.paidAt;
@@ -732,19 +764,21 @@ export default function DespesasPage() {
 
                 return (
                   <ExpenseCardLayout
-                    dragHandle={dragHandle}
                     title={s.name}
                     meta={
-                      <>
-                        <span>{s.paymentMethod.name} · Mensal</span>
-                        <EntryExtrasMeta entry={s} recurring />
-                      </>
+                      <EntryExtrasMeta
+                        entry={s}
+                        recurring
+                        hideDay
+                        prefix={[s.paymentMethod.name, 'Mensal']}
+                      />
                     }
-                    badges={s.budgetTemplate ? <span>· {s.budgetTemplate.name}</span> : null}
+                    badges={s.budgetTemplate ? <CategoryChip name={s.budgetTemplate.name} /> : null}
                     amount={
-                      <span className={getExpenseAmountColor(!!monthEntry && isCredit, isPaid)}>
-                        {formatCurrency(Number(monthEntry?.amount ?? s.amount))}
-                      </span>
+                      <SignedAmount
+                        tone={expenseAmountTone(!!monthEntry && isCredit, isPaid)}
+                        value={Number(monthEntry?.amount ?? s.amount)}
+                      />
                     }
                     status={
                       monthEntry && isCredit ? (
@@ -769,7 +803,7 @@ export default function DespesasPage() {
                   />
                 );
               }}
-            </SortableList>
+            </DatedEntryList>
           )}
         </TabsContent>
 
@@ -805,9 +839,26 @@ export default function DespesasPage() {
             </DialogContent>
           </Dialog>
 
-          {financings && (
+          {financings?.length === 0 && (
+            <EmptyEntries
+              message="Nenhum financiamento."
+              action={
+                <Button variant="outline" className="h-11" onClick={() => setDialog('financing')}>
+                  <Plus className="h-4 w-4" />
+                  Adicionar financiamento
+                </Button>
+              }
+            />
+          )}
+          {financings && financings.length > 0 && (
+            <div className="space-y-3">
+            <EntrySearchField value={financingSearch.query} onChange={financingSearch.setQuery} />
+            {financingSearch.filtered.length === 0 ? (
+              <EntrySearchEmpty />
+            ) : (
             <SortableList
-              items={financings}
+              items={financingSearch.active ? financingSearch.filtered : financings}
+              sortable={!financingSearch.active}
               onReorder={(items) => reorder(['financings'], '/financings/reorder', items)}
             >
               {(f, dragHandle) => {
@@ -820,17 +871,18 @@ export default function DespesasPage() {
                   dragHandle={dragHandle}
                   title={f.name}
                   meta={
-                    <>
-                      <span>{f.paymentMethod?.name}</span>
-                      <span> · {f.installmentsPaid} de {f.totalInstallments}</span>
-                      <EntryExtrasMeta entry={f} recurring />
-                    </>
+                    <EntryExtrasMeta
+                      entry={f}
+                      recurring
+                      prefix={[f.paymentMethod?.name, `${f.installmentsPaid} de ${f.totalInstallments}`]}
+                    />
                   }
                   amount={
-                    <span className="text-slate-900 dark:text-white">
-                      {formatCurrency(Number(f.installmentAmount))}
-                      <span className="ml-0.5 text-xs font-medium text-slate-400">/mês</span>
-                    </span>
+                    <SignedAmount
+                      tone="expense"
+                      value={Number(f.installmentAmount)}
+                      suffix={<span className="ml-0.5 text-xs font-medium text-slate-400">/mês</span>}
+                    />
                   }
                   actions={
                     <ItemActions
@@ -894,6 +946,8 @@ export default function DespesasPage() {
                 );
               }}
             </SortableList>
+            )}
+            </div>
           )}
         </TabsContent>
       </Tabs>

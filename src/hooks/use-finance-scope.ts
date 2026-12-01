@@ -34,10 +34,8 @@ export function useBusinessView(): boolean {
   return useSelectedSpace()?.kind === 'business';
 }
 
-/** Nomes do lado do dono: "orçamento" vira "limite de gasto" e "relatórios" vira "painel gerencial do dono". */
-export const BUSINESS_NAV_LABELS: Record<string, string> = {
-  '/dashboard/relatorios': 'Painel do dono',
-};
+/** Rótulos que mudam na visão de empresa. Relatórios permanece Relatórios — "Painel do dono" é outra rota. */
+export const BUSINESS_NAV_LABELS: Record<string, string> = {};
 
 export function useNavLabel() {
   const business = useBusinessView();

@@ -37,6 +37,7 @@ export const PRIMARY_NAV: NavLinkItem[] = [
   { href: '/dashboard', label: 'Resumo', icon: LayoutDashboard },
   { href: '/dashboard/receitas', label: 'Receitas', icon: TrendingUp },
   { href: '/dashboard/despesas', label: 'Despesas', icon: Receipt },
+  { href: '/dashboard/relatorios', label: 'Relatórios', icon: BarChart3 },
 ];
 
 const ADMIN_LINK: NavLinkItem = {

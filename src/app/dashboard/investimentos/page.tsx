@@ -8,6 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { api } from '@/lib/api';
 import { useOptimisticList } from '@/hooks/use-optimistic-list';
+import { useReorder } from '@/hooks/use-reorder';
 import { useMonthStore, useMonths } from '@/hooks/use-month';
 import { invalidateQueriesLater, runOptimisticQuery } from '@/lib/optimistic-cache';
 import { Button } from '@/components/ui/button';
@@ -27,10 +28,12 @@ import {
   subscribeInvestmentPageBridgeState,
   syncInvestmentPageBridgeState,
 } from '@/lib/investment-page-bridge';
-import { formatCurrency } from '@/lib/utils';
+import { financeTones } from '@/lib/finance-tones';
+import { cn, formatCurrency } from '@/lib/utils';
 import type { InvestmentEntry, InvestmentSimulation } from '@/types';
 import { ItemActions } from '@/components/despesas/item-actions';
-import { EntryList, ExpenseCardLayout } from '@/components/despesas/expense-card-layout';
+import { ExpenseCardLayout } from '@/components/despesas/expense-card-layout';
+import { DatedEntryList, EmptyEntries, SignedAmount } from '@/components/finance/dated-entry-list';
 import { Checkbox } from '@/components/ui/checkbox';
 import { EntryExtrasFields, entryExtrasFormShape, extrasFormValues } from '@/components/finance/entry-extras-fields';
 import { EntryExtrasMeta } from '@/components/finance/entry-extras-meta';
@@ -57,6 +60,7 @@ function InvestmentAportesTab() {
   const [open, setOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<InvestmentEntry | null>(null);
   const queryClient = useQueryClient();
+  const reorder = useReorder();
   const investmentsKey = ['investments', selectedMonthId] as const;
   const optimistic = useOptimisticList<InvestmentEntry>(investmentsKey);
   const goalKey = ['investment-goal', selectedMonthId] as const;
@@ -133,7 +137,7 @@ function InvestmentAportesTab() {
       <div className="space-y-2">
         <div className="flex items-baseline justify-between gap-3">
           <p className="text-sm text-slate-500">Aportado no mês</p>
-          <p className="text-lg font-semibold tabular-nums text-slate-900 dark:text-white">
+          <p className={cn('text-lg font-semibold tabular-nums', financeTones.investment.amount)}>
             {formatCurrency(totalInvested)}
             {target > 0 && (
               <span className="ml-1 text-sm font-normal text-slate-500">de {formatCurrency(target)}</span>
@@ -180,7 +184,7 @@ function InvestmentAportesTab() {
           )}
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Novo investimento</DialogTitle>
+              <DialogTitle>Novo aporte</DialogTitle>
             </DialogHeader>
             <form
               onSubmit={entryForm.handleSubmit(async (data) => {
@@ -210,37 +214,51 @@ function InvestmentAportesTab() {
         </Dialog>
       </div>
 
-      <div className="grid gap-3">
-        {entries && entries.length > 0 && (
-          <EntryList>
-            {entries.map((entry) => (
-              <ExpenseCardLayout
-                key={entry.id}
-                title={entry.name}
-                meta={
-                  <>
-                    {entry.carryForward ? 'Recorrente' : null}
-                    <EntryExtrasMeta entry={entry} recurring={!!entry.carryForward} />
-                  </>
-                }
-                amount={
-                  <span className="text-slate-900 dark:text-white">
-                    {formatCurrency(Number(entry.amount))}
-                  </span>
-                }
-                actions={
-                  <ItemActions
-                    readOnly={!isMonthOpen}
-                    itemName={entry.name}
-                    onEdit={() => openEdit(entry)}
-                    onDelete={() => optimistic.remove(entry.id, () => api.delete(`/months/${selectedMonthId}/investments/${entry.id}`))}
-                  />
-                }
-              />
-            ))}
-          </EntryList>
-        )}
-      </div>
+      {entries?.length === 0 && (
+        <EmptyEntries
+          message="Nenhum aporte neste mês."
+          action={
+            isMonthOpen ? (
+              <Button variant="outline" className="h-11" onClick={() => setOpen(true)}>
+                <Plus className="h-4 w-4" />
+                Adicionar aporte
+              </Button>
+            ) : null
+          }
+        />
+      )}
+      {entries && entries.length > 0 && (
+        <DatedEntryList
+          items={entries}
+          sortable={!!isMonthOpen}
+          onReorder={(items) =>
+            reorder(['investments', selectedMonthId], `/months/${selectedMonthId}/investments/reorder`, items)
+          }
+        >
+          {(entry) => (
+            <ExpenseCardLayout
+              title={entry.name}
+              meta={
+                <EntryExtrasMeta
+                  entry={entry}
+                  recurring={!!entry.carryForward}
+                  hideDay
+                  prefix={[entry.carryForward ? 'Recorrente' : null, entry.notes]}
+                />
+              }
+              amount={<SignedAmount tone="investment" value={Number(entry.amount)} />}
+              actions={
+                <ItemActions
+                  readOnly={!isMonthOpen}
+                  itemName={entry.name}
+                  onEdit={() => openEdit(entry)}
+                  onDelete={() => optimistic.remove(entry.id, () => api.delete(`/months/${selectedMonthId}/investments/${entry.id}`))}
+                />
+              }
+            />
+          )}
+        </DatedEntryList>
+      )}
 
       <Dialog open={!!editTarget} onOpenChange={(isOpen) => !isOpen && setEditTarget(null)}>
         <DialogContent>

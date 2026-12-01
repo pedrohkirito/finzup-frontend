@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { ArrowLeftRight, Plus, RefreshCw } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
+import { financeTones } from '@/lib/finance-tones';
 import { formatCurrency } from '@/lib/utils';
 import { useBankAccounts } from '@/hooks/use-bank-accounts';
 import { useOptimisticList } from '@/hooks/use-optimistic-list';
@@ -17,6 +18,7 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { FormCurrencyInput } from '@/components/ui/currency-input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { EntrySearchEmpty, EntrySearchField, useEntryFilter } from '@/components/finance/entry-search';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ItemActions } from '@/components/despesas/item-actions';
@@ -285,6 +287,7 @@ export function TransfersCard({ monthId, isMonthOpen }: { monthId: string; isMon
   const transfersKey = ['months', monthId, 'transfers'] as const;
   const optimistic = useOptimisticList<TransferEntry>(transfersKey);
   const { data: transfers } = useTransfers(monthId);
+  const transferSearch = useEntryFilter(transfers ?? []);
   const { data: accounts } = useBankAccounts();
   const accountName = (id: string | null) => (id ? accounts?.find((a) => a.id === id)?.name : undefined);
   const { data: spacesData } = useSpaces();
@@ -322,8 +325,13 @@ export function TransfersCard({ monthId, isMonthOpen }: { monthId: string; isMon
         {!transfers?.length ? (
           <p className="py-2 text-sm text-slate-500 dark:text-slate-400">Nenhuma transferência neste mês.</p>
         ) : (
+          <div className="space-y-3">
+          <EntrySearchField value={transferSearch.query} onChange={transferSearch.setQuery} />
+          {transferSearch.filtered.length === 0 ? (
+            <EntrySearchEmpty />
+          ) : (
           <ul className="divide-y divide-slate-100 dark:divide-white/[0.06]">
-            {transfers.map((t) => {
+            {transferSearch.filtered.map((t) => {
               const from = accountName(t.fromBankAccountId);
               const to = accountName(t.toBankAccountId);
               const meta = [
@@ -352,7 +360,7 @@ export function TransfersCard({ monthId, isMonthOpen }: { monthId: string; isMon
                       )}
                     </p>
                   </div>
-                  <span className="shrink-0 text-sm font-semibold tabular-nums text-slate-600 dark:text-slate-300">
+                  <span className={`shrink-0 text-sm font-semibold tabular-nums ${financeTones.transfer.amount}`}>
                     {formatCurrency(Number(t.amount))}
                   </span>
                   <ItemActions
@@ -365,6 +373,8 @@ export function TransfersCard({ monthId, isMonthOpen }: { monthId: string; isMon
               );
             })}
           </ul>
+          )}
+          </div>
         )}
       </CardContent>
 

@@ -4,6 +4,8 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
+import { BudgetProgress, budgetTone } from '@/components/finance/budget-progress';
+import { financeTones } from '@/lib/finance-tones';
 import { formatCurrency, cn } from '@/lib/utils';
 import type { BudgetSummary, MonthSummary } from '@/types';
 import { budgetTerms, useBusinessView } from '@/hooks/use-finance-scope';
@@ -13,31 +15,6 @@ import {
   BudgetDetailDialog,
   SummaryDetailDialog,
 } from '@/components/dashboard/summary-detail-dialog';
-
-function budgetTone(progress: number, overBudget: boolean) {
-  if (overBudget) {
-    return {
-      bar: '[&>div]:bg-red-500',
-      percent: 'text-red-500 dark:text-red-400',
-      chip: 'bg-red-500/15 text-red-600 dark:bg-red-500/15 dark:text-red-400',
-      remaining: 'text-red-500 dark:text-red-400',
-    };
-  }
-  if (progress >= 85) {
-    return {
-      bar: '[&>div]:bg-amber-400',
-      percent: 'text-amber-600 dark:text-amber-400',
-      chip: 'bg-amber-500/15 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400',
-      remaining: 'text-amber-600 dark:text-amber-400',
-    };
-  }
-  return {
-    bar: '[&>div]:bg-brand-green-500',
-    percent: 'text-brand-green-700 dark:text-brand-green-400',
-    chip: 'bg-brand-green-500/15 text-brand-green-700 dark:bg-brand-green-500/15 dark:text-brand-green-400',
-    remaining: 'text-brand-green-700 dark:text-brand-green-400',
-  };
-}
 
 function BudgetSection({
   budgets,
@@ -125,19 +102,14 @@ function BudgetSection({
                 </span>
               </div>
 
-              <Progress value={Math.min(budget.progress, 100)} className={cn('mt-4 h-2', tone.bar)} />
-
-              <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                <p className="min-w-0 truncate text-sm font-semibold tabular-nums text-slate-800 dark:text-slate-100">
-                  {formatCurrency(budget.spent)}
-                  <span className="text-xs font-normal text-slate-400"> / {formatCurrency(budget.limit)}</span>
-                </p>
-                <p className={cn('shrink-0 text-xs font-medium', tone.remaining)}>
-                  {budget.remaining >= 0
-                    ? `${formatCurrency(budget.remaining)} restantes`
-                    : `${formatCurrency(Math.abs(budget.remaining))} acima`}
-                </p>
-              </div>
+              <BudgetProgress
+                className="mt-4"
+                spent={budget.spent}
+                limit={budget.limit}
+                progress={budget.progress}
+                overBudget={budget.overBudget}
+                showPercent={false}
+              />
             </Card>
           );
         })}
@@ -174,6 +146,7 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
       icon: TrendingUp,
       bar: 'bg-brand-green-500',
       chip: 'bg-brand-green-500/15 text-brand-green-700 dark:bg-brand-green-500/15 dark:text-brand-green-400',
+      amount: financeTones.income.amount,
       itemCount: items.incomes.length,
     },
     {
@@ -183,6 +156,7 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
       icon: TrendingDown,
       bar: 'bg-orange-700',
       chip: 'bg-orange-700/10 text-orange-800 dark:bg-orange-500/15 dark:text-orange-300',
+      amount: financeTones.expense.amount,
       itemCount: items.expenses.length,
     },
     {
@@ -192,6 +166,7 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
       icon: CreditCard,
       bar: 'bg-brand-500',
       chip: 'bg-brand-500/15 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300',
+      amount: 'text-brand-700 dark:text-brand-300',
       itemCount: creditCardItems.length,
     },
     {
@@ -201,6 +176,7 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
       icon: Heart,
       bar: 'bg-rose-500',
       chip: 'bg-rose-500/15 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300',
+      amount: financeTones.donation.amount,
       itemCount: items.donations.length,
     },
   ];
@@ -244,8 +220,18 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
           </div>
         </div>
 
+        <div className="flex justify-end">
+          <Link
+            href="/dashboard/relatorios"
+            className="flex items-center gap-0.5 text-xs font-medium text-slate-500 transition-colors hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+          >
+            Ver relatórios
+            <ChevronRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
         <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-          {cards.map(({ key, title, value, icon: Icon, bar, chip, itemCount }) => (
+          {cards.map(({ key, title, value, icon: Icon, bar, chip, amount, itemCount }) => (
             <Card
               key={key}
               className="relative cursor-pointer overflow-hidden p-4 pt-5 transition-colors hover:bg-slate-50 dark:hover:bg-white/[0.06]"
@@ -256,7 +242,7 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
                 <Icon className="h-4 w-4" />
               </div>
               <p className="mt-3 text-xs font-medium text-slate-500 dark:text-slate-400">{title}</p>
-              <p className="mt-1 truncate text-lg font-bold tracking-tight text-slate-900 sm:text-xl dark:text-white">
+              <p className={cn('mt-1 truncate text-lg font-bold tracking-tight sm:text-xl', amount)}>
                 {formatCurrency(value)}
               </p>
               {itemCount !== null && (
@@ -305,7 +291,7 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
                 </span>
               </p>
             </div>
-            <Progress value={investmentProgress} className="[&>div]:bg-brand-green-500" />
+            <Progress value={investmentProgress} indicatorClassName="bg-brand-green-500" />
           </CardContent>
         </Card>
 

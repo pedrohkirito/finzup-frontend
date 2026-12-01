@@ -25,7 +25,7 @@ export default function RelatoriosPage() {
   if (!selectedMonthId || isLoading) {
     return (
       <div className="flex h-48 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#03b6e6] border-t-transparent" />
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
       </div>
     );
   }
@@ -41,7 +41,7 @@ export default function RelatoriosPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={business ? 'Painel gerencial do dono' : 'Relatórios'}
+        title="Relatórios"
         description={
           <>
             {business ? 'Visão gerencial de ' : 'Análise detalhada de '}
@@ -90,13 +90,13 @@ export default function RelatoriosPage() {
 
       {report.alerts.length > 0 && <ReportAlerts alerts={report.alerts} />}
 
-      <details className="rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-white/[0.08] dark:bg-white/[0.03]">
-        <summary className="cursor-pointer text-sm font-medium text-slate-800 dark:text-slate-100">Investimento e tendência</summary>
+      <section className="rounded-[1.25rem] border border-slate-200/70 bg-white px-4 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_rgba(15,23,42,0.05)] dark:border-white/10 dark:bg-white/[0.05] dark:shadow-none">
+        <h2 className="text-sm font-medium text-slate-800 dark:text-slate-100">Investimento e tendência</h2>
         <div className="mt-4 grid gap-6 md:grid-cols-2">
           <ReportInvestment investment={report.investment} items={report.items.investments} />
           <ReportMonthlyTrendChart monthlyTrend={report.monthlyTrend} />
         </div>
-      </details>
+      </section>
     </div>
   );
 }
