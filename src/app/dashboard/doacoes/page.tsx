@@ -1,12 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { api } from '@/lib/api';
 import { useMonthStore, useMonths } from '@/hooks/use-month';
+import { useOptimisticList } from '@/hooks/use-optimistic-list';
 import { useReorder } from '@/hooks/use-reorder';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -99,8 +100,9 @@ export default function DoacoesPage() {
   const isMonthOpen = selectedMonth?.status === 'open';
   const [open, setOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<DonationEntry | null>(null);
-  const queryClient = useQueryClient();
   const reorder = useReorder();
+  const listKey = ['donations', selectedMonthId] as const;
+  const optimistic = useOptimisticList<DonationEntry>(listKey);
 
   const { data: entries } = useQuery({
     queryKey: ['donations', selectedMonthId],
@@ -163,11 +165,21 @@ export default function DoacoesPage() {
                 paymentMethods={paymentMethods}
                 submitLabel="Salvar"
                 onSubmit={async (data) => {
-                  await api.post(`/months/${selectedMonthId}/donations`, {
-                    ...data,
+                  const payload = { ...data, budgetTemplateId: data.budgetTemplateId ?? null };
+                  const draft: DonationEntry = {
+                    id: optimistic.tempId(),
+                    name: data.name,
+                    amount: data.amount,
+                    paymentMethodId: data.paymentMethodId ?? null,
                     budgetTemplateId: data.budgetTemplateId ?? null,
-                  });
-                  await queryClient.invalidateQueries();
+                    notes: data.notes ?? null,
+                    carryForward: data.carryForward,
+                    day: data.day ?? null,
+                    scope: data.scope ?? 'personal',
+                    spaceId: data.spaceId ?? '',
+                    bankAccountId: data.bankAccountId ?? null,
+                  };
+                  await optimistic.add(draft, () => api.post<DonationEntry>(`/months/${selectedMonthId}/donations`, payload));
                   entryForm.reset();
                   setOpen(false);
                 }}
@@ -213,10 +225,7 @@ export default function DoacoesPage() {
                   <ItemActions
                     readOnly={!isMonthOpen}
                     onEdit={() => openEdit(entry)}
-                    onDelete={async () => {
-                      await api.delete(`/months/${selectedMonthId}/donations/${entry.id}`);
-                      await queryClient.invalidateQueries();
-                    }}
+                    onDelete={() => optimistic.remove(entry.id, () => api.delete(`/months/${selectedMonthId}/donations/${entry.id}`))}
                   />
                 }
               />
@@ -234,11 +243,11 @@ export default function DoacoesPage() {
               paymentMethods={paymentMethods}
               submitLabel="Salvar alterações"
               onSubmit={async (data) => {
-                await api.patch(`/months/${selectedMonthId}/donations/${editTarget.id}`, {
-                  ...data,
-                  budgetTemplateId: data.budgetTemplateId ?? null,
-                });
-                await queryClient.invalidateQueries();
+                const id = editTarget.id;
+                const payload = { ...data, budgetTemplateId: data.budgetTemplateId ?? null };
+                await optimistic.patch(id, { ...payload, amount: data.amount }, () =>
+                  api.patch<DonationEntry>(`/months/${selectedMonthId}/donations/${id}`, payload),
+                );
                 setEditTarget(null);
               }}
             />

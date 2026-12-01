@@ -7,7 +7,9 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { api } from '@/lib/api';
+import { useOptimisticList } from '@/hooks/use-optimistic-list';
 import { useMonthStore, useMonths } from '@/hooks/use-month';
+import { invalidateQueriesLater, runOptimisticQuery } from '@/lib/optimistic-cache';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FormCurrencyInput } from '@/components/ui/currency-input';
@@ -55,15 +57,18 @@ function InvestmentAportesTab() {
   const [open, setOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<InvestmentEntry | null>(null);
   const queryClient = useQueryClient();
+  const investmentsKey = ['investments', selectedMonthId] as const;
+  const optimistic = useOptimisticList<InvestmentEntry>(investmentsKey);
+  const goalKey = ['investment-goal', selectedMonthId] as const;
 
   const { data: goal } = useQuery({
-    queryKey: ['investment-goal', selectedMonthId],
+    queryKey: goalKey,
     queryFn: () => api.get<{ targetAmount: string | number } | null>(`/months/${selectedMonthId}/investments/goal`),
     enabled: !!selectedMonthId,
   });
 
   const { data: entries } = useQuery({
-    queryKey: ['investments', selectedMonthId],
+    queryKey: investmentsKey,
     queryFn: () => api.get<InvestmentEntry[]>(`/months/${selectedMonthId}/investments`),
     enabled: !!selectedMonthId,
   });
@@ -139,9 +144,15 @@ function InvestmentAportesTab() {
           {isMonthOpen && (
             <form
               onSubmit={goalForm.handleSubmit(async (data) => {
-                await api.put(`/months/${selectedMonthId}/investments/goal`, data);
-                await queryClient.invalidateQueries({ queryKey: ['investment-goal', selectedMonthId] });
-                await queryClient.invalidateQueries({ queryKey: ['months'] });
+                await runOptimisticQuery(
+                  queryClient,
+                  goalKey,
+                  (prev) => ({ targetAmount: data.targetAmount, ...(prev ?? {}) }),
+                  async () => {
+                    await api.put(`/months/${selectedMonthId}/investments/goal`, data);
+                    invalidateQueriesLater(queryClient, [['months']]);
+                  },
+                );
               })}
               className="flex flex-col gap-2 sm:flex-row"
             >
@@ -173,8 +184,18 @@ function InvestmentAportesTab() {
             </DialogHeader>
             <form
               onSubmit={entryForm.handleSubmit(async (data) => {
-                await api.post(`/months/${selectedMonthId}/investments`, data);
-                await queryClient.invalidateQueries();
+                const draft: InvestmentEntry = {
+                  id: optimistic.tempId(),
+                  name: data.name,
+                  amount: data.amount,
+                  notes: data.notes ?? null,
+                  carryForward: !!data.carryForward,
+                  day: data.day ?? null,
+                  scope: data.scope ?? 'personal',
+                  spaceId: data.spaceId ?? '',
+                  bankAccountId: data.bankAccountId ?? null,
+                };
+                await optimistic.add(draft, () => api.post<InvestmentEntry>(`/months/${selectedMonthId}/investments`, data));
                 entryForm.reset();
                 setOpen(false);
               })}
@@ -212,10 +233,7 @@ function InvestmentAportesTab() {
                     readOnly={!isMonthOpen}
                     itemName={entry.name}
                     onEdit={() => openEdit(entry)}
-                    onDelete={async () => {
-                      await api.delete(`/months/${selectedMonthId}/investments/${entry.id}`);
-                      await queryClient.invalidateQueries();
-                    }}
+                    onDelete={() => optimistic.remove(entry.id, () => api.delete(`/months/${selectedMonthId}/investments/${entry.id}`))}
                   />
                 }
               />
@@ -232,8 +250,10 @@ function InvestmentAportesTab() {
           {editTarget && (
             <form
               onSubmit={editForm.handleSubmit(async (data) => {
-                await api.patch(`/months/${selectedMonthId}/investments/${editTarget.id}`, data);
-                await queryClient.invalidateQueries();
+                const id = editTarget.id;
+                await optimistic.patch(id, { ...data, amount: data.amount }, () =>
+                  api.patch<InvestmentEntry>(`/months/${selectedMonthId}/investments/${id}`, data),
+                );
                 setEditTarget(null);
               })}
               className="space-y-4"

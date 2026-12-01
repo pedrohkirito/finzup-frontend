@@ -7,7 +7,9 @@ import { Banknote, CreditCard, Landmark, Pencil, Plus, Trash2, Wallet } from 'lu
 import { api, ApiError } from '@/lib/api';
 import { useOpenFinance } from '@/hooks/use-auth';
 import { cn, formatCurrency } from '@/lib/utils';
+import { useOptimisticList } from '@/hooks/use-optimistic-list';
 import { BANK_ACCOUNTS_QUERY_KEY, useBankAccounts } from '@/hooks/use-bank-accounts';
+import { invalidateQueriesLater, runOptimisticQuery } from '@/lib/optimistic-cache';
 import { useActiveSpaces } from '@/hooks/use-spaces';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -85,7 +87,8 @@ export function BankAccountsCard() {
   const [deleteTarget, setDeleteTarget] = useState<BankAccount | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: BANK_ACCOUNTS_QUERY_KEY });
+  const optimistic = useOptimisticList<BankAccount>(BANK_ACCOUNTS_QUERY_KEY, [['months'], ['cash-flow'], ['summary']]);
+  const refresh = () => invalidateQueriesLater(queryClient, [BANK_ACCOUNTS_QUERY_KEY, ['months']]);
   const spaceName = (id: string | null) => (id ? spaces.find((s) => s.id === id)?.name : undefined);
   const total = (accounts ?? []).reduce((sum, a) => sum + (a.currentBalance ?? 0), 0);
 
@@ -94,19 +97,33 @@ export function BankAccountsCard() {
       setAddError('Informe o nome da conta.');
       return;
     }
-    setAdding(true);
     setAddError(null);
-    try {
-      const created = await api.post<BankAccount>('/bank-accounts', { name: newName.trim() });
-      setNewName('');
-      await refresh();
-      // Abre a edição para informar tipo e saldo inicial.
-      openEdit(created);
-    } catch (err) {
-      setAddError(errorMessage(err, 'Não foi possível criar a conta.'));
-    } finally {
-      setAdding(false);
-    }
+    const name = newName.trim();
+    const now = new Date().toISOString();
+    const draft: BankAccount = {
+      id: optimistic.tempId(),
+      name,
+      kind: 'bank',
+      spaceId: null,
+      initialBalance: 0,
+      initialBalanceDate: `${currentMonth()}-01`,
+      currentBalance: 0,
+      projectedBalance: 0,
+      projectedUntil: { year: new Date().getFullYear(), month: new Date().getMonth() + 1 },
+      sortOrder: (accounts?.length ?? 0),
+      createdAt: now,
+      updatedAt: now,
+      linkedCount: 0,
+    };
+    setNewName('');
+    setAdding(true);
+    void optimistic
+      .add(draft, () => api.post<BankAccount>('/bank-accounts', { name }))
+      .then((created) => {
+        if (created) openEdit(created);
+      })
+      .catch((err) => setAddError(errorMessage(err, 'Não foi possível criar a conta.')))
+      .finally(() => setAdding(false));
   };
 
   const openEdit = (account: BankAccount) => {
@@ -126,34 +143,43 @@ export function BankAccountsCard() {
       return;
     }
     setSaving(true);
-    try {
-      await api.patch(`/bank-accounts/${editing.id}`, {
-        name: form.name.trim(),
-        kind: form.kind,
-        ...(showSpaces && { spaceId: form.spaceId === NO_SPACE ? null : form.spaceId }),
-        initialBalance: form.negative ? -form.amount : form.amount,
-        initialBalanceDate: form.month,
-      });
-      setEditing(null);
-      await refresh();
-    } catch (err) {
+    const account = editing;
+    const id = account.id;
+    const body = {
+      name: form.name.trim(),
+      kind: form.kind,
+      ...(showSpaces && { spaceId: form.spaceId === NO_SPACE ? null : form.spaceId }),
+      initialBalance: form.negative ? -form.amount : form.amount,
+      initialBalanceDate: form.month,
+    };
+    const patchPreview = {
+      ...body,
+      initialBalanceDate: `${form.month}-01`,
+      ...(showSpaces ? { spaceId: body.spaceId as string | null } : {}),
+    };
+    setEditing(null);
+    void runOptimisticQuery<BankAccount[]>(
+      queryClient,
+      BANK_ACCOUNTS_QUERY_KEY,
+      (prev) => prev?.map((a) => (a.id === id ? { ...a, ...patchPreview } : a)),
+      async () => {
+        await api.patch(`/bank-accounts/${id}`, body);
+        refresh();
+      },
+    ).catch((err) => {
       setEditError(errorMessage(err, 'Não foi possível salvar a conta.'));
-    } finally {
-      setSaving(false);
-    }
+      openEdit(account);
+    }).finally(() => setSaving(false));
   };
 
   const confirmDelete = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
-    try {
-      await api.delete(`/bank-accounts/${deleteTarget.id}`);
-      setDeleteTarget(null);
-      // Lançamentos ligados ficam sem conta: atualiza listas e fluxo.
-      await queryClient.invalidateQueries();
-    } finally {
-      setDeleting(false);
-    }
+    const id = deleteTarget.id;
+    setDeleteTarget(null);
+    void optimistic
+      .remove(id, () => api.delete(`/bank-accounts/${id}`))
+      .finally(() => setDeleting(false));
   };
 
   return (

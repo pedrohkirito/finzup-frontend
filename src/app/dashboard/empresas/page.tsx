@@ -28,35 +28,27 @@ function SpaceRow({ space }: { space: Space }) {
   const [error, setError] = useState<string | null>(null);
   const isBusiness = space.kind === 'business';
 
-  const save = async () => {
+  const save = () => {
     setError(null);
-    try {
-      await update.mutateAsync({ id: space.id, name: name.trim(), ...(isBusiness && { cnpj: cnpj.trim() || null }) });
-      setEditing(false);
-    } catch (err) {
-      setError(errorMessage(err));
-    }
+    setEditing(false);
+    update.mutate(
+      { id: space.id, name: name.trim(), ...(isBusiness && { cnpj: cnpj.trim() || null }) },
+      { onError: (err) => setError(errorMessage(err)) },
+    );
   };
 
-  const toggleArchive = async () => {
+  const toggleArchive = () => {
     setError(null);
-    try {
-      await update.mutateAsync({ id: space.id, archived: !space.archived });
-      if (!space.archived && selection === space.id) setSelection('all');
-    } catch (err) {
-      setError(errorMessage(err));
-    }
+    const archived = !space.archived;
+    if (!space.archived && selection === space.id) setSelection('all');
+    update.mutate({ id: space.id, archived }, { onError: (err) => setError(errorMessage(err)) });
   };
 
-  const destroy = async () => {
+  const destroy = () => {
     if (!window.confirm(`Excluir a empresa "${space.name}"? Só dá para excluir empresas sem lançamentos.`)) return;
     setError(null);
-    try {
-      await remove.mutateAsync(space.id);
-      if (selection === space.id) setSelection('all');
-    } catch (err) {
-      setError(errorMessage(err));
-    }
+    if (selection === space.id) setSelection('all');
+    remove.mutate(space.id, { onError: (err) => setError(errorMessage(err)) });
   };
 
   return (
@@ -78,8 +70,8 @@ function SpaceRow({ space }: { space: Space }) {
                 <Input aria-label="CNPJ" placeholder="CNPJ (opcional)" value={cnpj} maxLength={18} onChange={(e) => setCnpj(e.target.value)} />
               )}
               <div className="flex gap-1">
-                <Button size="icon" variant="outline" onClick={save} disabled={update.isPending || !name.trim()} aria-label="Salvar">
-                  {update.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                <Button size="icon" variant="outline" onClick={save} disabled={!name.trim()} aria-label="Salvar">
+                  <Check className="h-4 w-4" />
                 </Button>
                 <Button size="icon" variant="ghost" onClick={() => setEditing(false)} aria-label="Cancelar">
                   <X className="h-4 w-4" />
@@ -117,13 +109,12 @@ function SpaceRow({ space }: { space: Space }) {
                   size="icon"
                   variant="ghost"
                   onClick={toggleArchive}
-                  disabled={update.isPending}
                   aria-label={space.archived ? `Restaurar ${space.name}` : `Arquivar ${space.name}`}
                   title={space.archived ? 'Restaurar' : 'Arquivar (some do seletor, os dados ficam)'}
                 >
                   {space.archived ? <ArchiveRestore className="h-4 w-4" /> : <Archive className="h-4 w-4" />}
                 </Button>
-                <Button size="icon" variant="ghost" onClick={destroy} disabled={remove.isPending} aria-label={`Excluir ${space.name}`}>
+                <Button size="icon" variant="ghost" onClick={destroy} aria-label={`Excluir ${space.name}`}>
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </>

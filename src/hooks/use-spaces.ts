@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
+import { invalidateQueriesLater, optimisticId, patchQueriesData, restoreQueriesData } from '@/lib/optimistic-cache';
 import { readSpaceSelection, subscribeSpaceSelection, writeSpaceSelection } from '@/lib/space-store';
 import type { Space, SpaceSelection, SpacesResponse } from '@/types';
 
@@ -61,17 +62,51 @@ export function useEffectiveSpace(formSpaceId?: string | null): Space | undefine
   return selected ?? personal;
 }
 
-function invalidateSpaces(queryClient: ReturnType<typeof useQueryClient>) {
-  return queryClient.invalidateQueries({ queryKey: SPACES_QUERY_KEY });
+function touchSpaces(queryClient: ReturnType<typeof useQueryClient>) {
+  invalidateQueriesLater(queryClient, [SPACES_QUERY_KEY, ['auth']]);
+}
+
+function patchSpaces(
+  queryClient: ReturnType<typeof useQueryClient>,
+  apply: (response: SpacesResponse) => SpacesResponse,
+) {
+  return patchQueriesData<SpacesResponse>(queryClient, SPACES_QUERY_KEY, apply);
 }
 
 export function useCreateSpace() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: { name: string; cnpj?: string | null }) => api.post<Space>('/spaces', data),
-    onSuccess: () => {
-      void invalidateSpaces(queryClient);
-      void queryClient.invalidateQueries({ queryKey: ['auth'] });
+    onMutate: async (data) => {
+      await queryClient.cancelQueries({ queryKey: SPACES_QUERY_KEY });
+      const draftId = optimisticId();
+      const snapshots = patchSpaces(queryClient, (res) => {
+        const draft: Space = {
+          id: draftId,
+          name: data.name,
+          kind: 'business',
+          cnpj: data.cnpj ?? null,
+          archived: false,
+          grandfathered: false,
+          locked: false,
+          sortOrder: res.spaces.length,
+          createdAt: new Date().toISOString(),
+        };
+        return { ...res, spaces: [...res.spaces, draft] };
+      });
+      return { snapshots, draftId };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.snapshots) restoreQueriesData(queryClient, ctx.snapshots);
+    },
+    onSuccess: (created, _vars, ctx) => {
+      if (ctx?.draftId) {
+        patchSpaces(queryClient, (res) => ({
+          ...res,
+          spaces: res.spaces.map((s) => (s.id === ctx.draftId ? created : s)),
+        }));
+      }
+      touchSpaces(queryClient);
     },
   });
 }
@@ -81,7 +116,24 @@ export function useUpdateSpace() {
   return useMutation({
     mutationFn: ({ id, ...data }: { id: string; name?: string; cnpj?: string | null; archived?: boolean }) =>
       api.patch<Space>(`/spaces/${id}`, data),
-    onSuccess: () => void invalidateSpaces(queryClient),
+    onMutate: async ({ id, ...patch }) => {
+      await queryClient.cancelQueries({ queryKey: SPACES_QUERY_KEY });
+      const snapshots = patchSpaces(queryClient, (res) => ({
+        ...res,
+        spaces: res.spaces.map((s) => (s.id === id ? { ...s, ...patch } : s)),
+      }));
+      return { snapshots };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.snapshots) restoreQueriesData(queryClient, ctx.snapshots);
+    },
+    onSuccess: (updated) => {
+      patchSpaces(queryClient, (res) => ({
+        ...res,
+        spaces: res.spaces.map((s) => (s.id === updated.id ? updated : s)),
+      }));
+      touchSpaces(queryClient);
+    },
   });
 }
 
@@ -89,7 +141,18 @@ export function useDeleteSpace() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => api.delete<{ message: string }>(`/spaces/${id}`),
-    onSuccess: () => void invalidateSpaces(queryClient),
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: SPACES_QUERY_KEY });
+      const snapshots = patchSpaces(queryClient, (res) => ({
+        ...res,
+        spaces: res.spaces.filter((s) => s.id !== id),
+      }));
+      return { snapshots };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.snapshots) restoreQueriesData(queryClient, ctx.snapshots);
+    },
+    onSuccess: () => touchSpaces(queryClient),
   });
 }
 

@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -9,6 +8,7 @@ import { ArrowLeftRight, Plus, RefreshCw } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { formatCurrency } from '@/lib/utils';
 import { useBankAccounts } from '@/hooks/use-bank-accounts';
+import { useOptimisticList } from '@/hooks/use-optimistic-list';
 import { useTransfers } from '@/hooks/use-transfers';
 import { useSelectedSpace, useSpaces } from '@/hooks/use-spaces';
 import { Button } from '@/components/ui/button';
@@ -282,7 +282,8 @@ function TransferForm({
 }
 
 export function TransfersCard({ monthId, isMonthOpen }: { monthId: string; isMonthOpen: boolean }) {
-  const queryClient = useQueryClient();
+  const transfersKey = ['months', monthId, 'transfers'] as const;
+  const optimistic = useOptimisticList<TransferEntry>(transfersKey);
   const { data: transfers } = useTransfers(monthId);
   const { data: accounts } = useBankAccounts();
   const accountName = (id: string | null) => (id ? accounts?.find((a) => a.id === id)?.name : undefined);
@@ -294,7 +295,6 @@ export function TransfersCard({ monthId, isMonthOpen }: { monthId: string; isMon
   const [editing, setEditing] = useState<TransferEntry | 'new' | null>(null);
   const form = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: EMPTY });
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['months'] });
   const openForm = (target: TransferEntry | 'new') => {
     form.reset(
       target === 'new'
@@ -359,10 +359,7 @@ export function TransfersCard({ monthId, isMonthOpen }: { monthId: string; isMon
                     readOnly={!isMonthOpen}
                     itemName={t.name}
                     onEdit={() => openForm(t)}
-                    onDelete={async () => {
-                      await api.delete(`/months/${monthId}/transfers/${t.id}`);
-                      await invalidate();
-                    }}
+                    onDelete={() => optimistic.remove(t.id, () => api.delete(`/months/${monthId}/transfers/${t.id}`))}
                   />
                 </li>
               );
@@ -382,9 +379,33 @@ export function TransfersCard({ monthId, isMonthOpen }: { monthId: string; isMon
               form={form}
               onSubmit={async (v) => {
                 const payload = toPayload(v);
-                if (editing === 'new') await api.post(`/months/${monthId}/transfers`, payload);
-                else await api.patch(`/months/${monthId}/transfers/${editing.id}`, payload);
-                await invalidate();
+                if (editing === 'new') {
+                  const from = spaces.find((s) => s.id === payload.fromSpaceId);
+                  const to = spaces.find((s) => s.id === payload.toSpaceId);
+                  const draft: TransferEntry = {
+                    id: optimistic.tempId(),
+                    financialMonthId: monthId,
+                    name: payload.name,
+                    kind: payload.kind,
+                    amount: payload.amount,
+                    day: payload.day,
+                    fromScope: from?.kind ?? 'personal',
+                    toScope: to?.kind ?? 'personal',
+                    fromSpaceId: payload.fromSpaceId,
+                    toSpaceId: payload.toSpaceId,
+                    fromBankAccountId: payload.fromBankAccountId,
+                    toBankAccountId: payload.toBankAccountId,
+                    carryForward: payload.carryForward,
+                    sortOrder: 0,
+                  };
+                  await optimistic.add(draft, () => api.post<TransferEntry>(`/months/${monthId}/transfers`, payload));
+                } else {
+                  await optimistic.patch(
+                    editing.id,
+                    { ...payload, amount: payload.amount },
+                    () => api.patch<TransferEntry>(`/months/${monthId}/transfers/${editing.id}`, payload),
+                  );
+                }
                 setEditing(null);
               }}
             />

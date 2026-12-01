@@ -59,10 +59,15 @@ function CategoryRow({
   const save = async () => {
     setError(null);
     try {
-      await update.mutateAsync({
-        id: category.id,
-        ...(name.trim() !== category.name && { name: name.trim() }),
-        ...(category.kind === 'expense' && limit !== category.defaultLimit && { defaultLimit: limit }),
+      await new Promise<void>((resolve, reject) => {
+        update.mutate(
+          {
+            id: category.id,
+            ...(name.trim() !== category.name && { name: name.trim() }),
+            ...(category.kind === 'expense' && limit !== category.defaultLimit && { defaultLimit: limit }),
+          },
+          { onSuccess: () => resolve(), onError: reject },
+        );
       });
       const monthWasCustom = !!budget && budget.limit !== category.defaultLimit;
       if (
@@ -114,8 +119,8 @@ function CategoryRow({
             />
           )}
           <div className="flex shrink-0 gap-2">
-            <Button size="sm" onClick={save} disabled={update.isPending}>
-              {update.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Salvar
+            <Button size="sm" onClick={() => void save()}>
+              <Check className="h-4 w-4" /> Salvar
             </Button>
             <Button
               size="sm"

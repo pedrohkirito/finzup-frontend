@@ -335,17 +335,30 @@ export function ReviewPanel({ data, onClose }: { data: StatementImport; onClose:
   });
   const reviewing = data.status === 'review';
 
-  const patch = async (lineIds: string[], p: LinePatch) => {
-    setError(null);
-    setNotice(null);
-    try {
-      const r = await update.mutateAsync({ lineIds, ...p });
-      if (p.createRule) setNotice(r.appliedToOthers ? `Regra salva e aplicada em mais ${r.appliedToOthers} linha(s).` : 'Regra salva. Ela vale para as próximas importações.');
-    } catch (err) {
-      setError(errorMessage(err));
-      throw err;
-    }
-  };
+  const patch = (lineIds: string[], p: LinePatch) =>
+    new Promise<void>((resolve, reject) => {
+      setError(null);
+      setNotice(null);
+      update.mutate(
+        { lineIds, ...p },
+        {
+          onSuccess: (r) => {
+            if (p.createRule) {
+              setNotice(
+                r.appliedToOthers
+                  ? `Regra salva e aplicada em mais ${r.appliedToOthers} linha(s).`
+                  : 'Regra salva. Ela vale para as próximas importações.',
+              );
+            }
+            resolve();
+          },
+          onError: (err) => {
+            setError(errorMessage(err));
+            reject(err);
+          },
+        },
+      );
+    });
 
   const toggle = (id: string, value: boolean) =>
     setSelected((prev) => {

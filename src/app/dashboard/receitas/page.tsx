@@ -1,12 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { api } from '@/lib/api';
 import { useMonthStore, useMonths } from '@/hooks/use-month';
+import { useOptimisticList } from '@/hooks/use-optimistic-list';
 import { useReorder } from '@/hooks/use-reorder';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -84,8 +85,9 @@ export default function ReceitasPage() {
   const isMonthOpen = selectedMonth?.status === 'open';
   const [open, setOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<IncomeEntry | null>(null);
-  const queryClient = useQueryClient();
   const reorder = useReorder();
+  const incomesKey = ['incomes', selectedMonthId] as const;
+  const optimistic = useOptimisticList<IncomeEntry>(incomesKey);
 
   const { data: incomes, isLoading } = useQuery({
     queryKey: ['incomes', selectedMonthId],
@@ -105,10 +107,6 @@ export default function ReceitasPage() {
 
   const totalIncome = incomes?.reduce((sum, i) => sum + Number(i.amount), 0) ?? 0;
 
-  const invalidate = async () => {
-    await queryClient.invalidateQueries({ queryKey: ['incomes', selectedMonthId] });
-    await queryClient.invalidateQueries({ queryKey: ['months'] });
-  };
 
   const openEdit = (income: IncomeEntry) => {
     editForm.reset({
@@ -121,10 +119,7 @@ export default function ReceitasPage() {
     setEditTarget(income);
   };
 
-  const remove = async (id: string) => {
-    await api.delete(`/months/${selectedMonthId}/incomes/${id}`);
-    await invalidate();
-  };
+  const remove = (id: string) => optimistic.remove(id, () => api.delete(`/months/${selectedMonthId}/incomes/${id}`));
 
   if (!selectedMonthId || isLoading) {
     return (
@@ -163,8 +158,18 @@ export default function ReceitasPage() {
                 form={form}
                 submitLabel="Salvar"
                 onSubmit={async (data) => {
-                  await api.post(`/months/${selectedMonthId}/incomes`, data);
-                  await invalidate();
+                  const draft = {
+                    id: optimistic.tempId(),
+                    name: data.name,
+                    amount: data.amount,
+                    carryForward: data.carryForward,
+                    categoryId: data.categoryId ?? null,
+                    day: data.day ?? null,
+                    scope: data.scope ?? 'personal',
+                    spaceId: data.spaceId ?? '',
+                    bankAccountId: data.bankAccountId ?? null,
+                  } as IncomeEntry;
+                  await optimistic.add(draft, () => api.post<IncomeEntry>(`/months/${selectedMonthId}/incomes`, data));
                   form.reset();
                   setOpen(false);
                 }}
@@ -232,8 +237,10 @@ export default function ReceitasPage() {
               form={editForm}
               submitLabel="Salvar"
               onSubmit={async (data) => {
-                await api.patch(`/months/${selectedMonthId}/incomes/${editTarget.id}`, data);
-                await invalidate();
+                const id = editTarget.id;
+                await optimistic.patch(id, { ...data, amount: data.amount }, () =>
+                  api.patch<IncomeEntry>(`/months/${selectedMonthId}/incomes/${id}`, data),
+                );
                 setEditTarget(null);
               }}
             />

@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
+import { invalidateQueriesLater, optimisticId, patchQueriesData, restoreQueriesData } from '@/lib/optimistic-cache';
 import type { Category, CategoryKind, FinanceScope } from '@/types';
 
 export const CATEGORIES_QUERY_KEY = ['categories'] as const;
@@ -44,33 +45,92 @@ export function filterCategories(list: Category[] | undefined, kind: CategoryKin
 
 export function useInvalidateCategories() {
   const queryClient = useQueryClient();
-  return () => Promise.all(CATEGORY_RELATED_KEYS.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+  return () => invalidateQueriesLater(queryClient, CATEGORY_RELATED_KEYS);
 }
 
 export function useCreateCategory() {
+  const queryClient = useQueryClient();
   const invalidate = useInvalidateCategories();
   return useMutation({
     mutationFn: (data: { name: string; kind: CategoryKind; scope?: FinanceScope; spaceId?: string; defaultLimit?: number }) =>
       api.post<Category>('/categories', data),
-    onSuccess: () => invalidate(),
+    onMutate: async (data) => {
+      await queryClient.cancelQueries({ queryKey: CATEGORIES_QUERY_KEY });
+      const draft: Category = {
+        id: optimisticId(),
+        name: data.name,
+        kind: data.kind,
+        scope: data.scope ?? 'personal',
+        spaceId: data.spaceId,
+        defaultLimit: data.defaultLimit ?? 0,
+        sortOrder: 999,
+        isDefault: false,
+        archived: false,
+      };
+      const snapshots = patchQueriesData<Category[]>(queryClient, CATEGORIES_QUERY_KEY, (list) => [...list, draft]);
+      return { snapshots, draftId: draft.id };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.snapshots) restoreQueriesData(queryClient, ctx.snapshots);
+    },
+    onSuccess: (created, _vars, ctx) => {
+      if (ctx?.draftId) {
+        patchQueriesData<Category[]>(queryClient, CATEGORIES_QUERY_KEY, (list) =>
+          list.map((c) => (c.id === ctx.draftId ? created : c)),
+        );
+      }
+      invalidate();
+    },
   });
 }
 
 export function useUpdateCategory() {
+  const queryClient = useQueryClient();
   const invalidate = useInvalidateCategories();
   return useMutation({
     mutationFn: ({ id, ...data }: { id: string; name?: string; defaultLimit?: number; archived?: boolean }) =>
       api.patch<Category>(`/categories/${id}`, data),
-    onSuccess: () => invalidate(),
+    onMutate: async ({ id, ...patch }) => {
+      await queryClient.cancelQueries({ queryKey: CATEGORIES_QUERY_KEY });
+      const snapshots = patchQueriesData<Category[]>(queryClient, CATEGORIES_QUERY_KEY, (list) =>
+        list.map((c) => (c.id === id ? { ...c, ...patch } : c)),
+      );
+      return { snapshots };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.snapshots) restoreQueriesData(queryClient, ctx.snapshots);
+    },
+    onSuccess: (updated) => {
+      patchQueriesData<Category[]>(queryClient, CATEGORIES_QUERY_KEY, (list) =>
+        list.map((c) => (c.id === updated.id ? updated : c)),
+      );
+      invalidate();
+    },
   });
 }
 
 export function useDeleteCategory() {
+  const queryClient = useQueryClient();
   const invalidate = useInvalidateCategories();
   return useMutation({
     mutationFn: (id: string) =>
       api.delete<{ archived: boolean; deleted: boolean; linkedEntries: number; message: string }>(`/categories/${id}`),
-    onSuccess: () => invalidate(),
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: CATEGORIES_QUERY_KEY });
+      const snapshots = patchQueriesData<Category[]>(queryClient, CATEGORIES_QUERY_KEY, (list) =>
+        list.map((c) => (c.id === id ? { ...c, archived: true } : c)),
+      );
+      return { snapshots };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.snapshots) restoreQueriesData(queryClient, ctx.snapshots);
+    },
+    onSuccess: (result, id) => {
+      if (result.deleted) {
+        patchQueriesData<Category[]>(queryClient, CATEGORIES_QUERY_KEY, (list) => list.filter((c) => c.id !== id));
+      }
+      invalidate();
+    },
   });
 }
 

@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
+import { invalidateQueriesLater } from '@/lib/optimistic-cache';
 import type { WhatsAppLinkStart, WhatsAppLinkView, WhatsAppStatus } from '@/types';
 
 export const WHATSAPP_KEY = ['whatsapp'] as const;
@@ -27,7 +28,23 @@ export function useUpdateWhatsApp() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: Partial<Pick<WhatsAppLinkView, 'alertsEnabled' | 'weeklyCheckinEnabled' | 'checkinWeekday' | 'checkinHour'>>) => api.patch<WhatsAppLinkView>('/whatsapp', data),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: WHATSAPP_KEY }),
+    onMutate: async (data) => {
+      await qc.cancelQueries({ queryKey: WHATSAPP_KEY });
+      const prev = qc.getQueryData<WhatsAppStatus>(WHATSAPP_KEY);
+      if (prev?.link) {
+        qc.setQueryData<WhatsAppStatus>(WHATSAPP_KEY, { ...prev, link: { ...prev.link, ...data } });
+      }
+      return { prev };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(WHATSAPP_KEY, ctx.prev);
+    },
+    onSuccess: (updated) => {
+      qc.setQueryData<WhatsAppStatus>(WHATSAPP_KEY, (status) =>
+        status?.link ? { ...status, link: { ...status.link, ...updated } } : status,
+      );
+      invalidateQueriesLater(qc, [WHATSAPP_KEY]);
+    },
   });
 }
 

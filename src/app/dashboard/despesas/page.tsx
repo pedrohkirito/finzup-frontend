@@ -7,6 +7,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { api } from '@/lib/api';
+import { invalidateQueriesLater, runOptimisticQuery } from '@/lib/optimistic-cache';
 import { useMonthStore, useMonths } from '@/hooks/use-month';
 import { useReorder } from '@/hooks/use-reorder';
 import { Button } from '@/components/ui/button';
@@ -146,7 +147,8 @@ export default function DespesasPage() {
     }
   }, [tabParam]);
 
-  const invalidate = () => queryClient.invalidateQueries();
+  const invalidate = () =>
+    invalidateQueriesLater(queryClient, [['months'], ['summary'], ['expenses'], ['cash-flow'], ['reports'], ['bank-accounts']]);
 
   const { data: methods } = useQuery({
     queryKey: ['payment-methods'],
@@ -384,9 +386,17 @@ export default function DespesasPage() {
                         itemName={e.name}
                         confirmTitle="Remover despesa"
                         onEdit={() => openEdit('one_off', e)}
-                        onDelete={async () => {
-                          await api.delete(`/months/${selectedMonthId}/expenses/${e.id}`);
-                          invalidate();
+                        onDelete={() => {
+                          const key = ['expenses', selectedMonthId, 'one_off'] as const;
+                          void runOptimisticQuery<ExpenseEntry[]>(
+                            queryClient,
+                            key,
+                            (prev) => prev?.filter((row) => row.id !== e.id),
+                            async () => {
+                              await api.delete(`/months/${selectedMonthId}/expenses/${e.id}`);
+                              invalidate();
+                            },
+                          );
                         }}
                       />
                     }

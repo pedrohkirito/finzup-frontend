@@ -147,13 +147,13 @@ export function MethodConfigCard({ state }: { state: BabyStepState }) {
         <section className="space-y-2">
           <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Princípios</h3>
           {state.config.principles.map((item) => (
-            <ItemRow key={item.key} item={item} bucket="principles" save={save} busy={update.isPending} />
+            <ItemRow key={item.key} item={item} bucket="principles" save={save} busy={false} />
           ))}
         </section>
         <section className="space-y-2">
           <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Etapas</h3>
           {state.config.steps.map((item) => (
-            <ItemRow key={item.key} item={item} bucket="steps" save={save} busy={update.isPending} />
+            <ItemRow key={item.key} item={item} bucket="steps" save={save} busy={false} />
           ))}
         </section>
         {error && <p className="text-sm text-red-500">{error}</p>}
