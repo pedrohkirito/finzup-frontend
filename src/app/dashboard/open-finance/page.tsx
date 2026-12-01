@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Landmark, Loader2, RefreshCw, Unplug } from 'lucide-react';
+import { Calendar, Landmark, Loader2, RefreshCw, Unplug } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { formatCurrency } from '@/lib/utils';
 import { useAuth, useOpenFinance } from '@/hooks/use-auth';
@@ -14,7 +14,6 @@ import { useBankAccounts } from '@/hooks/use-bank-accounts';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { PaymentMethod } from '@/types';
@@ -139,6 +138,7 @@ export default function OpenFinancePage() {
     onSuccess: async () => {
       setMessage(null);
       await queryClient.invalidateQueries({ queryKey: ['open-finance-items'] });
+      await queryClient.invalidateQueries({ queryKey: ['statement-imports'] });
     },
     onError: (err) => setMessage(errorMessage(err)),
   });
@@ -308,22 +308,11 @@ export default function OpenFinancePage() {
                             </li>
                           ))}
                         </ul>
-                        <div className="space-y-2 border-t border-slate-100 pt-3 dark:border-white/[0.06]">
-                          <p className="text-xs text-slate-400">Busca só os movimentos das contas marcadas, a partir da data. O que já entrou continua.</p>
-                          <div className="flex flex-wrap items-end gap-2">
-                            <div className="space-y-1">
-                              <Label htmlFor={`since-${item.id}`}>A partir de</Label>
-                              <Input
-                                id={`since-${item.id}`}
-                                type="date"
-                                value={since[item.id] ?? ''}
-                                max={today}
-                                onChange={(event) => setSince((current) => ({ ...current, [item.id]: event.target.value }))}
-                                className="h-8 w-40"
-                              />
-                            </div>
+                        <div className="space-y-3 border-t border-slate-100 pt-3 dark:border-white/[0.06]">
+                          <p className="text-xs text-slate-400">Busca só os movimentos das contas marcadas, a partir da data. Conferência descartada volta para revisão.</p>
+                          <div className="flex flex-wrap gap-x-4 gap-y-2">
                             {item.accounts.map((account) => (
-                              <label key={account.id} className="mb-1 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                              <label key={account.id} className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
                                 <Checkbox
                                   checked={selectedIds(item).includes(account.id)}
                                   onCheckedChange={() => toggleAccount(item, account.id)}
@@ -332,8 +321,15 @@ export default function OpenFinancePage() {
                                 {account.name}
                               </label>
                             ))}
+                          </div>
+                          <div className="flex flex-wrap items-end gap-2">
+                            <SinceField
+                              id={`since-${item.id}`}
+                              value={since[item.id] ?? ''}
+                              max={today}
+                              onChange={(value) => setSince((current) => ({ ...current, [item.id]: value }))}
+                            />
                             <Button
-                              size="sm"
                               variant="outline"
                               onClick={() => {
                                 const from = since[item.id];
@@ -372,6 +368,41 @@ export default function OpenFinancePage() {
           )}
         </>
       )}
+    </div>
+  );
+}
+
+function SinceField({ id, value, max, onChange }: { id: string; value: string; max: string; onChange: (value: string) => void }) {
+  const label = value
+    ? new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`))
+    : 'Escolha a data';
+  return (
+    <div className="space-y-1">
+      <Label htmlFor={id}>A partir de</Label>
+      <div className="relative h-10 w-44">
+        <input
+          id={id}
+          type="date"
+          value={value}
+          max={max}
+          onChange={(event) => onChange(event.target.value)}
+          onClick={(event) => {
+            const input = event.currentTarget;
+            if (typeof input.showPicker !== 'function') return;
+            try {
+              input.showPicker();
+            } catch {
+              input.focus();
+            }
+          }}
+          aria-label="A partir de"
+          className="peer absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer"
+        />
+        <div className="pointer-events-none flex h-10 items-center justify-between rounded-lg border border-slate-200 bg-white px-3 text-sm peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500 dark:border-white/10 dark:bg-white/[0.05] dark:backdrop-blur-md dark:peer-focus-visible:ring-emerald-400/70">
+          <span className={value ? 'text-slate-900 dark:text-white' : 'text-slate-400'}>{label}</span>
+          <Calendar className="h-4 w-4 text-slate-400" aria-hidden />
+        </div>
+      </div>
     </div>
   );
 }
