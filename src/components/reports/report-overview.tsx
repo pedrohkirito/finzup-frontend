@@ -1,7 +1,7 @@
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { formatCurrency } from '@/lib/utils';
+import { cn, formatCurrency } from '@/lib/utils';
 import type { MonthReport, MonthSummary } from '@/types';
 import { ReportIncomeCompositionChart } from './report-income-composition-chart';
 import { ReportExpenseTypeBreakdown } from './report-expense-type-breakdown';
@@ -114,15 +114,24 @@ export function ReportOverview({
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-5">
-        {summaryItems.map(({ title, value }) => (
-          <div key={title}>
-            <p className="text-xs text-slate-500">{title}</p>
-            <p className="text-lg font-semibold tabular-nums text-slate-900 dark:text-white">
-              {formatCurrency(value)}
-            </p>
-          </div>
-        ))}
+      <div className="rounded-[1.25rem] border border-brand-100 bg-gradient-to-br from-brand-50 to-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_rgba(15,23,42,0.05)] sm:p-6 dark:border-white/10 dark:from-brand-500/15 dark:to-white/[0.04] dark:shadow-none">
+        <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Saldo do mês</p>
+        <p
+          className={cn(
+            'mt-2 text-3xl font-bold tracking-tight sm:text-4xl',
+            remainingBalance < 0 ? 'text-red-500 dark:text-red-400' : 'brand-gradient-text',
+          )}
+        >
+          {formatCurrency(remainingBalance)}
+        </p>
+        <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
+          {summaryItems.map((item, index) => (
+            <span key={item.title}>
+              {index > 0 ? ' · ' : ''}
+              {item.title.toLowerCase()} {formatCurrency(item.value)}
+            </span>
+          ))}
+        </p>
       </div>
 
       {hasIncome && (
@@ -146,7 +155,7 @@ export function ReportOverview({
       )}
 
       {hasExpenses && expenseDistributionItems.length > 0 && (
-        <details className="rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-white/[0.03]">
+        <details className="rounded-[1.25rem] border border-slate-200/70 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_rgba(15,23,42,0.05)] dark:border-white/10 dark:bg-white/[0.05] dark:shadow-none">
           <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-slate-800 dark:text-slate-100">
             Despesas
           </summary>
@@ -169,7 +178,7 @@ export function ReportOverview({
       )}
 
       {children && (
-        <details className="rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-white/[0.03]">
+        <details className="rounded-[1.25rem] border border-slate-200/70 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_rgba(15,23,42,0.05)] dark:border-white/10 dark:bg-white/[0.05] dark:shadow-none">
           <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-slate-800 dark:text-slate-100">
             Outros gráficos
           </summary>

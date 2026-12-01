@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Archive, ArchiveRestore, Check, ChevronDown, Loader2, Pencil, Plus, Sparkles, X } from 'lucide-react';
+import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CurrencyInput } from '@/components/ui/currency-input';
@@ -138,7 +139,7 @@ function CategoryRow({
   }
 
   return (
-    <li className="py-2.5">
+    <li className="py-3.5">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-slate-900 dark:text-white">{category.name}</p>
@@ -381,30 +382,30 @@ export default function CategoriasPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Categorias</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            {withLimit.length > 0
-              ? `${formatCurrency(totalSpent)} de ${formatCurrency(totalLimit)} nos limites${totalIncome == null ? '' : ` · receitas ${formatCurrency(totalIncome)}`}`
-              : 'Organize receitas e despesas. O limite é o teto do mês.'}
-          </p>
-        </div>
-        {businesses.length > 0 && space && (
-          <Select value={space.id} onValueChange={setPickedSpaceId}>
-            <SelectTrigger aria-label="Espaço" className="w-full sm:w-56">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {spaces.map((sp) => (
-                <SelectItem key={sp.id} value={sp.id}>
-                  {sp.kind === 'personal' ? `${sp.name} (PF)` : sp.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-      </div>
+      <PageHeader
+        title="Categorias"
+        description={
+          withLimit.length > 0
+            ? `${formatCurrency(totalSpent)} de ${formatCurrency(totalLimit)} nos limites${totalIncome == null ? '' : ` · receitas ${formatCurrency(totalIncome)}`}`
+            : 'Organize receitas e despesas. O limite é o teto do mês.'
+        }
+        actions={
+          businesses.length > 0 && space ? (
+            <Select value={space.id} onValueChange={setPickedSpaceId}>
+              <SelectTrigger aria-label="Espaço" className="w-full sm:w-56">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {spaces.map((sp) => (
+                  <SelectItem key={sp.id} value={sp.id}>
+                    {sp.kind === 'personal' ? `${sp.name} (PF)` : sp.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : null
+        }
+      />
 
       {isPending ? (
         <div className="flex h-40 items-center justify-center">

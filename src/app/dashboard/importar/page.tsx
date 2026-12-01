@@ -23,6 +23,7 @@ import {
   useCreateBatch,
 } from '@/hooks/use-statement-imports';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/layout/page-header';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -72,7 +73,7 @@ function UploadCard({ onUploaded }: { onUploaded: (id: string) => void }) {
     <Card>
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2.5 text-base">
-          <div className="icon-chip bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
+          <div className="icon-chip bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
             <FileUp className="h-4 w-4" aria-hidden />
           </div>
           Enviar extrato
@@ -197,7 +198,7 @@ function ConferenceCard({ onCreated }: { onCreated: (id: string) => void }) {
     <Card>
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2.5 text-base">
-          <div className="icon-chip bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300">
+          <div className="icon-chip bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
             <GitCompare className="h-4 w-4" aria-hidden />
           </div>
           Conferir extratos
@@ -430,9 +431,10 @@ export default function ImportarPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Extratos</h1>
-        <details className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+      <PageHeader
+        title="Extratos"
+        description={
+        <details className="text-sm text-slate-500 dark:text-slate-400">
           <summary className="cursor-pointer">Como funciona</summary>
           <p className="mt-2">
             Importe um extrato para lançar, ou confira vários de uma vez para ver o que ainda falta na Finzup. A comparação usa regras e a IA, sem gastar créditos.
@@ -448,7 +450,8 @@ export default function ImportarPage() {
             ) : null}
           </p>
         </details>
-      </div>
+        }
+      />
 
       {!canImport ? (
         <UpgradePrompt title="Importação de extrato faz parte do Dono App" description="Importe extratos OFX/CSV com categorização automática e confira vários arquivos contra o que já está lançado." />

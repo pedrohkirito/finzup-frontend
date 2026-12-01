@@ -62,11 +62,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return (
     <MonthProvider>
       <AssistantProvider>
-      <div className="flex min-h-screen bg-white bg-app-glow dark:bg-[#020618] md:h-screen md:overflow-hidden">
+      <div className="flex min-h-screen bg-[#f3f6f8] bg-app-glow dark:bg-[#020618] md:h-screen md:overflow-hidden">
         <Sidebar />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 px-3 pt-mobile-header pb-2.5 backdrop-blur-xl md:px-6 md:py-3 dark:border-white/[0.08] dark:bg-[#020618]/80">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
               <div className="flex min-w-0 items-center gap-2">
                 <Logo size={24} className="h-6 w-6 shrink-0 md:hidden dark:hidden" />
                 <Logo variant="isologo" size={22} className="hidden h-5 w-auto shrink-0 dark:block md:dark:hidden" />
@@ -85,7 +85,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </div>
           </header>
           <main className="min-h-0 flex-1 overflow-hidden">
-            <ScrollArea className="h-full bg-slate-50/70 p-4 pb-mobile-nav md:p-8 md:pb-8 dark:bg-transparent">
+            <ScrollArea className="h-full bg-transparent p-4 pb-mobile-nav md:p-8 md:pb-8">
               {children}
             </ScrollArea>
           </main>

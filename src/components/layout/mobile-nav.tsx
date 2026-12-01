@@ -51,14 +51,14 @@ export function MobileNav() {
                 className={cn(
                   'flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl px-1 py-1 text-[11px] font-medium transition-colors',
                   active
-                    ? 'text-slate-900 dark:text-white'
+                    ? 'text-brand-800 dark:text-brand-300'
                     : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300',
                 )}
               >
                 <span
                   className={cn(
                     'flex h-8 w-8 items-center justify-center rounded-xl',
-                    active && 'bg-slate-100 dark:bg-white/[0.08]',
+                    active && 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300',
                   )}
                 >
                   <Icon className="h-5 w-5" />
@@ -74,14 +74,14 @@ export function MobileNav() {
             className={cn(
               'flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl px-1 py-1 text-[11px] font-medium transition-colors',
               isMoreActive || moreOpen
-                ? 'text-slate-900 dark:text-white'
+                ? 'text-brand-800 dark:text-brand-300'
                 : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300',
             )}
           >
             <span
               className={cn(
                 'flex h-8 w-8 items-center justify-center rounded-xl',
-                (isMoreActive || moreOpen) && 'bg-slate-100 dark:bg-white/[0.08]',
+                (isMoreActive || moreOpen) && 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300',
               )}
             >
               <MoreHorizontal className="h-5 w-5" />
@@ -112,7 +112,7 @@ export function MobileNav() {
                         className={cn(
                           'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
                           active
-                            ? 'bg-slate-100 text-slate-900 dark:bg-white/[0.08] dark:text-white'
+                            ? 'bg-brand-50 text-brand-800 dark:bg-brand-500/15 dark:text-brand-300'
                             : 'text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-white/[0.06]',
                         )}
                       >

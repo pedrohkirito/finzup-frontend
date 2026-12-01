@@ -3,7 +3,8 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { Crown, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
+import { PageHeader } from '@/components/layout/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { PlanCatalogGrid } from '@/components/billing/plan-catalog';
 import { UpgradeDialog } from '@/components/billing/upgrade-dialog';
@@ -60,21 +61,19 @@ function PlanosContent() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900 dark:text-white">
-          <Crown className="h-6 w-6 text-amber-500" aria-hidden /> Planos
-        </h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          {myPlan ? (
+      <PageHeader
+        title="Planos"
+        description={
+          myPlan ? (
             <>
               Você está no <strong className="text-slate-900 dark:text-white">{myPlan.planName}</strong>
               {myPlan.cycle ? ` (${myPlan.cycle === 'annual' ? 'anual' : 'mensal'})` : ''}.
             </>
           ) : (
             'Escolha o plano ideal para você.'
-          )}
-        </p>
-      </div>
+          )
+        }
+      />
 
       {returnMessage && (
         <div className="rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-800 dark:border-brand-400/20 dark:bg-brand-500/10 dark:text-brand-200">

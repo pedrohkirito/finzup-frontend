@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/dialog';
 import { AddPaymentMethodDialog } from '@/components/payment-methods/add-payment-method-dialog';
 import { SupportChannels } from '@/components/layout/support-channels';
+import { PageHeader } from '@/components/layout/page-header';
 import { DueDaySelect } from '@/components/payment-methods/due-day-select';
 import { BankAccountsCard } from '@/components/settings/bank-accounts-card';
 import { BusinessScopeCard } from '@/components/settings/business-scope-card';
@@ -222,15 +223,22 @@ export default function ConfiguracoesPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-white">Configurações</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">Perfil, segurança e métodos de pagamento</p>
-      </div>
-      <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500">
-        <a href="#perfil" className="hover:text-slate-900 dark:hover:text-white">Perfil</a>
-        <a href="#pagamento" className="hover:text-slate-900 dark:hover:text-white">Pagamento</a>
-        <a href="#contas" className="hover:text-slate-900 dark:hover:text-white">Contas</a>
-        <a href="#assinatura" className="hover:text-slate-900 dark:hover:text-white">Assinatura</a>
+      <PageHeader title="Configurações" description="Perfil, segurança e métodos de pagamento" />
+      <nav className="inline-flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 text-slate-500 dark:border dark:border-white/[0.08] dark:bg-white/[0.05]">
+        {[
+          ['#perfil', 'Perfil'],
+          ['#pagamento', 'Pagamento'],
+          ['#contas', 'Contas'],
+          ['#assinatura', 'Assinatura'],
+        ].map(([href, label]) => (
+          <a
+            key={href}
+            href={href}
+            className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-brand-50 hover:text-brand-800 dark:text-slate-300 dark:hover:bg-brand-500/15 dark:hover:text-brand-300"
+          >
+            {label}
+          </a>
+        ))}
       </nav>
 
       {/* ── Perfil ── */}
@@ -385,7 +393,7 @@ export default function ConfiguracoesPage() {
       <Card id="pagamento">
         <CardHeader className="flex flex-col gap-3 pb-3 sm:flex-row sm:items-center sm:justify-between">
           <CardTitle className="flex items-center gap-2.5 text-base">
-            <div className="icon-chip bg-brand-green-50 text-brand-green-600 dark:bg-brand-green-500/15 dark:text-brand-green-400">
+            <div className="icon-chip bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
               <CreditCard className="h-4 w-4" aria-hidden />
             </div>
             Métodos de pagamento
@@ -540,7 +548,7 @@ export default function ConfiguracoesPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2.5 text-base">
-            <div className="icon-chip bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400">
+            <div className="icon-chip bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
               <Lock className="h-4 w-4" aria-hidden />
             </div>
             Alterar senha
@@ -586,7 +594,7 @@ export default function ConfiguracoesPage() {
       <Card id="assinatura" className="border-slate-200 dark:border-white/[0.08]">
         <CardHeader>
           <CardTitle className="flex items-center gap-2.5 text-base">
-            <div className="icon-chip bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">
+            <div className="icon-chip bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
               <Crown className="h-4 w-4" aria-hidden />
             </div>
             Assinatura

@@ -2,7 +2,7 @@
 
 import { ExportButton } from '@/components/export/export-button';
 import Link from 'next/link';
-import { AlertTriangle, Briefcase, Building2, ChevronRight, Gauge, HandCoins, Info, Landmark, Loader2, OctagonAlert, PiggyBank, TrendingDown, TrendingUp, User, Wallet } from 'lucide-react';
+import { AlertTriangle, Building2, ChevronRight, Gauge, HandCoins, Info, Landmark, Loader2, OctagonAlert, PiggyBank, TrendingDown, User, Wallet } from 'lucide-react';
 import { cn, formatCurrency, formatMonth } from '@/lib/utils';
 import { useMonthStore } from '@/hooks/use-month';
 import { useHasFeature } from '@/hooks/use-plan';
@@ -10,6 +10,7 @@ import { useOwnerDashboard } from '@/hooks/use-owner-dashboard';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { UpgradePrompt } from '@/components/billing/upgrade-prompt';
+import { PageHeader } from '@/components/layout/page-header';
 import type { OwnerDashboard, OwnerDashboardAlert, OwnerDashboardCompany } from '@/types';
 
 const ALERT_STYLE = {
@@ -20,20 +21,20 @@ const ALERT_STYLE = {
 
 function Kpi({ label, value, hint, icon: Icon, tone = 'neutral', href }: { label: string; value: string; hint?: string; icon: typeof Wallet; tone?: 'green' | 'red' | 'amber' | 'neutral'; href?: string }) {
   const chip = {
-    green: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+    green: 'bg-brand-green-500/15 text-brand-green-700 dark:text-brand-green-400',
     red: 'bg-red-500/15 text-red-600 dark:text-red-400',
     amber: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
-    neutral: 'bg-sky-500/15 text-sky-600 dark:text-sky-400',
+    neutral: 'bg-brand-500/15 text-brand-700 dark:text-brand-300',
   }[tone];
   const body = (
-    <Card className={cn('h-full', href && 'transition-colors hover:border-emerald-400/50')}>
+    <Card className={cn('h-full', href && 'transition-colors hover:border-brand-300/70')}>
       <CardContent className="flex items-start gap-3 p-3 sm:p-4">
         <div className={cn('icon-chip hidden h-9 w-9 shrink-0 sm:flex', chip)}>
           <Icon className="h-4 w-4" />
         </div>
         <div className="min-w-0">
           <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">{label}</p>
-          <p className={cn('truncate text-lg font-bold tabular-nums sm:text-xl', tone === 'red' ? 'text-red-600 dark:text-red-400' : 'text-slate-900 dark:text-white')}>{value}</p>
+          <p className="truncate text-lg font-bold tabular-nums text-slate-900 sm:text-xl dark:text-white">{value}</p>
           {hint && <p className="truncate text-xs text-slate-400">{hint}</p>}
         </div>
       </CardContent>
@@ -46,7 +47,7 @@ function AlertsCard({ alerts }: { alerts: OwnerDashboardAlert[] }) {
   if (!alerts.length) {
     return (
       <Card>
-        <CardContent className="flex items-center gap-3 p-4 text-sm text-emerald-700 dark:text-emerald-300">
+        <CardContent className="flex items-center gap-3 p-4 text-sm text-brand-green-700 dark:text-brand-green-300">
           <Gauge className="h-5 w-5" /> Tudo em ordem: nenhum alerta neste mês.
         </CardContent>
       </Card>
@@ -179,14 +180,14 @@ function PersonalCard({ p }: { p: OwnerDashboard['personal'] }) {
         <div>
           <div className="flex items-baseline justify-between text-sm">
             <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-              <PiggyBank className="h-4 w-4 text-emerald-500" /> Reserva
+              <PiggyBank className="h-4 w-4 text-brand-green-600 dark:text-brand-green-400" /> Reserva
             </span>
             <span className="font-semibold tabular-nums text-slate-900 dark:text-white">
               {formatCurrency(p.emergencyFund.balance)} <span className="text-xs font-normal text-slate-400">de {formatCurrency(p.emergencyFund.target)}</span>
             </span>
           </div>
           <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
-            <div className="h-full rounded-full bg-emerald-500" style={{ width: `${reservePct}%` }} />
+            <div className="h-full rounded-full bg-brand-green-500" style={{ width: `${reservePct}%` }} />
           </div>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
             Cobre {p.emergencyFund.months.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} {p.emergencyFund.months === 1 ? 'mês' : 'meses'} de custo de vida
@@ -204,27 +205,40 @@ export default function PainelDonoPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900 dark:text-white">
-          <Briefcase className="h-6 w-6 text-brand-500" aria-hidden /> Painel do dono
-        </h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          Empresa e pessoal numa tela só{data?.month ? ` · ${formatMonth(data.month.year, data.month.month)}` : ''}.
-        </p>
-        </div>
-        {canUse && <ExportButton primary="owner_dashboard" />}
-      </div>
+      <PageHeader
+        title="Painel do dono"
+        description={`Empresa e pessoal numa tela só${data?.month ? ` · ${formatMonth(data.month.year, data.month.month)}` : ''}.`}
+        actions={canUse ? <ExportButton primary="owner_dashboard" /> : undefined}
+      />
 
       {!canUse ? (
         <UpgradePrompt title="Painel do dono faz parte do Dono App" description="Caixa da empresa, pró-labore, dívidas e reserva pessoais e alertas numa tela só." />
       ) : isLoading || !data ? (
         <div className="flex justify-center py-16">
-          <Loader2 className="h-6 w-6 animate-spin text-emerald-500" />
+          <Loader2 className="h-6 w-6 animate-spin text-brand-500" />
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="rounded-[1.25rem] border border-brand-100 bg-gradient-to-br from-brand-50 to-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_rgba(15,23,42,0.05)] sm:p-6 dark:border-white/10 dark:from-brand-500/15 dark:to-white/[0.04] dark:shadow-none">
+            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Lucro do mês</p>
+            <p
+              className={cn(
+                'mt-2 text-3xl font-bold tracking-tight sm:text-4xl',
+                data.totals.monthProfit < 0 ? 'text-red-500 dark:text-red-400' : 'brand-gradient-text',
+              )}
+            >
+              {formatCurrency(data.totals.monthProfit)}
+            </p>
+            <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
+              caixa {data.totals.cashCurrent != null ? formatCurrency(data.totals.cashCurrent) : '—'}
+              {' · '}
+              pode retirar {formatCurrency(data.totals.remaining)}
+              {' · '}
+              dívidas {data.personal.consumerDebt.total > 0 ? formatCurrency(data.personal.consumerDebt.total) : 'nenhuma'}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Kpi
               label="Caixa das empresas"
               value={data.totals.cashCurrent != null ? formatCurrency(data.totals.cashCurrent) : '—'}
@@ -239,13 +253,6 @@ export default function PainelDonoPage() {
               icon={HandCoins}
               tone={data.companies.some((c) => c.exceededBy > 0) ? 'red' : 'green'}
               href="/dashboard/pro-labore"
-            />
-            <Kpi
-              label="Lucro do mês"
-              value={formatCurrency(data.totals.monthProfit)}
-              hint="empresas, previsto"
-              icon={data.totals.monthProfit < 0 ? TrendingDown : TrendingUp}
-              tone={data.totals.monthProfit < 0 ? 'red' : 'green'}
             />
             <Kpi
               label="Dívidas pessoais"

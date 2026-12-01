@@ -40,10 +40,10 @@ export function SegmentedControl<T extends string>({
             title={option.hint}
             onClick={() => onChange(option.value)}
             className={cn(
-              'inline-flex flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500',
+              'inline-flex flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500',
               size === 'sm' ? 'px-2.5 py-1.5 text-xs' : 'px-3 py-2 text-sm',
               active
-                ? 'bg-white text-slate-900 shadow-sm dark:bg-white/[0.1] dark:text-white dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]'
+                ? 'bg-brand-50 text-brand-800 shadow-sm dark:bg-brand-500/15 dark:text-brand-300 dark:shadow-none'
                 : 'hover:bg-white/60 hover:text-slate-700 dark:hover:bg-white/[0.06] dark:hover:text-slate-200',
             )}
           >

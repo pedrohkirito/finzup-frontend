@@ -32,10 +32,10 @@ function budgetTone(progress: number, overBudget: boolean) {
     };
   }
   return {
-    bar: '[&>div]:bg-emerald-500',
-    percent: 'text-emerald-600 dark:text-emerald-400',
-    chip: 'bg-emerald-500/15 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400',
-    remaining: 'text-emerald-600 dark:text-emerald-400',
+    bar: '[&>div]:bg-brand-green-500',
+    percent: 'text-brand-green-700 dark:text-brand-green-400',
+    chip: 'bg-brand-green-500/15 text-brand-green-700 dark:bg-brand-green-500/15 dark:text-brand-green-400',
+    remaining: 'text-brand-green-700 dark:text-brand-green-400',
   };
 }
 
@@ -70,7 +70,7 @@ function BudgetSection({
             {' de '}
             {formatCurrency(totalLimit)}
             {' · '}
-            <span className={totalRemaining < 0 ? 'text-red-500 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'}>
+            <span className={totalRemaining < 0 ? 'text-red-500 dark:text-red-400' : 'text-brand-green-700 dark:text-brand-green-400'}>
               {formatCurrency(Math.abs(totalRemaining))} {totalRemaining < 0 ? 'acima' : 'restantes'}
             </span>
             {overCount > 0 && (
@@ -172,8 +172,8 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
       title: 'Receitas',
       value: summary.totalIncome,
       icon: TrendingUp,
-      accent: 'text-emerald-600 dark:text-emerald-400',
-      chip: 'bg-emerald-500/15 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400',
+      bar: 'bg-brand-green-500',
+      chip: 'bg-brand-green-500/15 text-brand-green-700 dark:bg-brand-green-500/15 dark:text-brand-green-400',
       itemCount: items.incomes.length,
     },
     {
@@ -181,8 +181,8 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
       title: 'Despesas',
       value: summary.totalExpenses,
       icon: TrendingDown,
-      accent: 'text-orange-600 dark:text-orange-400',
-      chip: 'bg-orange-500/15 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400',
+      bar: 'bg-orange-700',
+      chip: 'bg-orange-700/10 text-orange-800 dark:bg-orange-500/15 dark:text-orange-300',
       itemCount: items.expenses.length,
     },
     {
@@ -190,8 +190,8 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
       title: 'Fatura Cartão',
       value: summary.creditCardBill.total,
       icon: CreditCard,
-      accent: 'text-violet-600 dark:text-violet-400',
-      chip: 'bg-violet-500/15 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400',
+      bar: 'bg-brand-500',
+      chip: 'bg-brand-500/15 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300',
       itemCount: creditCardItems.length,
     },
     {
@@ -199,8 +199,8 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
       title: 'Doações',
       value: summary.totalDonations,
       icon: Heart,
-      accent: 'text-sky-600 dark:text-sky-400',
-      chip: 'bg-sky-500/15 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400',
+      bar: 'bg-rose-500',
+      chip: 'bg-rose-500/15 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300',
       itemCount: items.donations.length,
     },
   ];
@@ -209,7 +209,7 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
     <>
       <div className="space-y-4 sm:space-y-5">
         <div
-          className="cursor-pointer rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-white/[0.08] dark:bg-white/[0.04]"
+          className="cursor-pointer rounded-[1.25rem] border border-brand-100 bg-gradient-to-br from-brand-50 to-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_rgba(15,23,42,0.05)] sm:p-6 dark:border-white/10 dark:from-brand-500/15 dark:to-white/[0.04] dark:shadow-none"
           onClick={() => setOpenDialog('saldo')}
         >
           <div className="flex items-start justify-between gap-3">
@@ -223,16 +223,19 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
               >
                 {formatCurrency(summary.balance)}
               </p>
-              <p className="mt-2.5 flex items-center gap-1 text-xs text-slate-400">
-                Ver composição
-                <ChevronRight className="h-3 w-3" />
+              <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
+                entrou {formatCurrency(summary.totalIncome)}
+                {' · '}
+                saiu {formatCurrency(summary.totalExpenses)}
+                {' · '}
+                doou {formatCurrency(summary.totalDonations)}
               </p>
             </div>
             <div
               className={cn(
                 'icon-chip',
                 balancePositive
-                  ? 'bg-emerald-500/15 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400'
+                  ? 'bg-brand-500/15 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300'
                   : 'bg-red-500/15 text-red-500 dark:bg-red-500/15 dark:text-red-400',
               )}
             >
@@ -242,17 +245,18 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-          {cards.map(({ key, title, value, icon: Icon, accent, chip, itemCount }) => (
+          {cards.map(({ key, title, value, icon: Icon, bar, chip, itemCount }) => (
             <Card
               key={key}
-              className="cursor-pointer p-4 transition-colors hover:bg-slate-50 dark:hover:bg-white/[0.06]"
+              className="relative cursor-pointer overflow-hidden p-4 pt-5 transition-colors hover:bg-slate-50 dark:hover:bg-white/[0.06]"
               onClick={() => setOpenDialog(key)}
             >
+              <span className={cn('absolute inset-x-0 top-0 h-[3px]', bar)} />
               <div className={cn('icon-chip', chip)}>
                 <Icon className="h-4 w-4" />
               </div>
               <p className="mt-3 text-xs font-medium text-slate-500 dark:text-slate-400">{title}</p>
-              <p className={cn('mt-1 truncate text-lg font-bold tracking-tight sm:text-xl', accent)}>
+              <p className="mt-1 truncate text-lg font-bold tracking-tight text-slate-900 sm:text-xl dark:text-white">
                 {formatCurrency(value)}
               </p>
               {itemCount !== null && (
@@ -270,7 +274,7 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
           onClick={() => setOpenDialog('investimentos')}
         >
           <CardHeader className="flex flex-row items-center gap-3 p-4 pb-2">
-            <div className="icon-chip bg-violet-500/15 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400">
+            <div className="icon-chip bg-brand-green-500/15 text-brand-green-700 dark:bg-brand-green-500/15 dark:text-brand-green-400">
               <PiggyBank className="h-4 w-4" />
             </div>
             <div className="min-w-0 flex-1">
@@ -281,7 +285,7 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
                   : 'Nenhum aporte registrado'}
               </p>
             </div>
-            <span className="shrink-0 rounded-full bg-violet-500/10 px-2.5 py-1 text-xs font-semibold text-violet-700 dark:bg-violet-500/15 dark:text-violet-400">
+            <span className="shrink-0 rounded-full bg-brand-green-500/10 px-2.5 py-1 text-xs font-semibold text-brand-green-700 dark:bg-brand-green-500/15 dark:text-brand-green-400">
               {investmentProgress.toFixed(0)}%
             </span>
             <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
@@ -301,7 +305,7 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
                 </span>
               </p>
             </div>
-            <Progress value={investmentProgress} className="[&>div]:bg-violet-500" />
+            <Progress value={investmentProgress} className="[&>div]:bg-brand-green-500" />
           </CardContent>
         </Card>
 
@@ -316,7 +320,7 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
         title="Receitas do mês"
         items={items.incomes}
         total={summary.totalIncome}
-        valueColor="text-emerald-600 dark:text-emerald-400"
+        valueColor="text-brand-green-700 dark:text-brand-green-400"
         href="/dashboard/receitas"
       />
 
@@ -326,7 +330,7 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
         title="Despesas do mês"
         items={items.expenses}
         total={summary.totalExpenses}
-        valueColor="text-orange-600 dark:text-orange-400"
+        valueColor="text-orange-800 dark:text-orange-300"
         href="/dashboard/despesas"
         groupByCategory
       />
@@ -337,7 +341,7 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
         title="Doações do mês"
         items={items.donations}
         total={summary.totalDonations}
-        valueColor="text-sky-600 dark:text-sky-400"
+        valueColor="text-rose-700 dark:text-rose-300"
         href="/dashboard/doacoes"
       />
 
@@ -357,7 +361,7 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
         title="Fatura do cartão"
         items={creditCardItems}
         total={summary.creditCardBill.total}
-        valueColor="text-violet-600 dark:text-violet-400"
+        valueColor="text-brand-700 dark:text-brand-300"
         href="/dashboard/despesas"
         emptyMessage="Nenhum lançamento pendente no cartão"
       />
@@ -368,7 +372,7 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
         title="Aportes do mês"
         items={items.investments}
         total={summary.investment.totalInvested}
-        valueColor="text-emerald-600 dark:text-emerald-400"
+        valueColor="text-brand-green-700 dark:text-brand-green-400"
         href="/dashboard/investimentos"
         emptyMessage="Nenhum aporte registrado"
       />

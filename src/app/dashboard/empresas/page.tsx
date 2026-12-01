@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { UpgradePrompt } from '@/components/billing/upgrade-prompt';
 import { AccountantNotice } from '@/components/legal/regulatory-notice';
+import { PageHeader } from '@/components/layout/page-header';
 import type { Space } from '@/types';
 
 function errorMessage(err: unknown) {
@@ -183,15 +184,10 @@ export default function EmpresasPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900 dark:text-white">
-          <Building2 className="h-6 w-6 text-brand-500" aria-hidden /> Empresas
-        </h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          Separe o dinheiro de cada empresa do seu. Cada empresa tem seus lançamentos, categorias e limites de gasto; troque de espaço no
-          seletor do topo ou veja tudo junto na visão consolidada.
-        </p>
-      </div>
+      <PageHeader
+        title="Empresas"
+        description="Separe o dinheiro de cada empresa do seu. Cada empresa tem seus lançamentos, categorias e limites de gasto; troque de espaço no seletor do topo ou veja tudo junto na visão consolidada."
+      />
 
       {isPending ? (
         <div className="flex h-32 items-center justify-center">
@@ -201,7 +197,12 @@ export default function EmpresasPage() {
         <>
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-base">Seus espaços</CardTitle>
+              <CardTitle className="flex items-center gap-2.5 text-base">
+                <span className="icon-chip bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
+                  <Building2 className="h-4 w-4" aria-hidden />
+                </span>
+                Seus espaços
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <ul className="divide-y divide-slate-100 dark:divide-white/[0.06]">

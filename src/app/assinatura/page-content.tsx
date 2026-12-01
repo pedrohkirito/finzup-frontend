@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { PlanCatalogGrid } from '@/components/billing/plan-catalog';
 import { UpgradeDialog } from '@/components/billing/upgrade-dialog';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/layout/page-header';
 import { useAuth, useLogout } from '@/hooks/use-auth';
 import { usePlanCatalog } from '@/hooks/use-plan';
 import { api, ApiError } from '@/lib/api';
@@ -189,15 +190,13 @@ export default function AssinaturaPageContent() {
   return (
     <div className="space-y-8">
       <div>
-        <p className="mb-1 text-xs font-semibold tracking-wide text-emerald-600 uppercase dark:text-emerald-400">
+        <p className="mb-1 text-xs font-semibold tracking-wide text-brand-700 uppercase dark:text-brand-300">
           Passo 3 de 3
         </p>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-          {trialExpired ? 'Sua assinatura expirou' : 'Escolha seu plano'}
-        </h1>
-        <p className="mt-1 text-slate-600 dark:text-slate-400">
-          Escolha o plano, pague com PIX ou cartão pelo Asaas e o acesso é liberado na confirmação.
-        </p>
+        <PageHeader
+          title={trialExpired ? 'Sua assinatura expirou' : 'Escolha seu plano'}
+          description="Escolha o plano, pague com PIX ou cartão pelo Asaas e o acesso é liberado na confirmação."
+        />
       </div>
 
       {checkoutMessage && (

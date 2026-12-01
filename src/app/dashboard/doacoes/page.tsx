@@ -21,6 +21,7 @@ import { SortableList } from '@/components/despesas/sortable-list';
 import { formatCurrency } from '@/lib/utils';
 import type { DonationEntry, PaymentMethod } from '@/types';
 import { Plus } from 'lucide-react';
+import { PageHeader } from '@/components/layout/page-header';
 import { CategorySelect } from '@/components/finance/category-select';
 import { EntryExtrasFields, entryExtrasFormShape, extrasFormValues } from '@/components/finance/entry-extras-fields';
 import { EntryExtrasMeta } from '@/components/finance/entry-extras-meta';
@@ -140,43 +141,45 @@ export default function DoacoesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl dark:text-white">Doações</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+      <PageHeader
+        title="Doações"
+        description={
+          <>
             Total do mês{' '}
             <span className="font-semibold text-slate-900 dark:text-white">{formatCurrency(totalDonated)}</span>
-          </p>
-        </div>
-        <Dialog open={open} onOpenChange={setOpen}>
-          {isMonthOpen && (
-          <DialogTrigger asChild>
-            <Button className="w-full sm:w-auto"><Plus className="h-4 w-4" /> Nova doação</Button>
-          </DialogTrigger>
-          )}
-          <DialogContent>
-            <DialogHeader><DialogTitle>Nova doação</DialogTitle></DialogHeader>
-            <DonationForm
-              form={entryForm}
-              paymentMethods={paymentMethods}
-              submitLabel="Salvar"
-              onSubmit={async (data) => {
-                await api.post(`/months/${selectedMonthId}/donations`, {
-                  ...data,
-                  budgetTemplateId: data.budgetTemplateId ?? null,
-                });
-                await queryClient.invalidateQueries();
-                entryForm.reset();
-                setOpen(false);
-              }}
-            />
-          </DialogContent>
-        </Dialog>
-      </div>
+          </>
+        }
+        actions={
+          <Dialog open={open} onOpenChange={setOpen}>
+            {isMonthOpen && (
+              <DialogTrigger asChild>
+                <Button className="w-full sm:w-auto"><Plus className="h-4 w-4" /> Nova doação</Button>
+              </DialogTrigger>
+            )}
+            <DialogContent>
+              <DialogHeader><DialogTitle>Nova doação</DialogTitle></DialogHeader>
+              <DonationForm
+                form={entryForm}
+                paymentMethods={paymentMethods}
+                submitLabel="Salvar"
+                onSubmit={async (data) => {
+                  await api.post(`/months/${selectedMonthId}/donations`, {
+                    ...data,
+                    budgetTemplateId: data.budgetTemplateId ?? null,
+                  });
+                  await queryClient.invalidateQueries();
+                  entryForm.reset();
+                  setOpen(false);
+                }}
+              />
+            </DialogContent>
+          </Dialog>
+        }
+      />
 
       <div className="grid gap-3">
         {entries?.length === 0 && (
-          <p className="rounded-xl border border-dashed border-slate-200 px-6 py-10 text-center text-sm text-slate-500 dark:border-white/[0.08] dark:text-slate-400">
+          <p className="rounded-[1.25rem] border border-dashed border-slate-200 px-6 py-10 text-center text-sm text-slate-500 dark:border-white/10 dark:text-slate-400">
             Nenhuma doação neste mês.
           </p>
         )}

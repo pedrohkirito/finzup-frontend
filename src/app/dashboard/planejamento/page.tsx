@@ -15,6 +15,7 @@ import {
   INVESTMENT_CHART_COLOR,
 } from '@/components/planejamento/plan-expense-config';
 import { CalendarRange } from 'lucide-react';
+import { PageHeader } from '@/components/layout/page-header';
 import {
   clearPendingPlanningPlanId,
   getPendingPlanningPlanId,
@@ -129,10 +130,10 @@ export default function PlanejamentoPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl dark:text-white">Planejamento</h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Simule como distribuir sua renda antes de aplicar no mês</p>
-      </div>
+      <PageHeader
+        title="Planejamento"
+        description="Simule como distribuir sua renda antes de aplicar no mês"
+      />
 
       <PlanSelector
         plans={plans ?? []}
@@ -143,7 +144,7 @@ export default function PlanejamentoPage() {
 
       {!selectedPlanId ? (
         <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-slate-200 py-16 text-center dark:border-white/[0.08]">
-          <span className="icon-chip h-14 w-14 rounded-2xl bg-slate-100 text-slate-400 dark:bg-white/[0.06] dark:text-slate-500">
+          <span className="icon-chip h-14 w-14 rounded-2xl bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
             <CalendarRange className="h-7 w-7" />
           </span>
           <div>
@@ -155,7 +156,7 @@ export default function PlanejamentoPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_580px] xl:grid-cols-[1fr_680px]">
-          <div className="order-2 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 lg:order-1 dark:border-white/[0.1] dark:bg-white/[0.06] dark:shadow-[0_8px_32px_rgba(2,6,23,0.4),inset_0_1px_0_rgba(255,255,255,0.06)] dark:backdrop-blur-xl">
+          <div className="order-2 rounded-[1.25rem] border border-slate-200/70 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_rgba(15,23,42,0.05)] sm:p-5 lg:order-1 dark:border-white/10 dark:bg-white/[0.05] dark:shadow-none">
             <PlanEditor
               planId={selectedPlanId}
               summary={summary}

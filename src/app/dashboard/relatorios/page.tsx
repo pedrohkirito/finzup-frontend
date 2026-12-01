@@ -12,6 +12,7 @@ import { ReportInvestment } from '@/components/reports/report-investment';
 import { ReportMonthlyTrendChart } from '@/components/reports/report-monthly-trend-chart';
 import { useBusinessEnabled, useBusinessView, useScopeFilter, useScopeLabel } from '@/hooks/use-finance-scope';
 import { AccountantNotice } from '@/components/legal/regulatory-notice';
+import { PageHeader } from '@/components/layout/page-header';
 
 export default function RelatoriosPage() {
   const { selectedMonthId } = useMonthStore();
@@ -39,19 +40,17 @@ export default function RelatoriosPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
-            {business ? 'Painel gerencial do dono' : 'Relatórios'}
-          </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+      <PageHeader
+        title={business ? 'Painel gerencial do dono' : 'Relatórios'}
+        description={
+          <>
             {business ? 'Visão gerencial de ' : 'Análise detalhada de '}
             {formatMonth(report.month.year, report.month.month)}
             {scopeLabel ? ` · ${scopeLabel}` : ''}
-          </p>
-        </div>
-        <ExportButton />
-      </div>
+          </>
+        }
+        actions={<ExportButton />}
+      />
 
       {(business || (businessEnabled && scope === 'all')) && (
         <details className="text-sm text-slate-500">

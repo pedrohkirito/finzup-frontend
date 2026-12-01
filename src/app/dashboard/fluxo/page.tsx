@@ -14,33 +14,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { CashFlowChart } from '@/components/fluxo/cash-flow-chart';
 import { CashFlowMovementRow } from '@/components/fluxo/cash-flow-movement';
 import { TransfersCard } from '@/components/transfers/transfers-card';
+import { PageHeader } from '@/components/layout/page-header';
 import { formatFlowDate, todayInMonth } from '@/components/fluxo/cash-flow-labels';
 import type { CashFlow } from '@/types';
 
 function balanceColor(value: number) {
   return value < 0 ? 'text-red-600 dark:text-red-400' : 'text-slate-900 dark:text-white';
-}
-
-function StatCard({
-  label,
-  value,
-  hint,
-  tone,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-  tone?: 'red';
-}) {
-  return (
-    <div className="min-w-0">
-      <p className="text-xs text-slate-500">{label}</p>
-      <p className={cn('truncate text-base font-semibold tabular-nums sm:text-lg', tone === 'red' ? 'text-red-600 dark:text-red-400' : 'text-slate-900 dark:text-white')}>
-        {value}
-      </p>
-      {hint && <p className="truncate text-xs text-slate-400">{hint}</p>}
-    </div>
-  );
 }
 
 function Breakdown({ flow, showScope }: { flow: CashFlow; showScope: boolean }) {
@@ -147,16 +126,16 @@ export default function FluxoDeCaixaPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-white">Fluxo de caixa</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+      <PageHeader
+        title="Fluxo de caixa"
+        description={
+          <>
             Saldo previsto dia a dia em {formatMonth(flow.year, flow.month)}
             {filterLabel ? ` · ${filterLabel}` : ''}
-          </p>
-        </div>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          {accounts && accounts.length > 0 && (
+          </>
+        }
+        actions={
+          accounts && accounts.length > 0 ? (
             <Select value={account} onValueChange={setAccount}>
               <SelectTrigger className="w-full sm:w-52" aria-label="Filtrar por conta">
                 <SelectValue />
@@ -171,29 +150,33 @@ export default function FluxoDeCaixaPage() {
                 <SelectItem value="none">Sem conta</SelectItem>
               </SelectContent>
             </Select>
-          )}
-        </div>
-      </div>
+          ) : null
+        }
+      />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="Entradas" value={formatCurrency(totals.inflow)} />
-        <StatCard label="Saídas" value={formatCurrency(totals.outflow)} />
-        <StatCard
-          label="Saldo no fim do mês"
-          value={formatCurrency(totals.closingBalance)}
-          tone={totals.closingBalance < 0 ? 'red' : undefined}
-        />
-        <StatCard
-          label="Menor saldo"
-          value={formatCurrency(totals.lowestBalance)}
-          hint={totals.lowestBalanceDay > 0 ? `no dia ${totals.lowestBalanceDay}` : 'no início do mês'}
-          tone={totals.lowestBalance < 0 ? 'red' : undefined}
-        />
+      <div className="rounded-[1.25rem] border border-brand-100 bg-gradient-to-br from-brand-50 to-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_rgba(15,23,42,0.05)] sm:p-6 dark:border-white/10 dark:from-brand-500/15 dark:to-white/[0.04] dark:shadow-none">
+        <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Saldo previsto</p>
+        <p
+          className={cn(
+            'mt-2 text-3xl font-bold tracking-tight sm:text-4xl',
+            totals.closingBalance < 0 ? 'text-red-500 dark:text-red-400' : 'brand-gradient-text',
+          )}
+        >
+          {formatCurrency(totals.closingBalance)}
+        </p>
+        <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
+          entrou {formatCurrency(totals.inflow)}
+          {' · '}
+          saiu {formatCurrency(totals.outflow)}
+          {' · '}
+          menor saldo {formatCurrency(totals.lowestBalance)}
+          {totals.lowestBalanceDay > 0 ? ` no dia ${totals.lowestBalanceDay}` : ' no início do mês'}
+        </p>
       </div>
 
       {!hasMovements ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 px-6 py-14 text-center dark:border-white/[0.08]">
-          <div className="icon-chip mb-4 h-14 w-14 rounded-2xl bg-emerald-500/10 text-emerald-500 dark:bg-emerald-500/15 dark:text-emerald-400">
+          <div className="icon-chip mb-4 h-14 w-14 rounded-2xl bg-brand-500/10 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300">
             <CalendarClock className="h-7 w-7" />
           </div>
           <p className="font-medium text-slate-700 dark:text-slate-200">Nada previsto para este filtro</p>

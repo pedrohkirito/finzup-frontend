@@ -19,6 +19,7 @@ import { SortableList } from '@/components/despesas/sortable-list';
 import { formatCurrency } from '@/lib/utils';
 import type { IncomeEntry } from '@/types';
 import { Plus } from 'lucide-react';
+import { PageHeader } from '@/components/layout/page-header';
 import { ExpenseCardLayout } from '@/components/despesas/expense-card-layout';
 import { EntryExtrasFields, entryExtrasFormShape, extrasFormValues } from '@/components/finance/entry-extras-fields';
 import { CategorySelect } from '@/components/finance/category-select';
@@ -128,7 +129,7 @@ export default function ReceitasPage() {
   if (!selectedMonthId || isLoading) {
     return (
       <div className="flex h-48 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-emerald-600 border-t-transparent" />
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
       </div>
     );
   }
@@ -136,43 +137,45 @@ export default function ReceitasPage() {
   return (
     <div className="space-y-6">
       {/* Cabeçalho */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl dark:text-white">Receitas</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+      <PageHeader
+        title="Receitas"
+        description={
+          <>
             Total do mês{' '}
             <span className="font-semibold text-slate-900 dark:text-white">{formatCurrency(totalIncome)}</span>
-          </p>
-        </div>
-        <Dialog open={open} onOpenChange={setOpen}>
-          {isMonthOpen && (
-            <DialogTrigger asChild>
-              <Button className="h-11 w-full font-semibold sm:w-auto">
-                <Plus className="h-4 w-4" />
-                Nova receita
-              </Button>
-            </DialogTrigger>
-          )}
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Nova receita</DialogTitle>
-            </DialogHeader>
-            <IncomeForm
-              form={form}
-              submitLabel="Salvar"
-              onSubmit={async (data) => {
-                await api.post(`/months/${selectedMonthId}/incomes`, data);
-                await invalidate();
-                form.reset();
-                setOpen(false);
-              }}
-            />
-          </DialogContent>
-        </Dialog>
-      </div>
+          </>
+        }
+        actions={
+          <Dialog open={open} onOpenChange={setOpen}>
+            {isMonthOpen && (
+              <DialogTrigger asChild>
+                <Button className="h-11 w-full font-semibold sm:w-auto">
+                  <Plus className="h-4 w-4" />
+                  Nova receita
+                </Button>
+              </DialogTrigger>
+            )}
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Nova receita</DialogTitle>
+              </DialogHeader>
+              <IncomeForm
+                form={form}
+                submitLabel="Salvar"
+                onSubmit={async (data) => {
+                  await api.post(`/months/${selectedMonthId}/incomes`, data);
+                  await invalidate();
+                  form.reset();
+                  setOpen(false);
+                }}
+              />
+            </DialogContent>
+          </Dialog>
+        }
+      />
 
       {incomes?.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-200 px-6 py-10 text-center dark:border-white/[0.08]">
+        <div className="rounded-[1.25rem] border border-dashed border-slate-200 px-6 py-10 text-center dark:border-white/10">
           <p className="text-sm text-slate-500 dark:text-slate-400">Nenhuma receita neste mês.</p>
           {isMonthOpen && (
             <Button variant="outline" className="mt-5 h-11" onClick={() => setOpen(true)}>

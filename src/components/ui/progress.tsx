@@ -10,7 +10,7 @@ export function Progress({ className, value, ...props }: React.ComponentProps<ty
       {...props}
     >
       <ProgressPrimitive.Indicator
-        className="h-full w-full flex-1 rounded-full bg-emerald-500 transition-all"
+        className="h-full w-full flex-1 rounded-full bg-brand-green-500 transition-all"
         style={{ transform: `translateX(-${100 - (value || 0)}%)` }}
       />
     </ProgressPrimitive.Root>

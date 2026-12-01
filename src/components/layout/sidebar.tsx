@@ -46,9 +46,9 @@ export function Sidebar() {
                       key={href}
                       href={href}
                       className={cn(
-                        'flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors',
+                        'relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors',
                         isNavLinkActive(pathname, href)
-                          ? 'bg-slate-100 font-medium text-slate-900 dark:bg-white/[0.08] dark:text-white'
+                          ? 'bg-brand-50 font-medium text-brand-800 before:absolute before:top-1.5 before:bottom-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-brand-500 dark:bg-white/[0.08] dark:text-brand-300 dark:before:bg-brand-400'
                           : 'text-slate-600 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-white/[0.04]',
                       )}
                     >

@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, CircleAlert, CircleDashed, Gauge, Loader2, Search, UserPlus } from 'lucide-react';
+import { CheckCircle2, CircleAlert, CircleDashed, Loader2, Search, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/layout/page-header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -292,15 +293,15 @@ export default function InternoPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900 dark:text-white">
-          <Gauge className="h-6 w-6 text-brand-500" aria-hidden /> Painel interno
-        </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Sinais de validação da turma fundadora e uso do app.
-          {data && ` Atualizado em ${new Date(data.generatedAt).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}.`}
-        </p>
-      </div>
+      <PageHeader
+        title="Painel interno"
+        description={
+          <>
+            Sinais de validação da turma fundadora e uso do app.
+            {data && ` Atualizado em ${new Date(data.generatedAt).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}.`}
+          </>
+        }
+      />
 
       {isPending && (
         <div className="flex h-40 items-center justify-center">

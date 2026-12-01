@@ -1,6 +1,7 @@
 'use client';
 
 import { ExportButton } from '@/components/export/export-button';
+import { PageHeader } from '@/components/layout/page-header';
 import { useMonthStore } from '@/hooks/use-month';
 import { useMonthSummary } from '@/hooks/use-month-summary';
 import { SummaryCards } from '@/components/dashboard/summary-cards';
@@ -18,7 +19,7 @@ export default function DashboardPage() {
   if (!selectedMonthId || isLoading) {
     return (
       <div className="flex h-48 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-emerald-600 border-t-transparent" />
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
       </div>
     );
   }
@@ -27,15 +28,11 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl dark:text-white">Resumo do mês</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            {scopeLabel ? `Visão geral das suas finanças · ${scopeLabel}` : 'Visão geral das suas finanças'}
-          </p>
-        </div>
-        <ExportButton />
-      </div>
+      <PageHeader
+        title="Resumo do mês"
+        description={scopeLabel ? `Visão geral das suas finanças · ${scopeLabel}` : 'Visão geral das suas finanças'}
+        actions={<ExportButton />}
+      />
       <SummaryCards summary={summary} />
       {businessEnabled && scope === 'all' && summary.scopeBreakdown && (
         <ScopeBreakdownCard breakdown={summary.scopeBreakdown} spaces={summary.spaceBreakdown} />

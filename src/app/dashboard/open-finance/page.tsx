@@ -12,6 +12,7 @@ import { useAuth, useOpenFinance } from '@/hooks/use-auth';
 import { useActiveSpaces } from '@/hooks/use-spaces';
 import { useBankAccounts } from '@/hooks/use-bank-accounts';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/layout/page-header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -201,23 +202,21 @@ export default function OpenFinancePage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900 dark:text-white">
-          <Landmark className="h-6 w-6 text-brand-500" aria-hidden /> Open Finance
-        </h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+      <PageHeader
+        title="Open Finance"
+        description={
           <details>
             <summary className="cursor-pointer">Como funciona</summary>
             <p className="mt-2">
               A Finzup só lê saldos, transações, faturas e investimentos. Nada é pago nem transferido. Se as contas já estão no Meu Pluggy, escolha o conector MeuPluggy no widget e repita para cada banco. As compras confirmadas caem na{' '}
-              <Link href="/dashboard/importar" className="text-brand-600 underline dark:text-brand-400">
+              <Link href="/dashboard/importar" className="text-brand-700 underline dark:text-brand-300">
                 conferência de extratos
               </Link>
               .
             </p>
           </details>
-        </p>
-      </div>
+        }
+      />
 
       {configuredError ? (
         <Card>
@@ -255,7 +254,12 @@ export default function OpenFinancePage() {
                     <Card>
                       <CardHeader className="pb-2">
                         <CardTitle className="flex items-center justify-between gap-3 text-base">
-                          <span>{item.connectorName || 'Banco'}</span>
+                          <span className="flex min-w-0 items-center gap-2.5">
+                            <span className="icon-chip bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
+                              <Landmark className="h-4 w-4" aria-hidden />
+                            </span>
+                            <span className="truncate">{item.connectorName || 'Banco'}</span>
+                          </span>
                           <span className="text-xs font-normal text-slate-400">{STATUS_LABEL[item.status] ?? item.status}</span>
                         </CardTitle>
                         <p className="text-xs text-slate-400">

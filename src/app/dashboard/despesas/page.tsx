@@ -33,6 +33,7 @@ import type {
   MonthSummary,
 } from '@/types';
 import { Plus } from 'lucide-react';
+import { PageHeader } from '@/components/layout/page-header';
 import { SnowballDebtsCard } from '@/components/baby-steps/snowball-debts-card';
 import { useBabySteps } from '@/hooks/use-baby-steps';
 import { CategorySelect } from '@/components/finance/category-select';
@@ -255,17 +256,17 @@ export default function DespesasPage() {
 
   return (
     <div className="space-y-6 md:space-y-8">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold sm:text-2xl">Despesas</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+      <PageHeader
+        title="Despesas"
+        description={
+          <>
             Total do mês{' '}
             <span className="font-semibold text-slate-900 dark:text-white">
               {formatCurrency(summary?.totalExpenses ?? 0)}
             </span>
-          </p>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {babySteps?.steps.some((step) => step.step === 2 && step.status === 'current') && (
         <SnowballDebtsCard

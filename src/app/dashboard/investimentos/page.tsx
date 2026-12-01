@@ -16,6 +16,7 @@ import { Progress } from '@/components/ui/progress';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Plus } from 'lucide-react';
+import { PageHeader } from '@/components/layout/page-header';
 import { InvestmentSimulatorTab } from '@/components/investimentos/investment-simulator-tab';
 import { InvestmentPageProvider, type InvestmentTab } from '@/providers/investment-page-provider';
 import {
@@ -326,14 +327,14 @@ export default function InvestimentosPage() {
   return (
     <InvestmentPageProvider activeTab={activeTab} selectedSimulationId={selectedSimulationId}>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-xl font-bold sm:text-2xl">Investimentos</h1>
-          <p className="text-sm text-slate-500">
-            {BABY_STEPS_ENABLED
+        <PageHeader
+          title="Investimentos"
+          description={
+            BABY_STEPS_ENABLED
               ? 'Reserva, aportes, entrada da casa e simulações'
-              : 'Aportes do mês e simulações de longo prazo'}
-          </p>
-        </div>
+              : 'Aportes do mês e simulações de longo prazo'
+          }
+        />
 
         <ConnectedHoldingsCard />
 

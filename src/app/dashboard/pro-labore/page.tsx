@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Building2, Calculator, HandCoins, History, Loader2, Plus, Settings2 } from 'lucide-react';
+import { Building2, Calculator, History, Loader2, Plus, Settings2 } from 'lucide-react';
 import { ApiError } from '@/lib/api';
 import { cn, formatCurrency, formatMonth } from '@/lib/utils';
 import { useMonthStore } from '@/hooks/use-month';
@@ -16,6 +16,7 @@ import { CurrencyInput } from '@/components/ui/currency-input';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { UpgradePrompt } from '@/components/billing/upgrade-prompt';
+import { PageHeader } from '@/components/layout/page-header';
 import { ProLaboreAlerts } from '@/components/pro-labore/pro-labore-alerts';
 import { WithdrawalHero } from '@/components/pro-labore/withdrawal-hero';
 import type { OwnerWithdrawalKind, ProLaboreStatus, WithdrawalCheck } from '@/types';
@@ -64,7 +65,7 @@ function CheckCard({ status, monthId }: { status: ProLaboreStatus; monthId: stri
           </Button>
         </form>
         {result && (
-          <p className={cn('rounded-xl px-3 py-2 text-sm', result.allowed ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300' : 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300')}>
+          <p className={cn('rounded-xl px-3 py-2 text-sm', result.allowed ? 'bg-brand-green-50 text-brand-green-800 dark:bg-brand-green-500/10 dark:text-brand-green-300' : 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300')}>
             {result.message}
           </p>
         )}
@@ -284,7 +285,7 @@ function HistoryCard({ status }: { status: ProLaboreStatus }) {
                 </div>
                 <div className="relative h-2 rounded-full bg-slate-100 dark:bg-white/[0.06]">
                   <div className="absolute inset-y-0 left-0 rounded-full bg-sky-500/40" style={{ width: `${(Math.max(0, h.profit) / max) * 100}%` }} title="Lucro" />
-                  <div className={cn('absolute inset-y-0 left-0 rounded-full', over ? 'bg-amber-500' : 'bg-emerald-500')} style={{ width: `${(total / max) * 100}%` }} title="Retirado" />
+                  <div className={cn('absolute inset-y-0 left-0 rounded-full', over ? 'bg-amber-500' : 'bg-brand-green-500')} style={{ width: `${(total / max) * 100}%` }} title="Retirado" />
                   {h.defined != null && <div className="absolute -inset-y-0.5 w-0.5 bg-white/80" style={{ left: `${(h.defined / max) * 100}%` }} title="Definido" />}
                 </div>
               </li>
@@ -293,7 +294,7 @@ function HistoryCard({ status }: { status: ProLaboreStatus }) {
         </ul>
         <div className="mt-3 flex flex-wrap gap-3 text-xs text-slate-500 dark:text-slate-400">
           <span className="flex items-center gap-1"><span className="h-2 w-3 rounded bg-sky-500/40" /> Lucro</span>
-          <span className="flex items-center gap-1"><span className="h-2 w-3 rounded bg-emerald-500" /> Retirado</span>
+          <span className="flex items-center gap-1"><span className="h-2 w-3 rounded bg-brand-green-500" /> Retirado</span>
           <span className="flex items-center gap-1"><span className="h-2 w-3 rounded bg-amber-500" /> Acima do definido</span>
           {status.definedAmount != null && <span className="flex items-center gap-1"><span className="h-3 w-0.5 bg-white/80" /> Definido</span>}
         </div>
@@ -340,7 +341,7 @@ function CompanyView({ status, monthId }: { status: ProLaboreStatus; monthId: st
       </div>
       {status.accountsCount === 0 && (
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          Dica: em <Link href="/dashboard/configuracoes" className="text-emerald-600 underline dark:text-emerald-400">Configurações → Contas</Link>, ligue as contas da empresa a {status.space.name} com o saldo, para o limite considerar o caixa.
+          Dica: em <Link href="/dashboard/configuracoes" className="text-brand-700 underline dark:text-brand-300">Configurações → Contas</Link>, ligue as contas da empresa a {status.space.name} com o saldo, para o limite considerar o caixa.
         </p>
       )}
       {status.history.length > 0 && <HistoryCard status={status} />}
@@ -359,16 +360,12 @@ export default function ProLaborePage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900 dark:text-white">
-            <HandCoins className="h-6 w-6 text-brand-500" aria-hidden /> Pró-labore
-          </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Quanto dá para tirar da empresa sem apertar o caixa{status?.month ? ` em ${formatMonth(status.month.year, status.month.month)}` : ''}.
-          </p>
-        </div>
-        {data && data.length > 1 && (
+      <PageHeader
+        title="Pró-labore"
+        description={`Quanto dá para tirar da empresa sem apertar o caixa${status?.month ? ` em ${formatMonth(status.month.year, status.month.month)}` : ''}.`}
+      />
+      {data && data.length > 1 && (
+        <div className="flex flex-wrap items-end justify-end gap-3">
           <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Empresa">
             {data.map((s) => (
               <button
@@ -380,7 +377,7 @@ export default function ProLaborePage() {
                 className={cn(
                   'flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors',
                   s.space.id === status?.space.id
-                    ? 'border-emerald-500 bg-emerald-500 text-white'
+                    ? 'border-brand-200 bg-brand-50 text-brand-800 dark:border-brand-400/30 dark:bg-brand-500/15 dark:text-brand-300'
                     : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/[0.05]',
                 )}
               >
@@ -389,14 +386,14 @@ export default function ProLaborePage() {
               </button>
             ))}
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {!canUse ? (
         <UpgradePrompt title="Pró-labore faz parte do Dono App" description="Saiba quanto dá para retirar da empresa todo mês sem apertar o caixa." />
       ) : isLoading ? (
         <div className="flex justify-center py-16">
-          <Loader2 className="h-6 w-6 animate-spin text-emerald-500" />
+          <Loader2 className="h-6 w-6 animate-spin text-brand-500" />
         </div>
       ) : !status ? (
         <Card>

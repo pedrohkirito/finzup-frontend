@@ -12,6 +12,7 @@ import { MethodConfigCard } from '@/components/baby-steps/method-config-card';
 import { formatCurrency } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/layout/page-header';
 import { Progress } from '@/components/ui/progress';
 import { useBabySteps } from '@/hooks/use-baby-steps';
 import { cn } from '@/lib/utils';
@@ -36,21 +37,17 @@ export default function MetodoPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
-            Método Finzup
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Um passo de cada vez, do seu jeito: as etapas e os princípios são opcionais e ajustáveis.
-          </p>
-        </div>
-        <Button asChild variant="outline" size="sm">
-          <a href="#configurar">
-            <SlidersHorizontal className="h-4 w-4" /> Configurar
-          </a>
-        </Button>
-      </div>
+      <PageHeader
+        title="Método Finzup"
+        description="Um passo de cada vez, do seu jeito: as etapas e os princípios são opcionais e ajustáveis."
+        actions={
+          <Button asChild variant="outline" size="sm">
+            <a href="#configurar">
+              <SlidersHorizontal className="h-4 w-4" /> Configurar
+            </a>
+          </Button>
+        }
+      />
 
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-3">
@@ -81,7 +78,7 @@ export default function MetodoPage() {
               step.status === 'current' &&
                 'brand-gradient-border shadow-sm dark:shadow-lg dark:shadow-brand-500/10',
               step.status === 'completed' &&
-                'border-emerald-200 bg-emerald-50/40 dark:border-emerald-500/20 dark:bg-emerald-500/[0.06]',
+                'border-brand-green-200 bg-brand-green-50/50 dark:border-brand-green-500/20 dark:bg-brand-green-500/[0.06]',
               step.status === 'locked' &&
                 'border-slate-200 bg-slate-50/50 opacity-75 dark:border-white/[0.06] dark:bg-white/[0.02] dark:opacity-60',
               step.status === 'disabled' &&
@@ -90,7 +87,7 @@ export default function MetodoPage() {
           >
             <div className="shrink-0">
               {step.status === 'completed' && (
-                <span className="icon-chip bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                <span className="icon-chip bg-brand-green-500/15 text-brand-green-700 dark:text-brand-green-400">
                   <CheckCircle2 className="h-5 w-5" />
                 </span>
               )}

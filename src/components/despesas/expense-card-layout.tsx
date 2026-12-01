@@ -21,7 +21,7 @@ export function EntryList({ children, className }: { children: ReactNode; classN
   return (
     <div
       className={cn(
-        'divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white dark:divide-white/[0.06] dark:border-white/[0.08] dark:bg-white/[0.03]',
+        'divide-y divide-slate-100 overflow-hidden rounded-[1.25rem] border border-slate-200/70 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_rgba(15,23,42,0.05)] dark:divide-white/[0.06] dark:border-white/10 dark:bg-white/[0.05] dark:shadow-none',
         className,
       )}
     >
@@ -44,7 +44,7 @@ export function ExpenseCardLayout({
   const detail = meta || badges || progress?.label;
 
   return (
-    <div className="group px-3 py-3">
+    <div className="group px-3.5 py-3.5">
       <div className="flex items-start gap-2">
         {dragHandle}
         <div className="min-w-0 flex-1">

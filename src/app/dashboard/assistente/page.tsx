@@ -30,9 +30,9 @@ function AssistentePageContent() {
 
       <div
         className={cn(
-          'overflow-hidden rounded-3xl',
+          'overflow-hidden rounded-[1.25rem]',
           glassSurfaceClassName,
-          'shadow-[0_30px_80px_-40px_rgba(3,182,230,0.45),inset_0_1px_0_rgba(255,255,255,0.08)]',
+          'shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_rgba(15,23,42,0.05)] dark:shadow-[0_8px_32px_rgb(2_6_23/0.4),inset_0_1px_0_rgb(255_255_255/0.06)]',
         )}
       >
         <div className="relative border-b border-white/[0.08] px-4 py-3.5 sm:px-5">
