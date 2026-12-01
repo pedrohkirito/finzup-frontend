@@ -6,10 +6,12 @@ import type {
   CategorizationRule,
   StatementBatch,
   StatementBatchCommitResult,
+  StatementBatchLine,
   StatementBatchListItem,
   StatementCommitResult,
   StatementImport,
   StatementImportListItem,
+  StatementLine,
   StatementLineDecision,
   StatementLineKind,
   TransferKind,
@@ -20,7 +22,21 @@ export const BATCHES_QUERY_KEY = ['statement-batches'] as const;
 export const RULES_QUERY_KEY = ['categorization-rules'] as const;
 
 /** Tudo que muda quando uma importação é confirmada ou desfeita. */
-const ENTRY_KEYS = [['months'], ['summary'], ['expenses'], ['incomes'], ['transfers'], ['cash-flow'], ['reports'], ['bank-accounts'], ['baby-steps'], ['owner-dashboard'], ['pro-labore']];
+const ENTRY_KEYS = [
+  ['months'],
+  ['summary'],
+  ['expenses'],
+  ['incomes'],
+  ['donations'],
+  ['investments'],
+  ['transfers'],
+  ['cash-flow'],
+  ['reports'],
+  ['bank-accounts'],
+  ['baby-steps'],
+  ['owner-dashboard'],
+  ['pro-labore'],
+];
 
 export function useStatementImports() {
   return useQuery({ queryKey: IMPORTS_QUERY_KEY, queryFn: () => api.get<StatementImportListItem[]>('/statement-imports') });
@@ -72,13 +88,23 @@ export type LinePatch = {
 
 export function useUpdateLines(importId: string) {
   const qc = useQueryClient();
+  const importKey = [...IMPORTS_QUERY_KEY, importId] as const;
   return useMutation({
     mutationFn: ({ lineIds, ...patch }: LinePatch & { lineIds: string[] }) =>
       lineIds.length === 1
         ? api.patch<{ import: StatementImport; appliedToOthers: number }>(`/statement-imports/${importId}/lines/${lineIds[0]}`, patch)
         : api.post<{ import: StatementImport; appliedToOthers: number }>(`/statement-imports/${importId}/lines/bulk`, { lineIds, ...patch }),
+    onMutate: async (vars) => {
+      await qc.cancelQueries({ queryKey: importKey });
+      const prev = qc.getQueryData<StatementImport>(importKey);
+      if (prev) qc.setQueryData(importKey, applyImportPatches(prev, vars.lineIds, vars));
+      return { prev };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(importKey, ctx.prev);
+    },
     onSuccess: (data, vars) => {
-      qc.setQueryData([...IMPORTS_QUERY_KEY, importId], data.import);
+      qc.setQueryData(importKey, data.import);
       if (vars.createRule) void qc.invalidateQueries({ queryKey: RULES_QUERY_KEY });
     },
   });
@@ -107,6 +133,98 @@ export type BatchLinePatch = {
   name?: string;
   transferKind?: TransferKind | null;
 };
+
+function patchStatementLine(line: StatementLine, patch: LinePatch): StatementLine {
+  const kind = patch.kind ?? line.kind;
+  let categoryId = patch.categoryId !== undefined ? patch.categoryId : line.categoryId;
+  if (patch.kind && patch.kind !== line.kind && patch.categoryId === undefined) categoryId = null;
+  if (kind !== 'expense' && kind !== 'income') categoryId = null;
+  return {
+    ...line,
+    kind,
+    categoryId,
+    ...(patch.name !== undefined && { name: patch.name }),
+    ...(patch.transferKind !== undefined && { transferKind: patch.transferKind }),
+    ...(patch.kind !== undefined || patch.categoryId !== undefined ? { categorySource: 'manual' as const } : {}),
+  };
+}
+
+function rebuildImportSummary(lines: StatementLine[]): StatementImport['summary'] {
+  const pending = lines.filter((l) => l.status === 'pending');
+  const sum = (arr: StatementLine[]) => Math.round(arr.reduce((s, l) => s + Math.abs(l.amount), 0) * 100) / 100;
+  return {
+    pending: pending.length,
+    expenses: pending.filter((l) => l.kind === 'expense').length,
+    incomes: pending.filter((l) => l.kind === 'income').length,
+    donations: pending.filter((l) => l.kind === 'donation').length,
+    investments: pending.filter((l) => l.kind === 'investment').length,
+    transfers: pending.filter((l) => l.kind === 'transfer').length,
+    ignored: pending.filter((l) => l.kind === 'ignore').length,
+    uncategorized: pending.filter((l) => (l.kind === 'expense' || l.kind === 'income') && !l.categoryId).length,
+    possibleDuplicates: pending.filter((l) => l.possibleDuplicate).length,
+    duplicates: lines.filter((l) => l.status === 'duplicate').length,
+    totalOut: sum(pending.filter((l) => l.kind === 'expense')),
+    totalIn: sum(pending.filter((l) => l.kind === 'income')),
+  };
+}
+
+function applyImportPatches(imp: StatementImport, lineIds: string[], patch: LinePatch): StatementImport {
+  const ids = new Set(lineIds);
+  const lines = imp.lines.map((l) => (ids.has(l.id) ? patchStatementLine(l, patch) : l));
+  return { ...imp, lines, summary: rebuildImportSummary(lines) };
+}
+
+function patchBatchLine(line: StatementBatchLine, patch: BatchLinePatch): StatementBatchLine {
+  let kind = patch.kind ?? line.kind;
+  let categoryId = patch.categoryId !== undefined ? patch.categoryId : line.categoryId;
+  let transferKind = patch.transferKind !== undefined ? patch.transferKind : line.transferKind;
+  const decision = patch.decision !== undefined ? patch.decision : line.decision;
+  let matchEntryId = patch.matchEntryId !== undefined ? patch.matchEntryId : line.matchEntryId;
+  const name = patch.name !== undefined ? patch.name : line.name;
+
+  if (patch.decision === 'ignore' || decision === 'ignore') {
+    return { ...line, decision: 'ignore', kind: 'ignore', categoryId: null, transferKind: null, matchEntryId: null, name };
+  }
+  if (patch.decision === null) {
+    matchEntryId = null;
+    if (!patch.kind) kind = line.amount < 0 ? 'expense' : 'income';
+  }
+  if (decision === 'link' && patch.matchEntryId !== undefined) {
+    matchEntryId = patch.matchEntryId;
+  }
+  if (decision === 'create') {
+    matchEntryId = null;
+    if (kind === 'ignore') kind = line.amount < 0 ? 'expense' : 'income';
+    if (patch.kind && patch.kind !== 'ignore') kind = patch.kind;
+    if (kind !== 'expense' && kind !== 'income') categoryId = null;
+    if (kind !== 'transfer') transferKind = null;
+    else if (!transferKind) transferKind = 'between_accounts';
+  }
+  if (patch.kind && patch.kind !== line.kind && patch.categoryId === undefined && kind !== 'expense' && kind !== 'income') {
+    categoryId = null;
+  }
+  return { ...line, decision, kind, categoryId, transferKind, matchEntryId, name };
+}
+
+function applyBatchPatches(batch: StatementBatch, lineIds: string[], patch: BatchLinePatch): StatementBatch {
+  const ids = new Set(lineIds);
+  const map = (l: StatementBatchLine) => (ids.has(l.id) ? patchBatchLine(l, patch) : l);
+  const toDecide = batch.toDecide.map(map);
+  const matched = batch.matched.map(map);
+  const all = [...toDecide, ...matched];
+  return {
+    ...batch,
+    toDecide,
+    matched,
+    summary: {
+      ...batch.summary,
+      undecided: toDecide.filter((l) => !l.decision).length,
+      toCreate: all.filter((l) => l.decision === 'create').length,
+      toLink: all.filter((l) => l.decision === 'link').length,
+      toIgnore: all.filter((l) => l.decision === 'ignore').length,
+    },
+  };
+}
 
 export function useStatementBatches() {
   return useQuery({ queryKey: BATCHES_QUERY_KEY, queryFn: () => api.get<StatementBatchListItem[]>('/statement-batches') });
@@ -146,18 +264,38 @@ function rememberBatch(qc: ReturnType<typeof useQueryClient>, batchId: string, b
 
 export function useUpdateBatchLine(batchId: string) {
   const qc = useQueryClient();
+  const batchKey = [...BATCHES_QUERY_KEY, batchId] as const;
   return useMutation({
     mutationFn: ({ lineId, ...patch }: BatchLinePatch & { lineId: string }) =>
       api.patch<StatementBatch>(`/statement-batches/${batchId}/lines/${lineId}`, patch),
+    onMutate: async ({ lineId, ...patch }) => {
+      await qc.cancelQueries({ queryKey: batchKey });
+      const prev = qc.getQueryData<StatementBatch>(batchKey);
+      if (prev) qc.setQueryData(batchKey, applyBatchPatches(prev, [lineId], patch));
+      return { prev };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(batchKey, ctx.prev);
+    },
     onSuccess: (data) => rememberBatch(qc, batchId, data),
   });
 }
 
 export function useUpdateBatchLines(batchId: string) {
   const qc = useQueryClient();
+  const batchKey = [...BATCHES_QUERY_KEY, batchId] as const;
   return useMutation({
     mutationFn: ({ lineIds, ...patch }: BatchLinePatch & { lineIds: string[] }) =>
       api.post<StatementBatch>(`/statement-batches/${batchId}/lines/bulk`, { lineIds, ...patch }),
+    onMutate: async ({ lineIds, ...patch }) => {
+      await qc.cancelQueries({ queryKey: batchKey });
+      const prev = qc.getQueryData<StatementBatch>(batchKey);
+      if (prev) qc.setQueryData(batchKey, applyBatchPatches(prev, lineIds, patch));
+      return { prev };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(batchKey, ctx.prev);
+    },
     onSuccess: (data) => rememberBatch(qc, batchId, data),
   });
 }

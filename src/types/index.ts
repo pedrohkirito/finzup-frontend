@@ -921,7 +921,7 @@ export interface AdminCreatedUser extends AdminUser {
 
 // ---------------------------------------------------------------- Importação de extrato (fase 2, item 5)
 
-export type StatementLineKind = 'expense' | 'income' | 'transfer' | 'ignore';
+export type StatementLineKind = 'expense' | 'income' | 'donation' | 'investment' | 'transfer' | 'ignore';
 export type StatementLineStatus = 'pending' | 'imported' | 'duplicate' | 'ignored';
 export type CategorySuggestionSource = 'rule' | 'history' | 'ai' | 'keyword' | 'manual';
 export type StatementImportStatus = 'review' | 'committed' | 'discarded';
@@ -948,6 +948,8 @@ export interface StatementImportSummary {
   pending: number;
   expenses: number;
   incomes: number;
+  donations: number;
+  investments: number;
   transfers: number;
   ignored: number;
   uncategorized: number;
@@ -983,6 +985,8 @@ export interface StatementImport extends StatementImportListItem {
 export interface StatementCommitResult {
   expenses: number;
   incomes: number;
+  donations: number;
+  investments: number;
   transfers: number;
   transfersLinked: number;
   ignored: number;
@@ -1084,6 +1088,8 @@ export interface StatementBatchListItem {
 export interface StatementBatchCommitResult {
   expenses: number;
   incomes: number;
+  donations: number;
+  investments: number;
   transfers: number;
   linked: number;
   ignored: number;

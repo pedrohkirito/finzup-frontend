@@ -3,6 +3,8 @@ import type { CategorySuggestionSource, StatementLine, StatementLineKind, Transf
 export const LINE_KIND_LABEL: Record<StatementLineKind, string> = {
   expense: 'Despesa',
   income: 'Receita',
+  donation: 'Doação',
+  investment: 'Investimento',
   transfer: 'Transferência PF ↔ empresa',
   ignore: 'Ignorar',
 };

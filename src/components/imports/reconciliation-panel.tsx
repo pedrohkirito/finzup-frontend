@@ -25,15 +25,9 @@ import type {
   StatementLineKind,
   TransferKind,
 } from '@/types';
-import { formatShortDate } from './import-labels';
+import { LINE_KIND_LABEL, formatShortDate } from './import-labels';
 
 const NO_CATEGORY = 'none';
-const KIND_LABEL: Record<StatementLineKind, string> = {
-  expense: 'Despesa',
-  income: 'Receita',
-  transfer: 'Transferência',
-  ignore: 'Ignorar',
-};
 const TRANSFER_OPTIONS: { value: TransferKind; label: string }[] = [
   { value: 'between_accounts', label: 'Entre minhas contas' },
   { value: 'pro_labore', label: 'Pró-labore' },
@@ -97,14 +91,12 @@ function DecideRow({
   line,
   entries,
   categories,
-  disabled,
   onPatch,
 }: {
   line: StatementBatchLine;
   entries: StatementBatchEntry[];
   categories: Category[];
-  disabled: boolean;
-  onPatch: (patch: BatchLinePatch) => Promise<void>;
+  onPatch: (patch: BatchLinePatch) => void;
 }) {
   const [name, setName] = useState(line.name);
   useEffect(() => setName(line.name), [line.name]);
@@ -124,20 +116,20 @@ function DecideRow({
         <Button
           size="sm"
           variant={line.decision === 'link' ? 'default' : 'outline'}
-          disabled={disabled || (!line.matchEntryId && choices.length === 0)}
-          onClick={() => void onPatch({ decision: 'link', ...(line.matchEntryId ? { matchEntryId: line.matchEntryId } : { matchEntryId: choices[0]?.id }) })}
+          disabled={!line.matchEntryId && choices.length === 0}
+          onClick={() => onPatch({ decision: 'link', ...(line.matchEntryId ? { matchEntryId: line.matchEntryId } : { matchEntryId: choices[0]?.id }) })}
         >
           Vincular
         </Button>
-        <Button size="sm" variant={line.decision === 'create' ? 'default' : 'outline'} disabled={disabled} onClick={() => void onPatch({ decision: 'create', kind: launchKind })}>
+        <Button size="sm" variant={line.decision === 'create' ? 'default' : 'outline'} onClick={() => onPatch({ decision: 'create', kind: launchKind })}>
           Lançar
         </Button>
-        <Button size="sm" variant={line.decision === 'ignore' ? 'secondary' : 'outline'} disabled={disabled} onClick={() => void onPatch({ decision: 'ignore' })}>
+        <Button size="sm" variant={line.decision === 'ignore' ? 'secondary' : 'outline'} onClick={() => onPatch({ decision: 'ignore' })}>
           Ignorar
         </Button>
       </div>
       {line.decision === 'link' && (
-        <Select value={line.matchEntryId ?? undefined} onValueChange={(id) => void onPatch({ decision: 'link', matchEntryId: id })} disabled={disabled}>
+        <Select value={line.matchEntryId ?? undefined} onValueChange={(id) => onPatch({ decision: 'link', matchEntryId: id })}>
           <SelectTrigger aria-label="Lançamento correspondente">
             <SelectValue placeholder="Escolha o lançamento" />
           </SelectTrigger>
@@ -161,19 +153,23 @@ function DecideRow({
             maxLength={60}
             onChange={(e) => setName(e.target.value)}
             onBlur={() => {
-              if (name.trim() && name.trim() !== line.name) void onPatch({ decision: 'create', name: name.trim() });
+              if (name.trim() && name.trim() !== line.name) onPatch({ decision: 'create', name: name.trim() });
             }}
           />
-          <Select value={line.kind} onValueChange={(kind) => void onPatch({ decision: 'create', kind: kind as StatementLineKind })} disabled={disabled}>
+          <Select value={line.kind} onValueChange={(kind) => onPatch({ decision: 'create', kind: kind as StatementLineKind })}>
             <SelectTrigger aria-label="Tipo do lançamento">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {(Object.keys(KIND_LABEL) as StatementLineKind[])
-                .filter((kind) => kind !== 'ignore')
+              {(Object.keys(LINE_KIND_LABEL) as StatementLineKind[])
+                .filter((kind) => {
+                  if (kind === 'ignore') return false;
+                  if ((kind === 'donation' || kind === 'investment') && line.amount >= 0) return false;
+                  return true;
+                })
                 .map((kind) => (
                   <SelectItem key={kind} value={kind}>
-                    {KIND_LABEL[kind]}
+                    {LINE_KIND_LABEL[kind]}
                   </SelectItem>
                 ))}
             </SelectContent>
@@ -181,8 +177,7 @@ function DecideRow({
           {(line.kind === 'expense' || line.kind === 'income') && (
             <Select
               value={line.categoryId ?? NO_CATEGORY}
-              onValueChange={(id) => void onPatch({ decision: 'create', categoryId: id === NO_CATEGORY ? null : id })}
-              disabled={disabled}
+              onValueChange={(id) => onPatch({ decision: 'create', categoryId: id === NO_CATEGORY ? null : id })}
             >
               <SelectTrigger aria-label="Categoria">
                 <SelectValue placeholder="Categoria" />
@@ -200,8 +195,7 @@ function DecideRow({
           {line.kind === 'transfer' && (
             <Select
               value={line.transferKind ?? 'between_accounts'}
-              onValueChange={(kind) => void onPatch({ decision: 'create', transferKind: kind as TransferKind })}
-              disabled={disabled}
+              onValueChange={(kind) => onPatch({ decision: 'create', transferKind: kind as TransferKind })}
             >
               <SelectTrigger aria-label="Tipo da transferência">
                 <SelectValue />
@@ -237,15 +231,15 @@ export function ReconciliationPanel({ data, onClose }: { data: StatementBatch; o
   const discard = useDiscardBatch();
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<StatementBatchCommitResult | null>(null);
-  const busy = updateLine.isPending || updateLines.isPending || commit.isPending || discard.isPending;
+  const closingBusy = commit.isPending || discard.isPending;
+  const bulkBusy = updateLines.isPending;
 
-  const save = async (lineId: string, patch: BatchLinePatch) => {
+  const save = (lineId: string, patch: BatchLinePatch) => {
     setError(null);
-    try {
-      await updateLine.mutateAsync({ lineId, ...patch });
-    } catch (err) {
-      setError(errorMessage(err));
-    }
+    updateLine.mutate(
+      { lineId, ...patch },
+      { onError: (err) => setError(errorMessage(err)) },
+    );
   };
 
   if (result) {
@@ -256,8 +250,8 @@ export function ReconciliationPanel({ data, onClose }: { data: StatementBatch; o
           <p className="text-base font-semibold text-slate-900 dark:text-white">Conferência confirmada</p>
           <p className="text-sm text-slate-500 dark:text-slate-400">
             {result.linked} já estavam lançados
-            {result.expenses + result.incomes + result.transfers > 0
-              ? ` · ${result.expenses} despesa(s), ${result.incomes} receita(s) e ${result.transfers} transferência(s) criadas`
+            {result.expenses + result.incomes + result.donations + result.investments + result.transfers > 0
+              ? ` · ${result.expenses} despesa(s), ${result.incomes} receita(s)${result.donations ? `, ${result.donations} doação(ões)` : ''}${result.investments ? `, ${result.investments} investimento(s)` : ''}${result.transfers ? ` e ${result.transfers} transferência(s)` : ''} criadas`
               : ''}
             {result.ignored ? ` · ${result.ignored} ignoradas` : ''}.
           </p>
@@ -300,7 +294,7 @@ export function ReconciliationPanel({ data, onClose }: { data: StatementBatch; o
             <Button
               size="sm"
               variant="ghost"
-              disabled={busy}
+              disabled={bulkBusy}
               onClick={async () => {
                 setError(null);
                 try {
@@ -323,7 +317,6 @@ export function ReconciliationPanel({ data, onClose }: { data: StatementBatch; o
                   line={line}
                   entries={data.openEntries}
                   categories={categories}
-                  disabled={busy}
                   onPatch={(patch) => save(line.id, patch)}
                 />
               ))}
@@ -341,7 +334,7 @@ export function ReconciliationPanel({ data, onClose }: { data: StatementBatch; o
             <li key={line.id} className="flex items-start gap-3 px-4 py-3">
               <LineMeta line={line} />
               <p className={cn('shrink-0 text-sm font-semibold', line.amount < 0 ? 'text-red-600' : 'text-emerald-600')}>{money(line.amount)}</p>
-              <Button size="sm" variant="ghost" disabled={busy} onClick={() => void save(line.id, { decision: null })}>
+              <Button size="sm" variant="ghost" onClick={() => save(line.id, { decision: null })}>
                 Não é este
               </Button>
             </li>
@@ -383,7 +376,7 @@ export function ReconciliationPanel({ data, onClose }: { data: StatementBatch; o
             <Button
               variant="outline"
               className="flex-1 sm:flex-none"
-              disabled={busy}
+              disabled={closingBusy}
               onClick={async () => {
                 if (!window.confirm('Descartar esta conferência? Nenhum lançamento será criado.')) return;
                 await discard.mutateAsync(data.id);
@@ -394,7 +387,7 @@ export function ReconciliationPanel({ data, onClose }: { data: StatementBatch; o
             </Button>
             <Button
               className="flex-1 sm:flex-none"
-              disabled={busy || data.summary.undecided > 0}
+              disabled={closingBusy || data.summary.undecided > 0}
               onClick={async () => {
                 setError(null);
                 try {

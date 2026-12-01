@@ -151,7 +151,11 @@ function LineRow({
               <AlertTriangle className="h-3 w-3" /> Parece com &quot;{line.possibleDuplicate.name}&quot; já lançado
             </span>
           )}
-          {!line.categoryId && line.status === 'pending' && line.kind !== 'ignore' && (
+          {!line.categoryId &&
+            line.status === 'pending' &&
+            line.kind !== 'ignore' &&
+            line.kind !== 'donation' &&
+            line.kind !== 'investment' && (
             <span className="text-[11px] text-slate-500">Sem categoria</span>
           )}
         </div>
@@ -166,6 +170,8 @@ function LineRow({
           <TransferKindSelect value={line.transferKind} onChange={(transferKind) => onPatch({ transferKind })} />
         ) : line.kind === 'ignore' ? (
           <span className="flex h-9 items-center text-xs text-slate-400">Não vira lançamento</span>
+        ) : line.kind === 'donation' || line.kind === 'investment' ? (
+          <span className="flex h-9 items-center text-xs text-slate-400">Sem categoria</span>
         ) : (
           <CategorySelect value={line.categoryId} categories={categoriesFor(line.kind)} onChange={(categoryId) => onPatch({ categoryId })} />
         )}
@@ -229,7 +235,14 @@ function RuleDialog({
     setSaving(true);
     setError(null);
     try {
-      await onSave({ kind, categoryId: kind === 'expense' || kind === 'income' ? categoryId : null, ...(kind === 'transfer' && { transferKind: transferKind ?? 'other' }), name, createRule: true, rulePattern: pattern });
+      await onSave({
+        kind,
+        categoryId: kind === 'expense' || kind === 'income' ? categoryId : null,
+        ...(kind === 'transfer' && { transferKind: transferKind ?? 'other' }),
+        name,
+        createRule: true,
+        rulePattern: pattern,
+      });
       onClose();
     } catch (err) {
       setError(errorMessage(err));
@@ -259,7 +272,7 @@ function RuleDialog({
               <Label>{kind === 'transfer' ? 'Tipo' : 'Categoria'}</Label>
               {kind === 'transfer' ? (
                 <TransferKindSelect value={transferKind} onChange={setTransferKind} />
-              ) : kind === 'ignore' ? (
+              ) : kind === 'ignore' || kind === 'donation' || kind === 'investment' ? (
                 <span className="flex h-9 items-center text-xs text-slate-400">—</span>
               ) : (
                 <CategorySelect value={categoryId} categories={categoriesFor(kind)} onChange={setCategoryId} />
@@ -345,7 +358,8 @@ export function ReviewPanel({ data, onClose }: { data: StatementImport; onClose:
   const selectedLines = data.lines.filter((l) => selected.has(l.id));
   const bulkKind = selectedLines.length && selectedLines.every((l) => l.kind === selectedLines[0].kind) ? selectedLines[0].kind : '';
 
-  const toCreate = data.summary.expenses + data.summary.incomes + data.summary.transfers;
+  const toCreate =
+    data.summary.expenses + data.summary.incomes + data.summary.donations + data.summary.investments + data.summary.transfers;
 
   if (result) {
     return (
@@ -356,6 +370,8 @@ export function ReviewPanel({ data, onClose }: { data: StatementImport; onClose:
             <p className="text-lg font-semibold text-slate-900 dark:text-white">Extrato importado</p>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
               {result.expenses} despesa(s), {result.incomes} receita(s)
+              {result.donations > 0 && `, ${result.donations} doação(ões)`}
+              {result.investments > 0 && `, ${result.investments} investimento(s)`}
               {result.transfers + result.transfersLinked > 0 && `, ${result.transfers + result.transfersLinked} transferência(s)`}
               {result.transfersLinked > 0 && ` (${result.transfersLinked} já estava(m) registrada(s))`}. {result.ignored} linha(s) ignorada(s).
             </p>
