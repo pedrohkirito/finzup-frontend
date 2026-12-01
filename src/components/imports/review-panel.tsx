@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, CheckCircle2, Copy, Loader2, Sparkles, Wand2, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Copy, Loader2, Wand2, X } from 'lucide-react';
 import { ApiError } from '@/lib/api';
 import { cn, formatCurrency } from '@/lib/utils';
 import { useCategories } from '@/hooks/use-categories';
@@ -16,7 +16,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { Category, StatementCommitResult, StatementImport, StatementLine, StatementLineKind, TransferKind } from '@/types';
-import { IMPORT_TRANSFER_KINDS, LINE_KIND_LABEL, SOURCE_LABEL, formatShortDate, needsAttention } from './import-labels';
+import { IMPORT_TRANSFER_KINDS, LINE_KIND_LABEL, formatShortDate, needsAttention } from './import-labels';
 
 type Filter = 'attention' | 'all' | 'expense' | 'income' | 'transfer' | 'ignore' | 'duplicate';
 const NO_CATEGORY = 'none';
@@ -151,11 +151,8 @@ function LineRow({
               <AlertTriangle className="h-3 w-3" /> Parece com &quot;{line.possibleDuplicate.name}&quot; já lançado
             </span>
           )}
-          {line.categorySource && line.status === 'pending' && line.kind !== 'ignore' && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-medium text-sky-700 dark:bg-sky-500/10 dark:text-sky-300">
-              {line.categorySource === 'ai' && <Sparkles className="h-3 w-3" />}
-              {SOURCE_LABEL[line.categorySource]}
-            </span>
+          {!line.categoryId && line.status === 'pending' && line.kind !== 'ignore' && (
+            <span className="text-[11px] text-slate-500">Sem categoria</span>
           )}
         </div>
       </div>

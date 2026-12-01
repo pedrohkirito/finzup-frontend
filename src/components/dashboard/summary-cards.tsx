@@ -101,7 +101,7 @@ function BudgetSection({
             <Card
               key={budget.id}
               className={cn(
-                'cursor-pointer p-4 transition-all hover:-translate-y-0.5 hover:shadow-[0_4px_20px_rgba(0,0,0,0.12),0_1px_4px_rgba(0,0,0,0.06)] dark:hover:border-white/[0.16] dark:hover:bg-white/[0.06]',
+                'cursor-pointer p-4 transition-colors hover:bg-slate-50 dark:hover:bg-white/[0.06]',
                 sorted.length === 1 && 'sm:col-span-2',
               )}
               onClick={() => onOpen(budget)}
@@ -209,7 +209,7 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
     <>
       <div className="space-y-4 sm:space-y-5">
         <div
-          className="brand-gradient-border cursor-pointer rounded-2xl p-5 shadow-[0_2px_12px_rgba(0,0,0,0.08),0_1px_3px_rgba(0,0,0,0.05)] transition-all hover:-translate-y-0.5 hover:shadow-[0_4px_20px_rgba(0,0,0,0.12),0_1px_4px_rgba(0,0,0,0.06)] sm:p-6 dark:shadow-[0_8px_24px_rgba(2,6,23,0.35)]"
+          className="cursor-pointer rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-white/[0.08] dark:bg-white/[0.04]"
           onClick={() => setOpenDialog('saldo')}
         >
           <div className="flex items-start justify-between gap-3">
@@ -245,7 +245,7 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
           {cards.map(({ key, title, value, icon: Icon, accent, chip, itemCount }) => (
             <Card
               key={key}
-              className="cursor-pointer p-4 transition-all hover:shadow-[0_4px_20px_rgba(0,0,0,0.12),0_1px_4px_rgba(0,0,0,0.06)] hover:-translate-y-0.5 dark:hover:border-white/[0.16] dark:hover:bg-white/[0.06]"
+              className="cursor-pointer p-4 transition-colors hover:bg-slate-50 dark:hover:bg-white/[0.06]"
               onClick={() => setOpenDialog(key)}
             >
               <div className={cn('icon-chip', chip)}>
@@ -266,7 +266,7 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
         </div>
 
         <Card
-          className="cursor-pointer transition-all hover:shadow-[0_4px_20px_rgba(0,0,0,0.12),0_1px_4px_rgba(0,0,0,0.06)] hover:-translate-y-0.5 dark:hover:border-white/[0.16] dark:hover:bg-white/[0.06]"
+          className="cursor-pointer transition-colors hover:bg-slate-50 dark:hover:bg-white/[0.06]"
           onClick={() => setOpenDialog('investimentos')}
         >
           <CardHeader className="flex flex-row items-center gap-3 p-4 pb-2">

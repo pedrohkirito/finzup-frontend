@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { Logo } from '@/components/brand/logo';
 import { Sidebar } from '@/components/layout/sidebar';
 import { MobileNav } from '@/components/layout/mobile-nav';
@@ -11,6 +11,8 @@ import { MonthProvider } from '@/hooks/use-month';
 import { useAuth } from '@/hooks/use-auth';
 import { ApiError } from '@/lib/api';
 import { TrialBanner } from '@/components/billing/trial-banner';
+import { CloseMonthControl } from '@/components/dashboard/close-month-banner';
+import { AssistantHeaderButton } from '@/components/assistant/assistant-header-button';
 import { AssistantProvider } from '@/providers/assistant-provider';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
@@ -25,7 +27,6 @@ function ScreenSpinner() {
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { data: user, isPending, error, refetch } = useAuth();
   const router = useRouter();
-  const pathname = usePathname();
   const sentToSubscription = useRef(false);
   const hasAccess = !!user?.billing?.hasAccess;
 
@@ -64,36 +65,28 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <div className="flex min-h-screen bg-white bg-app-glow dark:bg-[#020618] md:h-screen md:overflow-hidden">
         <Sidebar />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 px-4 pt-mobile-header pb-3 shadow-sm backdrop-blur-xl md:px-8 md:py-4 dark:border-white/[0.08] dark:bg-white/[0.04] dark:shadow-none">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex min-w-0 items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-2.5 md:hidden">
-                  <Logo size={28} className="h-7 w-7 shrink-0 dark:hidden" />
-                  <Logo variant="isologo" size={24} className="hidden h-6 w-auto shrink-0 dark:block" />
-                  <p className="truncate text-sm font-semibold text-slate-900 dark:hidden">Finzup</p>
-                </div>
-                <div className="hidden min-w-0 md:block">
-                  <p className="text-sm font-medium text-brand-600 dark:text-brand-400">Olá,</p>
-                  <p className="truncate text-lg font-semibold tracking-tight text-slate-900 dark:text-white">{firstName}</p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2 sm:hidden">
-                  <MonthPicker compact />
-                </div>
+          <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 px-3 pt-mobile-header pb-2.5 backdrop-blur-xl md:px-6 md:py-3 dark:border-white/[0.08] dark:bg-[#020618]/80">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <Logo size={24} className="h-6 w-6 shrink-0 md:hidden dark:hidden" />
+                <Logo variant="isologo" size={22} className="hidden h-5 w-auto shrink-0 dark:block md:dark:hidden" />
+                <p className="truncate text-sm font-semibold text-slate-900 md:hidden dark:text-white">Finzup</p>
+                <p className="hidden truncate text-sm text-slate-600 md:block dark:text-slate-300">
+                  Olá, <span className="font-semibold text-slate-900 dark:text-white">{firstName}</span>
+                </p>
               </div>
-              <SpaceSwitcher className="sm:hidden" />
-              <div className="hidden items-center gap-3 sm:flex">
-                <SpaceSwitcher />
-                <MonthPicker />
+              <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+                <TrialBanner billing={billing} />
+                <SpaceSwitcher className="h-8 w-[9.5rem] min-w-0 sm:w-auto sm:min-w-[11rem]" />
+                <MonthPicker compact />
+                <CloseMonthControl />
+                <AssistantHeaderButton />
               </div>
             </div>
           </header>
           <main className="min-h-0 flex-1 overflow-hidden">
             <ScrollArea className="h-full bg-slate-50/70 p-4 pb-mobile-nav md:p-8 md:pb-8 dark:bg-transparent">
-              <TrialBanner billing={billing} />
               {children}
-              {pathname !== '/dashboard/assistente' && (
-                <div className="h-16 md:h-28" aria-hidden />
-              )}
             </ScrollArea>
           </main>
         </div>

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, CalendarClock, Info, TrendingDown, Wallet } from 'lucide-react';
+import { CalendarClock, Info } from 'lucide-react';
 import { useMonthStore } from '@/hooks/use-month';
 import { useBankAccounts } from '@/hooks/use-bank-accounts';
 import { useCashFlow } from '@/hooks/use-cash-flow';
@@ -25,38 +25,21 @@ function StatCard({
   label,
   value,
   hint,
-  icon: Icon,
   tone,
 }: {
   label: string;
   value: string;
   hint?: string;
-  icon: typeof Wallet;
-  tone: 'green' | 'orange' | 'neutral' | 'red';
+  tone?: 'red';
 }) {
-  const toneClass = {
-    green: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
-    orange: 'bg-orange-500/15 text-orange-600 dark:text-orange-400',
-    neutral: 'bg-sky-500/15 text-sky-600 dark:text-sky-400',
-    red: 'bg-red-500/15 text-red-600 dark:text-red-400',
-  }[tone];
   return (
-    <Card>
-      <CardContent className="flex items-center gap-3 p-3 sm:p-4">
-        <div className="hidden sm:block">
-          <div className={cn('icon-chip h-10 w-10', toneClass)}>
-            <Icon className="h-5 w-5" />
-          </div>
-        </div>
-        <div className="min-w-0">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 sm:text-xs dark:text-slate-400">{label}</p>
-          <p className={cn('truncate text-base font-bold tabular-nums sm:text-xl', tone === 'red' ? 'text-red-600 dark:text-red-400' : 'text-slate-900 dark:text-white')}>
-            {value}
-          </p>
-          {hint && <p className="truncate text-xs text-slate-400">{hint}</p>}
-        </div>
-      </CardContent>
-    </Card>
+    <div className="min-w-0">
+      <p className="text-xs text-slate-500">{label}</p>
+      <p className={cn('truncate text-base font-semibold tabular-nums sm:text-lg', tone === 'red' ? 'text-red-600 dark:text-red-400' : 'text-slate-900 dark:text-white')}>
+        {value}
+      </p>
+      {hint && <p className="truncate text-xs text-slate-400">{hint}</p>}
+    </div>
   );
 }
 
@@ -192,33 +175,19 @@ export default function FluxoDeCaixaPage() {
         </div>
       </div>
 
-      {totals.firstNegativeDay && (
-        <div className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/25 dark:bg-red-500/[0.08] dark:text-red-300">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          <p>
-            O saldo previsto fica negativo no <strong>dia {totals.firstNegativeDay}</strong>. O menor saldo é{' '}
-            <strong>{formatCurrency(totals.lowestBalance)}</strong>
-            {totals.lowestBalanceDay > 0 ? ` no dia ${totals.lowestBalanceDay}` : ''}. Veja se dá para adiantar uma entrada ou
-            mudar a data de alguma saída.
-          </p>
-        </div>
-      )}
-
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Entradas" value={formatCurrency(totals.inflow)} icon={ArrowUpRight} tone="green" />
-        <StatCard label="Saídas" value={formatCurrency(totals.outflow)} icon={ArrowDownRight} tone="orange" />
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatCard label="Entradas" value={formatCurrency(totals.inflow)} />
+        <StatCard label="Saídas" value={formatCurrency(totals.outflow)} />
         <StatCard
           label="Saldo no fim do mês"
           value={formatCurrency(totals.closingBalance)}
-          icon={Wallet}
-          tone={totals.closingBalance < 0 ? 'red' : 'neutral'}
+          tone={totals.closingBalance < 0 ? 'red' : undefined}
         />
         <StatCard
           label="Menor saldo"
           value={formatCurrency(totals.lowestBalance)}
           hint={totals.lowestBalanceDay > 0 ? `no dia ${totals.lowestBalanceDay}` : 'no início do mês'}
-          icon={TrendingDown}
-          tone={totals.lowestBalance < 0 ? 'red' : 'neutral'}
+          tone={totals.lowestBalance < 0 ? 'red' : undefined}
         />
       </div>
 
@@ -289,42 +258,28 @@ export default function FluxoDeCaixaPage() {
                   Nenhum lançamento com data neste mês.
                 </p>
               ) : (
-                <ol className="space-y-2">
+                <ol className="divide-y divide-slate-100 dark:divide-white/[0.06]">
                   {visibleDays.map((d) => {
                     const isToday = d.day === today;
-                    const isPast = today !== null && d.day < today;
+                    const summary = (
+                      <div className="flex items-center justify-between gap-3 py-2">
+                        <span className="text-sm text-slate-800 dark:text-slate-100">
+                          {formatFlowDate(d.date)}
+                          {isToday ? ' · hoje' : ''}
+                        </span>
+                        <span className={cn('text-sm font-semibold tabular-nums', balanceColor(d.balance))}>
+                          {formatCurrency(d.balance)}
+                        </span>
+                      </div>
+                    );
+                    if (d.movements.length === 0) {
+                      return <li key={d.day}>{summary}</li>;
+                    }
                     return (
-                      <li
-                        key={d.day}
-                        aria-current={isToday ? 'date' : undefined}
-                        className={cn(
-                          'rounded-xl border px-3 py-2.5',
-                          isToday
-                            ? 'border-emerald-300 bg-emerald-50/60 dark:border-emerald-400/30 dark:bg-emerald-500/[0.06]'
-                            : 'border-slate-100 dark:border-white/[0.06]',
-                          isPast && 'opacity-70',
-                        )}
-                      >
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">{formatFlowDate(d.date)}</span>
-                            {isToday && (
-                              <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white dark:bg-emerald-500">
-                                Hoje
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-right">
-                            <p className={cn('text-sm font-bold tabular-nums', balanceColor(d.balance))}>{formatCurrency(d.balance)}</p>
-                            {d.movements.some((m) => m.direction !== 'internal') && (
-                              <p className={cn('text-xs tabular-nums', d.net < 0 ? 'text-orange-600 dark:text-orange-400' : 'text-emerald-600 dark:text-emerald-400')}>
-                                {d.net < 0 ? '−' : '+'} {formatCurrency(Math.abs(d.net))} no dia
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                        {d.movements.length > 0 && (
-                          <ul className="mt-1 divide-y divide-slate-100 dark:divide-white/[0.06]">
+                      <li key={d.day}>
+                        <details>
+                          <summary className="cursor-pointer">{summary}</summary>
+                          <ul className="pb-2">
                             {d.movements.map((m) => (
                               <CashFlowMovementRow
                                 key={m.id}
@@ -335,7 +290,7 @@ export default function FluxoDeCaixaPage() {
                               />
                             ))}
                           </ul>
-                        )}
+                        </details>
                       </li>
                     );
                   })}
@@ -351,11 +306,16 @@ export default function FluxoDeCaixaPage() {
       {businessEnabled && <TransfersCard monthId={flow.monthId} isMonthOpen={flow.status === 'open'} />}
 
       <p className="text-xs text-slate-400">
-        Compras no cartão de crédito entram como uma única saída no dia de vencimento da fatura (cadastre o vencimento em{' '}
-        <Link href="/dashboard/configuracoes" className="underline hover:text-slate-600 dark:hover:text-slate-200">
-          Configurações
-        </Link>
-        ). Por isso o saldo final aqui pode ser menor que o do Resumo, que deixa a fatura em aberto para o mês seguinte.
+        <details>
+          <summary className="cursor-pointer">Como a fatura do cartão entra no saldo</summary>
+          <p className="mt-1">
+            Compras no cartão entram como uma saída no vencimento da fatura (cadastre o vencimento em{' '}
+            <Link href="/dashboard/configuracoes" className="underline hover:text-slate-600 dark:hover:text-slate-200">
+              Configurações
+            </Link>
+            ). O saldo final aqui pode ser menor que o do Resumo, que deixa a fatura em aberto.
+          </p>
+        </details>
       </p>
     </div>
   );

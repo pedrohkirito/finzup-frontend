@@ -5,8 +5,6 @@ import { redirect } from 'next/navigation';
 import {
   CheckCircle2,
   Lock,
-  ArrowRight,
-  Sparkles,
   CircleOff,
   SlidersHorizontal,
 } from 'lucide-react';
@@ -16,13 +14,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { useBabySteps } from '@/hooks/use-baby-steps';
-import { useAssistant } from '@/providers/assistant-provider';
 import { cn } from '@/lib/utils';
 import { BABY_STEPS_ENABLED } from '@/lib/feature-flags';
 
 export default function MetodoPage() {
   const { data: state, isLoading } = useBabySteps();
-  const { openAssistant } = useAssistant();
 
   if (!BABY_STEPS_ENABLED) {
     redirect('/dashboard');
@@ -56,47 +52,25 @@ export default function MetodoPage() {
         </Button>
       </div>
 
-      <Card className="brand-gradient-border">
-        <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 space-y-1">
-            <p className="brand-gradient-text text-xs font-bold uppercase tracking-wide">
-              Você está aqui
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-lg font-semibold text-slate-900 dark:text-white">
+              {current ? `Passo ${current.step} — ${current.shortTitle}` : 'Nenhuma etapa ligada'}
             </p>
-            <p className="text-xl font-semibold tracking-tight text-slate-900 dark:text-white">
-              {current ? `Baby Step ${current.step} — ${current.title}` : 'Nenhuma etapa ligada'}
-            </p>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
-              Faça agora: {state.nextAction.label}
-            </p>
-            <div className="mt-2 flex max-w-xs items-center gap-3">
-              <Progress value={state.progressPercent} className="h-2.5 [&>div]:brand-gradient-bg-r" />
-              <span className="shrink-0 text-sm font-bold tabular-nums text-brand-600 dark:text-brand-400">
-                {state.progressPercent}%
-              </span>
-            </div>
+            <p className="text-sm text-slate-500">Próximo: {state.nextAction.label}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button asChild>
-              <Link href={state.nextAction.href}>
-                {state.nextAction.label}
-                <ArrowRight className="ml-1.5 h-4 w-4" />
-              </Link>
+            <Button asChild size="sm" variant="outline">
+              <Link href={state.nextAction.href}>{state.nextAction.label}</Link>
             </Button>
-            {state.nextAction.chatPrompt && (
-              <Button
-                variant="outline"
-                onClick={() => openAssistant({ query: state.nextAction.chatPrompt })}
-              >
-                <Sparkles className="mr-1.5 h-4 w-4" />
-                Pedir plano à IA
-              </Button>
-            )}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+        <Progress value={state.progressPercent} className="h-1.5" aria-label={`${state.progressPercent}% da jornada`} />
+      </div>
 
       <div className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+        <h2 className="text-sm font-medium text-slate-500">
           Jornada ({state.steps.filter((s) => s.enabled).length} de {state.steps.length} etapas ligadas)
         </h2>
         {state.steps.map((step) => (
@@ -142,23 +116,10 @@ export default function MetodoPage() {
                   Passo {step.step}: {step.status === 'disabled' ? step.shortTitle : step.title}
                 </p>
                 {step.status === 'current' && (
-                  <span className="brand-gradient-bg rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
-                    Atual
-                  </span>
+                  <span className="text-xs text-slate-500">Atual</span>
                 )}
               </div>
               <p className="text-sm text-slate-600 dark:text-slate-400">{step.description}</p>
-              {step.status === 'current' && (
-                <Progress
-                  value={step.progressPercent}
-                  className="mt-2 max-w-sm [&>div]:brand-gradient-bg-r"
-                />
-              )}
-              {step.status === 'locked' && (
-                <p className="text-xs text-slate-500">
-                  Desbloqueia após concluir o passo atual — o método não pula etapas ligadas.
-                </p>
-              )}
               {step.status === 'disabled' && (
                 <p className="text-xs text-slate-500">
                   Desligada por você — o Método pula esta etapa.{' '}
@@ -238,7 +199,6 @@ export default function MetodoPage() {
           )}
           {state.goals.items.map((g) => {
             const done = g.key === 'tithe' ? state.metrics.donationsTotal : g.key === 'invest' ? state.metrics.totalInvested : null;
-            const pct = done != null && g.amount > 0 ? Math.min(100, Math.round((done / g.amount) * 100)) : null;
             return (
               <div key={g.key} className="space-y-1.5">
                 <div className="flex items-baseline justify-between gap-2 text-sm">
@@ -250,7 +210,6 @@ export default function MetodoPage() {
                     {formatCurrency(g.amount)}
                   </span>
                 </div>
-                {pct != null && <Progress value={pct} className="h-1.5 [&>div]:brand-gradient-bg-r" />}
               </div>
             );
           })}

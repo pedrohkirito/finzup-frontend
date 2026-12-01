@@ -47,7 +47,7 @@ function AssistentePageContent() {
               <div className="leading-tight">
                 <h1 className="text-sm font-semibold text-white sm:text-base">Finzup Assistente</h1>
                 <p className="flex items-center gap-1.5 text-[11px] text-brand-green-400">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-green-400" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-brand-green-400" />
                   Online · lê o seu mês agora
                 </p>
               </div>

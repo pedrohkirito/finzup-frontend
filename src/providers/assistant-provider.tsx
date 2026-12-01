@@ -4,7 +4,6 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, u
 import { usePathname } from 'next/navigation';
 import { Sparkles } from 'lucide-react';
 import { AssistantChat } from '@/components/assistant/assistant-chat';
-import { AssistantTrigger } from '@/components/assistant/assistant-trigger';
 import { AssistantPanelContent } from '@/components/assistant/assistant-panel-content';
 import { Dialog, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { getAssistantPageContext } from '@/lib/assistant-page-context';
@@ -53,7 +52,6 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [initialQuery, setInitialQuery] = useState('');
 
-  const hideFab = pathname === '/dashboard/assistente';
   setAssistantSurface({ panelOpen: open, pathname });
 
   const openAssistant = useCallback((options?: OpenAssistantOptions) => {
@@ -88,8 +86,6 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
     <AssistantContext.Provider value={value}>
       {children}
 
-      {!hideFab && <AssistantTrigger variant="fab" />}
-
       <div className="sr-only" aria-live="polite">
         {status.loading
           ? 'O assistente está pensando.'
@@ -117,7 +113,7 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
                 <span className="min-w-0 leading-tight">
                   Finzup Assistente
                   <span className="mt-0.5 flex items-center gap-1.5 text-[11px] font-normal text-brand-green-400">
-                    <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-brand-green-400" />
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-green-400" />
                     <span className="truncate">
                       Online · {pageContext.label}
                       {status.credits !== null && ` · ${status.credits} créditos`}

@@ -1,6 +1,4 @@
 import type { ReactNode } from 'react';
-import { Card, CardContent } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 
 type ExpenseCardLayoutProps = {
@@ -10,7 +8,7 @@ type ExpenseCardLayoutProps = {
   meta?: ReactNode;
   amount: ReactNode;
   progress?: {
-    value: number;
+    value?: number;
     className?: string;
     label?: ReactNode;
   };
@@ -18,6 +16,19 @@ type ExpenseCardLayoutProps = {
   actions?: ReactNode;
   children?: ReactNode;
 };
+
+export function EntryList({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div
+      className={cn(
+        'divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white dark:divide-white/[0.06] dark:border-white/[0.08] dark:bg-white/[0.03]',
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
 
 export function ExpenseCardLayout({
   dragHandle,
@@ -30,53 +41,39 @@ export function ExpenseCardLayout({
   actions,
   children,
 }: ExpenseCardLayoutProps) {
-  return (
-    <Card className="overflow-hidden border-slate-200 transition-all hover:shadow-sm dark:border-white/[0.1] dark:hover:bg-white/[0.08]">
-      <CardContent className="space-y-2.5 px-3 py-4 sm:px-3.5 sm:py-4.5">
-        <div className="flex items-start gap-1.5">
-          {dragHandle}
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <div className="flex items-start justify-between gap-2">
-              <p className="min-w-0 truncate text-sm font-semibold leading-snug text-slate-900 dark:text-white sm:text-[15px]">
-                {title}
-              </p>
-              <div className="shrink-0 text-right text-sm font-bold tabular-nums leading-snug sm:text-base">
-                {amount}
-              </div>
-            </div>
+  const detail = meta || badges || progress?.label;
 
-            {(meta || badges || actions) && (
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                {(meta || badges) && (
-                  <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-                    {meta}
-                    {badges}
+  return (
+    <div className="group px-3 py-3">
+      <div className="flex items-start gap-2">
+        {dragHandle}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-3">
+            <p className="min-w-0 truncate text-sm font-medium text-slate-900 dark:text-white">{title}</p>
+            <div className="shrink-0 text-sm font-semibold tabular-nums">{amount}</div>
+          </div>
+          {(detail || status || actions) && (
+            <div className="mt-0.5 flex items-center gap-2">
+              {detail && (
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 text-xs text-slate-500 dark:text-slate-400">
+                  {meta}
+                  {badges}
+                  {progress?.label}
+                </div>
+              )}
+              <div className="ml-auto flex shrink-0 items-center gap-1">
+                {status}
+                {actions && (
+                  <div className="sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
+                    {actions}
                   </div>
                 )}
-                {actions && <div className="ml-auto flex shrink-0 items-center">{actions}</div>}
               </div>
-            )}
-
-            {status && <div className="flex items-center">{status}</div>}
-          </div>
+            </div>
+          )}
+          {children && <div className="mt-2">{children}</div>}
         </div>
-
-        {progress && (
-          <div className="space-y-1">
-            <Progress
-              value={Math.min(Math.max(progress.value, 0), 100)}
-              className={cn('h-1.5', progress.className)}
-            />
-            {progress.label && (
-              <div className="text-[11px] leading-tight text-slate-500 dark:text-slate-400">
-                {progress.label}
-              </div>
-            )}
-          </div>
-        )}
-
-        {children && <div className="space-y-2">{children}</div>}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
+import { useMonths, useMonthStore } from '@/hooks/use-month';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { formatCurrency } from '@/lib/utils';
@@ -58,50 +59,42 @@ export function CloseMonthBanner({ month }: { month: FinancialMonth }) {
 
   if (month.status === 'closed') {
     return (
-      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-white/[0.08] dark:bg-white/[0.04]">
-        <div>
-          <p className="font-medium text-slate-900 dark:text-slate-100">Este mês está fechado</p>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogTrigger asChild>
+          <Button variant="outline" size="sm" className="h-8 px-2.5">
+            Reabrir
+          </Button>
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reabrir mês</DialogTitle>
+          </DialogHeader>
           <p className="text-sm text-slate-500">
-            Os lançamentos estão em modo leitura. Você pode reabrir para editar novamente.
+            O mês voltará a ficar editável. Alterações feitas no fechamento — como parcelas avançadas e
+            lançamentos criados no próximo mês — não serão desfeitas automaticamente.
           </p>
-        </div>
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild>
-            <Button variant="outline" className="w-full sm:w-auto">Reabrir mês</Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Reabrir mês</DialogTitle>
-            </DialogHeader>
-            <p className="text-sm text-slate-500">
-              O mês voltará a ficar editável. Alterações feitas no fechamento — como parcelas avançadas e
-              lançamentos criados no próximo mês — não serão desfeitas automaticamente.
-            </p>
-            <Button onClick={handleReopen} disabled={loading} className="w-full sm:w-auto">
-              {loading ? 'Reabrindo...' : 'Confirmar reabertura'}
-            </Button>
-          </DialogContent>
-        </Dialog>
-      </div>
+          <Button onClick={handleReopen} disabled={loading} className="w-full sm:w-auto">
+            {loading ? 'Reabrindo...' : 'Confirmar reabertura'}
+          </Button>
+        </DialogContent>
+      </Dialog>
     );
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-amber-500/25 dark:bg-amber-500/10">
-      <div>
-        <p className="font-medium text-amber-900 dark:text-amber-200">Pronto para fechar o mês?</p>
-        <p className="text-sm text-amber-700 dark:text-amber-400">
-          Receitas, doações, despesas recorrentes, aportes recorrentes e meta de investimentos serão copiados para o próximo mês.
-        </p>
-      </div>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogTrigger asChild>
-          <Button variant="outline" className="w-full border-amber-300 sm:w-auto dark:border-amber-500/40">Fechar mês</Button>
-        </DialogTrigger>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline" size="sm" className="h-8 px-2.5">
+          Fechar mês
+        </Button>
+      </DialogTrigger>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Confirmar fechamento do mês</DialogTitle>
           </DialogHeader>
+          <p className="text-sm text-slate-500">
+            Receitas, doações, despesas recorrentes, aportes recorrentes e a meta de investimentos serão copiados para o próximo mês.
+          </p>
           {preview && (
             <ScrollArea className="max-h-64">
               <div className="space-y-3 text-sm">
@@ -160,7 +153,14 @@ export function CloseMonthBanner({ month }: { month: FinancialMonth }) {
             {loading ? 'Fechando...' : 'Confirmar fechamento'}
           </Button>
         </DialogContent>
-      </Dialog>
-    </div>
+    </Dialog>
   );
+}
+
+export function CloseMonthControl() {
+  const { data: months } = useMonths();
+  const { selectedMonthId } = useMonthStore();
+  const month = months?.find((item) => item.id === selectedMonthId);
+  if (!month) return null;
+  return <CloseMonthBanner month={month} />;
 }

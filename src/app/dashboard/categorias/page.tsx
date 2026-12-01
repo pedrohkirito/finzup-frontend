@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Archive, ArchiveRestore, Check, ChevronDown, Loader2, Pencil, Plus, Sparkles, Tags, X } from 'lucide-react';
+import { Archive, ArchiveRestore, Check, ChevronDown, Loader2, Pencil, Plus, Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CurrencyInput } from '@/components/ui/currency-input';
@@ -19,7 +19,6 @@ import {
   useInvalidateCategories,
   useUpdateCategory,
 } from '@/hooks/use-categories';
-import { BabyStepPageHint } from '@/components/baby-steps/baby-step-page-hint';
 import { ApiError, api } from '@/lib/api';
 import { cn, formatCurrency } from '@/lib/utils';
 import type { Category, CategoryKind, FinanceScope, IncomeEntry, MonthBudget } from '@/types';
@@ -143,14 +142,13 @@ function CategoryRow({
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-slate-900 dark:text-white">{category.name}</p>
-          {category.kind === 'expense' && category.defaultLimit > 0 && (
+          {category.kind === 'expense' && category.defaultLimit > 0 && !budget && (
             <p className="text-xs text-slate-500">
-              {limitLabel}: {formatCurrency(category.defaultLimit)}/mês
-              {budget && budget.limit !== category.defaultLimit ? ` · este mês ${formatCurrency(budget.limit)}` : ''}
+              Limite {formatCurrency(category.defaultLimit)}/mês
             </p>
           )}
           {budget && category.kind === 'expense' && (
-            <div className="mt-1.5 space-y-1">
+            <div className="mt-1.5">
               <Progress
                 value={budget.limit > 0 ? Math.min(budget.progress, 100) : 0}
                 className={cn(
@@ -158,21 +156,13 @@ function CategoryRow({
                   budget.overBudget && '[&>div]:bg-red-500',
                   !budget.overBudget && budget.progress >= 85 && budget.limit > 0 && '[&>div]:bg-amber-400',
                 )}
+                aria-label={`${formatCurrency(budget.spent)} de ${formatCurrency(budget.limit)}`}
               />
-              <p className="text-xs text-slate-500">
-                {formatCurrency(budget.spent)} neste mês
-                {budget.limit > 0 ? ` de ${formatCurrency(budget.limit)}` : ''}
-                {budget.entries.length > 0
-                  ? ` · ${budget.entries.length} ${budget.entries.length === 1 ? 'lançamento' : 'lançamentos'}`
-                  : ''}
-              </p>
             </div>
           )}
         </div>
         {category.isDefault && (
-          <span className="hidden rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500 sm:inline dark:bg-white/[0.06] dark:text-slate-400">
-            Padrão
-          </span>
+          <span className="sr-only">Categoria padrão</span>
         )}
         <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setEditing(true)} aria-label={`Editar ${category.name}`}>
           <Pencil className="h-3.5 w-3.5" />
@@ -393,16 +383,12 @@ export default function CategoriasPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900 dark:text-white">
-            <Tags className="h-6 w-6 text-brand-500" aria-hidden /> Categorias
-          </h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Organize receitas e despesas. O limite de uma categoria de despesa é o teto do mês — a barra mostra o que já foi usado.
-            Renomear muda todos os lançamentos ligados a ela.
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Categorias</h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            {withLimit.length > 0
+              ? `${formatCurrency(totalSpent)} de ${formatCurrency(totalLimit)} nos limites${totalIncome == null ? '' : ` · receitas ${formatCurrency(totalIncome)}`}`
+              : 'Organize receitas e despesas. O limite é o teto do mês.'}
           </p>
-          <div className="mt-3">
-            <BabyStepPageHint pageKey="orcamentos" />
-          </div>
         </div>
         {businesses.length > 0 && space && (
           <Select value={space.id} onValueChange={setPickedSpaceId}>
@@ -419,31 +405,6 @@ export default function CategoriasPage() {
           </Select>
         )}
       </div>
-
-      {!isPending && withLimit.length > 0 && (
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Card className="p-4">
-            <p className="text-xs font-medium text-slate-500">Gasto nas categorias com limite</p>
-            <p className="mt-2 text-2xl font-bold tabular-nums text-slate-900 dark:text-white">{formatCurrency(totalSpent)}</p>
-            <p className="mt-1 text-xs text-slate-400">de {formatCurrency(totalLimit)} neste mês</p>
-          </Card>
-          <Card className="p-4">
-            <p className="text-xs font-medium text-slate-500">Receitas do mês</p>
-            <p className="mt-2 text-2xl font-bold tabular-nums text-slate-900 dark:text-white">
-              {totalIncome == null ? '—' : formatCurrency(totalIncome)}
-            </p>
-          </Card>
-          <Card className="p-4">
-            <p className="text-xs font-medium text-slate-500">
-              {totalIncome != null && totalIncome - totalLimit < 0 ? 'Acima da receita' : 'Sobra da receita'}
-            </p>
-            <p className={cn('mt-2 text-2xl font-bold tabular-nums', totalIncome != null && totalIncome - totalLimit < 0 ? 'text-red-500' : 'text-emerald-600 dark:text-emerald-400')}>
-              {totalIncome == null ? '—' : formatCurrency(Math.abs(totalIncome - totalLimit))}
-            </p>
-            <p className="mt-1 text-xs text-slate-400">Receitas menos os limites</p>
-          </Card>
-        </div>
-      )}
 
       {isPending ? (
         <div className="flex h-40 items-center justify-center">

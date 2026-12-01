@@ -17,6 +17,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical } from 'lucide-react';
+import { EntryList } from '@/components/despesas/expense-card-layout';
 import { cn } from '@/lib/utils';
 
 export function DragHandle({ className }: { className?: string }) {
@@ -91,11 +92,11 @@ export function SortableList<T extends { id: string }>({
   if (!sortable) {
     if (items.length === 0) return null;
     return (
-      <div className="space-y-2.5">
+      <EntryList>
         {items.map((item) => (
           <div key={item.id}>{children(item, null)}</div>
         ))}
-      </div>
+      </EntryList>
     );
   }
 
@@ -117,13 +118,13 @@ export function SortableList<T extends { id: string }>({
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
       <SortableContext items={localItems.map((item) => item.id)} strategy={verticalListSortingStrategy}>
-        <div className="space-y-2.5">
+        <EntryList>
           {localItems.map((item) => (
             <SortableItem key={item.id} id={item.id}>
               {({ dragHandle }) => children(item, dragHandle)}
             </SortableItem>
           ))}
-        </div>
+        </EntryList>
       </SortableContext>
     </DndContext>
   );

@@ -1,9 +1,8 @@
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { formatCurrency, cn } from '@/lib/utils';
+import { formatCurrency } from '@/lib/utils';
 import type { MonthReport, MonthSummary } from '@/types';
-import { TrendingUp, TrendingDown, Heart, PiggyBank, CreditCard, type LucideIcon } from 'lucide-react';
 import { ReportIncomeCompositionChart } from './report-income-composition-chart';
 import { ReportExpenseTypeBreakdown } from './report-expense-type-breakdown';
 import { ReportPaymentMethods } from './report-payment-methods';
@@ -23,9 +22,6 @@ type Props = {
 type OverviewCardItem = {
   title: string;
   value: number;
-  icon: LucideIcon;
-  accent: string;
-  chip: string;
 };
 
 export function ReportOverview({
@@ -45,37 +41,22 @@ export function ReportOverview({
     {
       title: 'Receitas',
       value: totalIncome,
-      icon: TrendingUp,
-      accent: 'text-emerald-600 dark:text-emerald-400',
-      chip: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400',
     },
     {
       title: 'Despesas',
       value: totalExpenses,
-      icon: TrendingDown,
-      accent: 'text-orange-600 dark:text-orange-400',
-      chip: 'bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400',
     },
     {
       title: 'Doações',
       value: totalDonations,
-      icon: Heart,
-      accent: 'text-sky-600 dark:text-sky-400',
-      chip: 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400',
     },
     {
       title: 'Fatura',
       value: creditCardBill.total,
-      icon: CreditCard,
-      accent: 'text-violet-600 dark:text-violet-400',
-      chip: 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400',
     },
     {
       title: 'Investimentos',
       value: investment.totalInvested,
-      icon: PiggyBank,
-      accent: 'text-emerald-600 dark:text-emerald-400',
-      chip: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400',
     },
   ];
 
@@ -132,111 +113,69 @@ export function ReportOverview({
   }));
 
   return (
-    <div className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        {summaryItems.map(({ title, value, icon: Icon, accent, chip }) => (
-          <Card key={title}>
-            <CardHeader className="flex flex-row items-center justify-between p-4 pb-2">
-              <CardTitle className="text-sm font-medium text-slate-500 dark:text-slate-400">{title}</CardTitle>
-              <div className={cn('icon-chip', chip)}>
-                <Icon className="h-4 w-4" />
-              </div>
-            </CardHeader>
-            <CardContent className="p-4 pt-0">
-              <p className={cn('text-2xl font-bold tracking-tight tabular-nums', accent)}>
-                {formatCurrency(value)}
-              </p>
-            </CardContent>
-          </Card>
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-5">
+        {summaryItems.map(({ title, value }) => (
+          <div key={title}>
+            <p className="text-xs text-slate-500">{title}</p>
+            <p className="text-lg font-semibold tabular-nums text-slate-900 dark:text-white">
+              {formatCurrency(value)}
+            </p>
+          </div>
         ))}
       </div>
 
       {hasIncome && (
         <Card>
-          <CardHeader className="pb-1 pt-4 px-4">
-            <CardTitle className="text-sm font-semibold text-slate-600 dark:text-slate-300">
-              Alocação da receita
+          <CardHeader className="px-4 pt-4 pb-1">
+            <CardTitle className="text-sm font-medium text-slate-700 dark:text-slate-200">
+              Para onde foi a receita
             </CardTitle>
           </CardHeader>
-          <CardContent className="px-4 pb-4 pt-2">
-            <div className="grid gap-6 lg:grid-cols-2 lg:items-center">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {incomeAllocationItems.map((item) => (
-                  <div
-                    key={item.label}
-                    className="rounded-xl bg-slate-50 px-3 py-3 dark:border dark:border-white/[0.06] dark:bg-white/[0.04]"
-                  >
-                    <p className="text-xs text-slate-500">{item.label}</p>
-                    <p
-                      className="mt-1 text-2xl font-bold tabular-nums leading-none"
-                      style={{ color: item.value < 0 ? '#ef4444' : item.fillColor }}
-                    >
-                      {item.pct.toFixed(1)}%
-                    </p>
-                    <p className="mt-1 text-xs text-slate-400">{formatCurrency(item.value)}</p>
-                  </div>
-                ))}
-              </div>
-              <ReportIncomeCompositionChart
-                items={incomeAllocationItems.map((item) => ({
-                  label: item.label,
-                  pct: item.pct,
-                  value: item.value,
-                  color: item.fillColor,
-                }))}
-              />
-            </div>
+          <CardContent className="px-4 pt-2 pb-4">
+            <ReportIncomeCompositionChart
+              items={incomeAllocationItems.map((item) => ({
+                label: item.label,
+                pct: item.pct,
+                value: item.value,
+                color: item.fillColor,
+              }))}
+            />
           </CardContent>
         </Card>
       )}
 
       {hasExpenses && expenseDistributionItems.length > 0 && (
-        <Card>
-          <CardHeader className="pb-1 pt-4 px-4">
-            <CardTitle className="text-sm font-semibold text-slate-600 dark:text-slate-300">
-              Distribuição das despesas
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="px-4 pb-4 pt-2">
-            <div className="grid gap-6 lg:grid-cols-2 lg:items-center">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-                {expenseDistributionItems.map((item) => (
-                  <div
-                    key={item.label}
-                    className="rounded-xl bg-slate-50 px-3 py-3 dark:border dark:border-white/[0.06] dark:bg-white/[0.04]"
-                  >
-                    <p className="text-xs text-slate-500">{item.label}</p>
-                    <p
-                      className="mt-1 text-2xl font-bold tabular-nums leading-none"
-                      style={{ color: item.fillColor }}
-                    >
-                      {item.pct.toFixed(1)}%
-                    </p>
-                    <p className="mt-1 text-xs text-slate-400">{formatCurrency(item.value)}</p>
-                  </div>
-                ))}
-              </div>
-              <ReportIncomeCompositionChart
-                items={expenseDistributionItems.map((item) => ({
-                  label: item.label,
-                  pct: item.pct,
-                  value: item.value,
-                  color: item.fillColor,
-                }))}
-              />
-            </div>
+        <details className="rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-white/[0.03]">
+          <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-slate-800 dark:text-slate-100">
+            Despesas
+          </summary>
+          <div className="space-y-6 px-4 pb-4">
+            <ReportIncomeCompositionChart
+              items={expenseDistributionItems.map((item) => ({
+                label: item.label,
+                pct: item.pct,
+                value: item.value,
+                color: item.fillColor,
+              }))}
+            />
             <ReportExpenseTypeBreakdown expenses={expenses} expenseByType={expenseByType} />
-            <div className="mt-6 border-t border-slate-100 pt-6 dark:border-white/[0.06]">
-              <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-                <ReportPaymentMethods paymentMethods={paymentMethods} embedded />
-                <ReportTopExpenses expenses={expenses} embedded />
-              </div>
+            <div className="grid gap-6 lg:grid-cols-2">
+              <ReportPaymentMethods paymentMethods={paymentMethods} embedded />
+              <ReportTopExpenses expenses={expenses} embedded />
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </details>
       )}
 
-      {children}
+      {children && (
+        <details className="rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-white/[0.03]">
+          <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-slate-800 dark:text-slate-100">
+            Outros gráficos
+          </summary>
+          <div className="px-4 pb-4">{children}</div>
+        </details>
+      )}
     </div>
   );
 }

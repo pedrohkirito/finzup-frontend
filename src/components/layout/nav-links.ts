@@ -1,0 +1,107 @@
+import type { LucideIcon } from 'lucide-react';
+import {
+  BarChart3,
+  Briefcase,
+  Building2,
+  CalendarDays,
+  CalendarRange,
+  Crown,
+  FileUp,
+  Footprints,
+  Gauge,
+  HandCoins,
+  Heart,
+  Landmark,
+  LayoutDashboard,
+  PiggyBank,
+  Receipt,
+  Settings,
+  Sparkles,
+  Tags,
+  TrendingUp,
+} from 'lucide-react';
+import { BABY_STEPS_ENABLED } from '@/lib/feature-flags';
+
+export type NavLinkItem = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+};
+
+export type NavGroup = {
+  label: string;
+  links: NavLinkItem[];
+};
+
+export const PRIMARY_NAV: NavLinkItem[] = [
+  { href: '/dashboard', label: 'Resumo', icon: LayoutDashboard },
+  { href: '/dashboard/receitas', label: 'Receitas', icon: TrendingUp },
+  { href: '/dashboard/despesas', label: 'Despesas', icon: Receipt },
+];
+
+const ADMIN_LINK: NavLinkItem = {
+  href: '/dashboard/interno',
+  label: 'Painel interno',
+  icon: Gauge,
+};
+
+export const NAV_GROUPS: NavGroup[] = [
+  {
+    label: 'Visão',
+    links: [
+      { href: '/dashboard', label: 'Resumo', icon: LayoutDashboard },
+      { href: '/dashboard/relatorios', label: 'Relatórios', icon: BarChart3 },
+      { href: '/dashboard/fluxo', label: 'Fluxo de caixa', icon: CalendarDays },
+    ],
+  },
+  {
+    label: 'Lançamentos',
+    links: [
+      { href: '/dashboard/receitas', label: 'Receitas', icon: TrendingUp },
+      { href: '/dashboard/despesas', label: 'Despesas', icon: Receipt },
+      { href: '/dashboard/doacoes', label: 'Doações', icon: Heart },
+    ],
+  },
+  {
+    label: 'Planejar',
+    links: [
+      { href: '/dashboard/categorias', label: 'Categorias', icon: Tags },
+      { href: '/dashboard/planejamento', label: 'Planejamento', icon: CalendarRange },
+      { href: '/dashboard/investimentos', label: 'Investimentos', icon: PiggyBank },
+      { href: '/dashboard/open-finance', label: 'Open Finance', icon: Landmark },
+      ...(BABY_STEPS_ENABLED
+        ? [{ href: '/dashboard/metodo', label: 'Método', icon: Footprints }]
+        : []),
+    ],
+  },
+  {
+    label: 'Empresa',
+    links: [
+      { href: '/dashboard/painel', label: 'Painel do dono', icon: Briefcase },
+      { href: '/dashboard/pro-labore', label: 'Pró-labore', icon: HandCoins },
+      { href: '/dashboard/empresas', label: 'Empresas', icon: Building2 },
+      { href: '/dashboard/importar', label: 'Extratos', icon: FileUp },
+    ],
+  },
+  {
+    label: 'Conta',
+    links: [
+      { href: '/dashboard/assistente', label: 'Assistente', icon: Sparkles },
+      { href: '/dashboard/planos', label: 'Planos', icon: Crown },
+      { href: '/dashboard/configuracoes', label: 'Configurações', icon: Settings },
+    ],
+  },
+];
+
+export function visibleNavGroups(options: {
+  openFinance?: boolean;
+  isAdmin?: boolean;
+}): NavGroup[] {
+  return NAV_GROUPS.map((group) => {
+    const links = group.links.filter(
+      (link) => link.href !== '/dashboard/open-finance' || options.openFinance,
+    );
+    if (group.label === 'Conta' && options.isAdmin) links.push(ADMIN_LINK);
+    return { ...group, links };
+  }).filter((group) => group.links.length > 0);
+}

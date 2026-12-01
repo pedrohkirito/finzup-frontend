@@ -119,6 +119,7 @@ export default function ConfiguracoesPage() {
   const queryClient = useQueryClient();
   const router = useRouter();
   const [addMethodOpen, setAddMethodOpen] = useState(false);
+  const [editingMethodId, setEditingMethodId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<PaymentMethod | null>(null);
   const [deletingMethod, setDeletingMethod] = useState(false);
   const [passwordMessage, setPasswordMessage] = useState('');
@@ -225,9 +226,15 @@ export default function ConfiguracoesPage() {
         <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-white">Configurações</h1>
         <p className="text-sm text-slate-500 dark:text-slate-400">Perfil, segurança e métodos de pagamento</p>
       </div>
+      <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500">
+        <a href="#perfil" className="hover:text-slate-900 dark:hover:text-white">Perfil</a>
+        <a href="#pagamento" className="hover:text-slate-900 dark:hover:text-white">Pagamento</a>
+        <a href="#contas" className="hover:text-slate-900 dark:hover:text-white">Contas</a>
+        <a href="#assinatura" className="hover:text-slate-900 dark:hover:text-white">Assinatura</a>
+      </nav>
 
       {/* ── Perfil ── */}
-      <Card>
+      <Card id="perfil">
         <CardContent className="p-0">
           {!editingProfile ? (
             <>
@@ -375,7 +382,7 @@ export default function ConfiguracoesPage() {
       </Card>
 
       {/* ── Métodos de pagamento ── */}
-      <Card>
+      <Card id="pagamento">
         <CardHeader className="flex flex-col gap-3 pb-3 sm:flex-row sm:items-center sm:justify-between">
           <CardTitle className="flex items-center gap-2.5 text-base">
             <div className="icon-chip bg-brand-green-50 text-brand-green-600 dark:bg-brand-green-500/15 dark:text-brand-green-400">
@@ -430,7 +437,7 @@ export default function ConfiguracoesPage() {
                   <div className="min-w-0 flex-1">
                     <p className="font-medium text-slate-900 dark:text-white">{m.name}</p>
                     <p className={cn('text-xs font-medium', style.iconText)}>{paymentMethodTypeLabels[m.type]}</p>
-                    {m.type === 'credit' && (
+                    {m.type === 'credit' && editingMethodId === m.id && (
                       <div className="mt-1.5 flex flex-wrap gap-1.5">
                         <DueDaySelect
                           compact
@@ -454,6 +461,15 @@ export default function ConfiguracoesPage() {
                           }}
                         />
                       </div>
+                    )}
+                    {m.type === 'credit' && editingMethodId !== m.id && (
+                      <button
+                        type="button"
+                        className="mt-1 text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                        onClick={() => setEditingMethodId(m.id)}
+                      >
+                        Fecha dia {m.closingDay ?? '—'} · vence dia {m.dueDay ?? '—'}
+                      </button>
                     )}
                   </div>
 
@@ -491,9 +507,11 @@ export default function ConfiguracoesPage() {
       <AddPaymentMethodDialog open={addMethodOpen} onOpenChange={setAddMethodOpen} />
 
       {/* ── Contas bancárias e PF/PJ ── */}
+      <div id="contas" className="space-y-6">
       <BankAccountsCard />
       <BusinessScopeCard />
       <WhatsAppCard />
+      </div>
 
       <Dialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <DialogContent className="sm:max-w-sm">
@@ -565,7 +583,7 @@ export default function ConfiguracoesPage() {
       </Card>
 
       {/* ── Assinatura ── */}
-      <Card className="border-brand-100 bg-brand-50/50 dark:border-brand-500/20 dark:bg-brand-500/[0.06]">
+      <Card id="assinatura" className="border-slate-200 dark:border-white/[0.08]">
         <CardHeader>
           <CardTitle className="flex items-center gap-2.5 text-base">
             <div className="icon-chip bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">

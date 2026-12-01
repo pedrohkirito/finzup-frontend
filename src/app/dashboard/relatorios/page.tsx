@@ -53,7 +53,14 @@ export default function RelatoriosPage() {
         <ExportButton />
       </div>
 
-      {(business || (businessEnabled && scope === 'all')) && <AccountantNotice />}
+      {(business || (businessEnabled && scope === 'all')) && (
+        <details className="text-sm text-slate-500">
+          <summary className="cursor-pointer">Nota para o contador</summary>
+          <div className="mt-2">
+            <AccountantNotice />
+          </div>
+        </details>
+      )}
 
       {!hasData && (
         <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-6 py-10 text-center dark:border-white/[0.08] dark:bg-white/[0.03]">
@@ -84,10 +91,13 @@ export default function RelatoriosPage() {
 
       {report.alerts.length > 0 && <ReportAlerts alerts={report.alerts} />}
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <ReportInvestment investment={report.investment} items={report.items.investments} />
-        <ReportMonthlyTrendChart monthlyTrend={report.monthlyTrend} />
-      </div>
+      <details className="rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-white/[0.08] dark:bg-white/[0.03]">
+        <summary className="cursor-pointer text-sm font-medium text-slate-800 dark:text-slate-100">Investimento e tendência</summary>
+        <div className="mt-4 grid gap-6 md:grid-cols-2">
+          <ReportInvestment investment={report.investment} items={report.items.investments} />
+          <ReportMonthlyTrendChart monthlyTrend={report.monthlyTrend} />
+        </div>
+      </details>
     </div>
   );
 }

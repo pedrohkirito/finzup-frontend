@@ -31,7 +31,7 @@ const errMsg = (e: unknown) => (e instanceof ApiError ? e.message : 'Não deu ce
 function Stat({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: 'red' | 'amber' }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-white/[0.03]">
-      <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">{label}</p>
+      <p className="text-[11px] text-slate-500 dark:text-slate-400">{label}</p>
       <p className={cn('mt-0.5 truncate text-lg font-bold tabular-nums', tone === 'red' ? 'text-red-600 dark:text-red-400' : tone === 'amber' ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-white')}>{value}</p>
       {hint && <p className="truncate text-xs text-slate-400">{hint}</p>}
     </div>
@@ -323,13 +323,20 @@ function CompanyView({ status, monthId }: { status: ProLaboreStatus; monthId: st
         </div>
         <CheckCard status={status} monthId={monthId} />
       </div>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-        <Stat label="Sustentável" value={formatCurrency(status.sustainable)} hint={basis} />
-        <Stat label="Definido" value={status.definedAmount != null ? formatCurrency(status.definedAmount) : '—'} hint={status.definedAmount != null && status.definedAmount > status.sustainable ? 'acima do sustentável' : 'por mês'} tone={status.definedAmount != null && status.definedAmount > status.sustainable ? 'amber' : undefined} />
-        <Stat label="Lucro médio" value={formatCurrency(status.avgProfit)} hint={`custo ${formatCurrency(status.avgCosts)}/mês`} tone={status.avgProfit < 0 ? 'red' : undefined} />
-        <Stat label="Caixa hoje" value={status.cashCurrent != null ? formatCurrency(status.cashCurrent) : '—'} hint={status.cashProjectedEnd != null ? `fim do mês ${formatCurrency(status.cashProjectedEnd)}` : 'sem contas da empresa'} />
-        <Stat label="Dias de caixa" value={status.daysOfCash != null ? `${status.daysOfCash} dias` : '—'} hint="no custo médio" tone={status.daysOfCash != null && status.daysOfCash < 30 ? 'red' : undefined} />
-        <Stat label="Reserva mínima" value={formatCurrency(status.minReserve)} hint={status.settings.minReserveAmount != null ? 'valor fixo' : `${status.settings.minReserveMonths} meses de custo`} />
+      <div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Stat label="Sustentável" value={formatCurrency(status.sustainable)} hint={basis} />
+          <Stat label="Definido" value={status.definedAmount != null ? formatCurrency(status.definedAmount) : '—'} hint={status.definedAmount != null && status.definedAmount > status.sustainable ? 'acima do sustentável' : 'por mês'} tone={status.definedAmount != null && status.definedAmount > status.sustainable ? 'amber' : undefined} />
+          <Stat label="Caixa hoje" value={status.cashCurrent != null ? formatCurrency(status.cashCurrent) : '—'} hint={status.cashProjectedEnd != null ? `fim do mês ${formatCurrency(status.cashProjectedEnd)}` : 'sem contas da empresa'} />
+        </div>
+        <details className="mt-3 text-sm">
+          <summary className="cursor-pointer text-slate-500">Ver detalhes</summary>
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+            <Stat label="Lucro médio" value={formatCurrency(status.avgProfit)} hint={`custo ${formatCurrency(status.avgCosts)}/mês`} tone={status.avgProfit < 0 ? 'red' : undefined} />
+            <Stat label="Dias de caixa" value={status.daysOfCash != null ? `${status.daysOfCash} dias` : '—'} hint="no custo médio" tone={status.daysOfCash != null && status.daysOfCash < 30 ? 'red' : undefined} />
+            <Stat label="Reserva mínima" value={formatCurrency(status.minReserve)} hint={status.settings.minReserveAmount != null ? 'valor fixo' : `${status.settings.minReserveMonths} meses de custo`} />
+          </div>
+        </details>
       </div>
       {status.accountsCount === 0 && (
         <p className="text-sm text-slate-500 dark:text-slate-400">

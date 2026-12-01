@@ -13,11 +13,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FormCurrencyInput } from '@/components/ui/currency-input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CreditPaymentToggle } from '@/components/despesas/credit-payment-toggle';
 import { ItemActions } from '@/components/despesas/item-actions';
 import { ExpenseCardLayout } from '@/components/despesas/expense-card-layout';
@@ -35,8 +32,7 @@ import type {
   PaymentMethod,
   MonthSummary,
 } from '@/types';
-import { Plus, RefreshCw, TrendingDown } from 'lucide-react';
-import { BabyStepPageHint } from '@/components/baby-steps/baby-step-page-hint';
+import { Plus } from 'lucide-react';
 import { SnowballDebtsCard } from '@/components/baby-steps/snowball-debts-card';
 import { useBabySteps } from '@/hooks/use-baby-steps';
 import { CategorySelect } from '@/components/finance/category-select';
@@ -259,14 +255,19 @@ export default function DespesasPage() {
 
   return (
     <div className="space-y-6 md:space-y-8">
-      <div className="space-y-1">
-        <h1 className="text-xl font-bold sm:text-2xl">Despesas</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">Avulsas, fixas, parceladas, assinaturas e financiamentos</p>
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-xl font-semibold sm:text-2xl">Despesas</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            Total do mês{' '}
+            <span className="font-semibold text-slate-900 dark:text-white">
+              {formatCurrency(summary?.totalExpenses ?? 0)}
+            </span>
+          </p>
+        </div>
       </div>
 
-      <BabyStepPageHint pageKey="despesas" />
-
-      {babySteps && (
+      {babySteps?.steps.some((step) => step.step === 2 && step.status === 'current') && (
         <SnowballDebtsCard
           state={babySteps}
           hideWhenEmpty
@@ -274,42 +275,8 @@ export default function DespesasPage() {
         />
       )}
 
-      <Card className="border-orange-100 bg-orange-50 dark:border-orange-400/20 dark:bg-orange-500/[0.08]">
-        <CardContent className="flex items-center gap-4 p-5 sm:p-6">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400">
-            <TrendingDown className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-orange-600 dark:text-orange-400">
-              Total de despesas do mês
-            </p>
-            <p className="text-2xl font-bold tabular-nums text-orange-700 sm:text-3xl dark:text-orange-300">
-              {formatCurrency(summary?.totalExpenses ?? 0)}
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-
       <Tabs value={expenseTab} onValueChange={(value) => isExpenseTab(value) && setExpenseTab(value)}>
-        <div className="sm:hidden">
-          <Label htmlFor="expense-category" className="sr-only">
-            Tipo de despesa
-          </Label>
-          <Select value={expenseTab} onValueChange={(value) => isExpenseTab(value) && setExpenseTab(value)}>
-            <SelectTrigger id="expense-category" className="h-11 w-full">
-              <SelectValue placeholder="Tipo de despesa" />
-            </SelectTrigger>
-            <SelectContent>
-              {EXPENSE_TABS.map((tab) => (
-                <SelectItem key={tab.value} value={tab.value}>
-                  {tab.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <TabsList className="hidden sm:inline-flex">
+        <TabsList className="h-auto w-full justify-start overflow-x-auto">
           {EXPENSE_TABS.map((tab) => (
             <TabsTrigger key={tab.value} value={tab.value}>
               {tab.label}
@@ -395,7 +362,7 @@ export default function DespesasPage() {
                         <EntryExtrasMeta entry={e} />
                       </>
                     }
-                    badges={e.budgetTemplate ? <Badge variant="secondary">{e.budgetTemplate.name}</Badge> : null}
+                    badges={e.budgetTemplate ? <span>· {e.budgetTemplate.name}</span> : null}
                     amount={
                       <span className={getExpenseAmountColor(isCredit, isPaid)}>
                         {formatCurrency(Number(e.amount))}
@@ -500,19 +467,17 @@ export default function DespesasPage() {
                     title={t.name}
                     meta={
                       <>
-                        <span className="inline-flex items-center gap-1">
-                          <RefreshCw className="h-3 w-3" />
-                          Repete todo mês
-                        </span>
-                        <span>·</span>
-                        <span>{t.paymentMethod?.name ?? monthEntry?.paymentMethod?.name}</span>
+                        <span>Repete</span>
+                        {(t.paymentMethod?.name ?? monthEntry?.paymentMethod?.name) && (
+                          <span>· {t.paymentMethod?.name ?? monthEntry?.paymentMethod?.name}</span>
+                        )}
                         <EntryExtrasMeta entry={t} recurring />
                       </>
                     }
                     badges={
                       <>
-                        {t.isSystemSeeded && <Badge variant="secondary">Sugerida</Badge>}
-                        {t.budgetTemplate && <Badge variant="secondary">{t.budgetTemplate.name}</Badge>}
+                        {t.isSystemSeeded && <span>· Sugerida</span>}
+                        {t.budgetTemplate && <span>· {t.budgetTemplate.name}</span>}
                       </>
                     }
                     amount={
@@ -638,9 +603,12 @@ export default function DespesasPage() {
                       <>
                         <span>{p.paymentMethod?.name}</span>
                         <EntryExtrasMeta entry={p} recurring />
+                        {p.budgetTemplate && <span>· {p.budgetTemplate.name}</span>}
+                        <span>· </span>
+                        <InstallmentProgress plan={p} monthId={selectedMonthId} />
                       </>
                     }
-                    badges={p.budgetTemplate ? <Badge variant="secondary">{p.budgetTemplate.name}</Badge> : null}
+                    badges={null}
                     amount={
                       <span className={getExpenseAmountColor(!!monthEntry && isCredit, isPaid)}>
                         {formatCurrency(Number(monthEntry?.amount ?? p.installmentAmount))}
@@ -669,9 +637,7 @@ export default function DespesasPage() {
                         }}
                       />
                     }
-                  >
-                    <InstallmentProgress plan={p} monthId={selectedMonthId} />
-                  </ExpenseCardLayout>
+                  />
                 );
               }}
             </SortableList>
@@ -763,7 +729,7 @@ export default function DespesasPage() {
                         <EntryExtrasMeta entry={s} recurring />
                       </>
                     }
-                    badges={s.budgetTemplate ? <Badge variant="secondary">{s.budgetTemplate.name}</Badge> : null}
+                    badges={s.budgetTemplate ? <span>· {s.budgetTemplate.name}</span> : null}
                     amount={
                       <span className={getExpenseAmountColor(!!monthEntry && isCredit, isPaid)}>
                         {formatCurrency(Number(monthEntry?.amount ?? s.amount))}
@@ -845,29 +811,16 @@ export default function DespesasPage() {
                   meta={
                     <>
                       <span>{f.paymentMethod?.name}</span>
+                      <span> · {f.installmentsPaid} de {f.totalInstallments}</span>
                       <EntryExtrasMeta entry={f} recurring />
                     </>
                   }
                   amount={
-                    <span className="text-orange-600 dark:text-orange-400">
+                    <span className="text-slate-900 dark:text-white">
                       {formatCurrency(Number(f.installmentAmount))}
                       <span className="ml-0.5 text-xs font-medium text-slate-400">/mês</span>
                     </span>
                   }
-                  progress={{
-                    value: (f.installmentsPaid / f.totalInstallments) * 100,
-                    className: '[&>div]:bg-orange-500',
-                    label: (
-                      <div className="space-y-0.5">
-                        <p>{f.installmentsPaid}/{f.totalInstallments} parcelas</p>
-                        {monthEntries.length > 0 && (
-                          <p className="font-medium text-emerald-600 dark:text-emerald-400">
-                            {monthEntries.length} parcela(s) neste mês — {formatCurrency(monthTotal)}
-                          </p>
-                        )}
-                      </div>
-                    ),
-                  }}
                   actions={
                     <ItemActions
                       itemName={f.name}
@@ -894,22 +847,24 @@ export default function DespesasPage() {
                     </Button>
                   )}
                   {monthEntries.length > 0 && (
-                    <div className="space-y-1.5 rounded-xl border border-slate-100 bg-slate-50/80 p-2.5 dark:border-white/[0.06] dark:bg-white/[0.03]">
+                    <details className="text-xs text-slate-500">
+                      <summary className="cursor-pointer">
+                        {monthEntries.length} {monthEntries.length === 1 ? 'parcela' : 'parcelas'} neste mês · {formatCurrency(monthTotal)}
+                      </summary>
+                      <div className="mt-2 space-y-1">
                       {monthEntries.map((entry) => {
                         const cancellable = isMonthOpen && canCancelFinancingEntry(entry, f.installmentsPaid);
                         return (
-                          <div key={entry.id} className="flex min-h-9 items-center justify-between gap-2 text-xs">
-                            <span className="min-w-0 truncate text-slate-600 dark:text-slate-400">
+                          <div key={entry.id} className="flex min-h-9 items-center justify-between gap-2">
+                            <span className="min-w-0 truncate">
                               Parcela {entry.installmentNumber} — {formatCurrency(Number(entry.amount))}
-                              {entry.discountApplied && (
-                                <span className="ml-1 text-emerald-600 dark:text-emerald-400">(adiantamento)</span>
-                              )}
+                              {entry.discountApplied && <span className="ml-1">adiantamento</span>}
                             </span>
                             {cancellable && (
                               <Button
                                 size="sm"
                                 variant="ghost"
-                                className="h-9 shrink-0 px-3 text-red-500 hover:text-red-600 sm:h-7 sm:px-2 dark:hover:bg-white/[0.06]"
+                                className="h-7 shrink-0 px-2 text-red-500 hover:text-red-600"
                                 onClick={async () => {
                                   await api.delete(`/financings/${f.id}/entries/${entry.id}`);
                                   invalidate();
@@ -921,7 +876,8 @@ export default function DespesasPage() {
                           </div>
                         );
                       })}
-                    </div>
+                      </div>
+                    </details>
                   )}
                 </ExpenseCardLayout>
                 );

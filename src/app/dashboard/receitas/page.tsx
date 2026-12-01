@@ -13,14 +13,13 @@ import { Input } from '@/components/ui/input';
 import { FormCurrencyInput } from '@/components/ui/currency-input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { ItemActions } from '@/components/despesas/item-actions';
 import { SortableList } from '@/components/despesas/sortable-list';
 import { formatCurrency } from '@/lib/utils';
 import type { IncomeEntry } from '@/types';
-import { Plus, TrendingUp, RefreshCw } from 'lucide-react';
-import { BabyStepPageHint } from '@/components/baby-steps/baby-step-page-hint';
+import { Plus } from 'lucide-react';
+import { ExpenseCardLayout } from '@/components/despesas/expense-card-layout';
 import { EntryExtrasFields, entryExtrasFormShape, extrasFormValues } from '@/components/finance/entry-extras-fields';
 import { CategorySelect } from '@/components/finance/category-select';
 import { EntryExtrasMeta } from '@/components/finance/entry-extras-meta';
@@ -137,10 +136,13 @@ export default function ReceitasPage() {
   return (
     <div className="space-y-6">
       {/* Cabeçalho */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-white">Receitas</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">Salário, freelances e outras fontes de renda</p>
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl dark:text-white">Receitas</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            Total do mês{' '}
+            <span className="font-semibold text-slate-900 dark:text-white">{formatCurrency(totalIncome)}</span>
+          </p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           {isMonthOpen && (
@@ -169,33 +171,9 @@ export default function ReceitasPage() {
         </Dialog>
       </div>
 
-      <BabyStepPageHint pageKey="receitas" />
-
-      {/* Card de total */}
-      <Card className="border-emerald-100 bg-emerald-50 dark:border-emerald-400/20 dark:bg-emerald-500/[0.08]">
-        <CardContent className="flex items-center gap-4 p-5">
-          <div className="icon-chip h-11 w-11 bg-emerald-500/15 text-emerald-600 dark:bg-emerald-400/15 dark:text-emerald-400">
-            <TrendingUp className="h-5 w-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-medium uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
-              Total do mês
-            </p>
-            <p className="text-3xl font-bold tracking-tight text-emerald-700 dark:text-emerald-300">
-              {formatCurrency(totalIncome)}
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Lista */}
       {incomes?.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 px-6 py-16 text-center dark:border-white/[0.08]">
-          <div className="icon-chip mb-4 h-14 w-14 rounded-2xl bg-emerald-500/10 text-emerald-500 dark:bg-emerald-500/15 dark:text-emerald-400">
-            <TrendingUp className="h-7 w-7" />
-          </div>
-          <p className="font-medium text-slate-700 dark:text-slate-200">Nenhuma receita cadastrada</p>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Adicione seu salário ou outras fontes de renda.</p>
+        <div className="rounded-xl border border-dashed border-slate-200 px-6 py-10 text-center dark:border-white/[0.08]">
+          <p className="text-sm text-slate-500 dark:text-slate-400">Nenhuma receita neste mês.</p>
           {isMonthOpen && (
             <Button variant="outline" className="mt-5 h-11" onClick={() => setOpen(true)}>
               <Plus className="h-4 w-4" />
@@ -212,46 +190,30 @@ export default function ReceitasPage() {
           }
         >
           {(income, dragHandle) => (
-            <Card
+            <ExpenseCardLayout
               key={income.id}
-              className="border-slate-200 transition-colors hover:shadow-sm dark:hover:bg-white/[0.05]"
-            >
-              <CardContent className="flex min-h-[60px] flex-col gap-3 p-4 sm:flex-row sm:items-center">
-                <div className="flex min-w-0 flex-1 items-center gap-3">
-                  {dragHandle}
-                  <div className="icon-chip bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-                    <TrendingUp className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium text-slate-900 dark:text-white">{income.name}</p>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                      {income.category && (
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600 dark:bg-white/[0.06] dark:text-slate-300">
-                          {income.category.name}
-                        </span>
-                      )}
-                      {income.carryForward && (
-                        <span className="flex items-center gap-1 text-xs text-slate-400 dark:text-slate-400">
-                          <RefreshCw className="h-3 w-3" />
-                          Repete todo mês
-                        </span>
-                      )}
-                      <EntryExtrasMeta entry={income} recurring={income.carryForward} />
-                    </div>
-                  </div>
-                </div>
-                <div className="flex items-center justify-end gap-2">
-                  <span className="font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
-                    {formatCurrency(Number(income.amount))}
-                  </span>
-                  <ItemActions
-                    readOnly={!isMonthOpen}
-                    onEdit={() => openEdit(income)}
-                    onDelete={() => remove(income.id)}
-                  />
-                </div>
-              </CardContent>
-            </Card>
+              dragHandle={dragHandle}
+              title={income.name}
+              meta={
+                <>
+                  {income.category?.name}
+                  {income.carryForward && <span>{income.category ? ' · ' : ''}Repete</span>}
+                  <EntryExtrasMeta entry={income} recurring={income.carryForward} />
+                </>
+              }
+              amount={
+                <span className="text-slate-900 dark:text-white">
+                  {formatCurrency(Number(income.amount))}
+                </span>
+              }
+              actions={
+                <ItemActions
+                  readOnly={!isMonthOpen}
+                  onEdit={() => openEdit(income)}
+                  onDelete={() => remove(income.id)}
+                />
+              }
+            />
           )}
         </SortableList>
       ) : null}

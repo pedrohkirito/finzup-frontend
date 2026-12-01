@@ -12,11 +12,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FormCurrencyInput } from '@/components/ui/currency-input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { NewFeatureBadge } from '@/components/ui/new-feature-badge';
+import { Plus } from 'lucide-react';
 import { InvestmentSimulatorTab } from '@/components/investimentos/investment-simulator-tab';
 import { InvestmentPageProvider, type InvestmentTab } from '@/providers/investment-page-provider';
 import {
@@ -27,11 +26,11 @@ import {
 } from '@/lib/investment-page-bridge';
 import { formatCurrency } from '@/lib/utils';
 import type { InvestmentEntry, InvestmentSimulation } from '@/types';
-import { Pencil, Plus, RefreshCw, Trash2, TrendingUp } from 'lucide-react';
+import { ItemActions } from '@/components/despesas/item-actions';
+import { EntryList, ExpenseCardLayout } from '@/components/despesas/expense-card-layout';
 import { Checkbox } from '@/components/ui/checkbox';
 import { EntryExtrasFields, entryExtrasFormShape, extrasFormValues } from '@/components/finance/entry-extras-fields';
 import { EntryExtrasMeta } from '@/components/finance/entry-extras-meta';
-import { BabyStepPageHint } from '@/components/baby-steps/baby-step-page-hint';
 import { EmergencyFundCard } from '@/components/baby-steps/emergency-fund-card';
 import { HouseDownPaymentCard } from '@/components/baby-steps/house-down-payment-card';
 import { useBabySteps } from '@/hooks/use-baby-steps';
@@ -124,34 +123,18 @@ function InvestmentAportesTab() {
   const progress = target > 0 ? Math.min(100, (totalInvested / target) * 100) : 0;
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-3">
-            <span className="icon-chip bg-violet-500/15 text-violet-600 dark:text-violet-400">
-              <TrendingUp className="h-5 w-5" />
-            </span>
-            <div>
-              <CardTitle className="text-base">Meta do mês</CardTitle>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Total aportado</p>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="text-3xl font-bold tabular-nums tracking-tight text-slate-900 dark:text-white">
-              {formatCurrency(totalInvested)}
-            </p>
-            <span className="text-sm font-semibold tabular-nums text-violet-600 dark:text-violet-400">
-              {Math.round(progress)}% da meta
-            </span>
-          </div>
-          <div>
-            <Progress value={progress} className="h-2.5 [&>div]:bg-violet-500" />
-            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-              Meta: {formatCurrency(target)}
-            </p>
-          </div>
+    <div className="space-y-4">
+      <div className="space-y-2">
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="text-sm text-slate-500">Aportado no mês</p>
+          <p className="text-lg font-semibold tabular-nums text-slate-900 dark:text-white">
+            {formatCurrency(totalInvested)}
+            {target > 0 && (
+              <span className="ml-1 text-sm font-normal text-slate-500">de {formatCurrency(target)}</span>
+            )}
+          </p>
+        </div>
+        {target > 0 && <Progress value={progress} className="h-1.5" />}
           {isMonthOpen && (
             <form
               onSubmit={goalForm.handleSubmit(async (data) => {
@@ -170,9 +153,8 @@ function InvestmentAportesTab() {
                 Salvar meta
               </Button>
             </form>
-          )}
-        </CardContent>
-      </Card>
+      )}
+    </div>
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="text-lg font-semibold">Aportes do mês</h2>
@@ -207,57 +189,38 @@ function InvestmentAportesTab() {
       </div>
 
       <div className="grid gap-3">
-        {entries?.map((entry) => (
-          <Card key={entry.id}>
-            <CardContent className="flex items-center justify-between gap-3 p-4">
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="icon-chip bg-violet-500/15 text-violet-600 dark:text-violet-400">
-                  <TrendingUp className="h-4 w-4" />
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{entry.name}</p>
-                  {entry.notes && (
-                    <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-                      {entry.notes}
-                    </p>
-                  )}
-                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                    {entry.carryForward && (
-                      <span className="flex items-center gap-1 text-xs text-slate-400">
-                        <RefreshCw className="h-3 w-3" />
-                        Recorrente
-                      </span>
-                    )}
+        {entries && entries.length > 0 && (
+          <EntryList>
+            {entries.map((entry) => (
+              <ExpenseCardLayout
+                key={entry.id}
+                title={entry.name}
+                meta={
+                  <>
+                    {entry.carryForward ? 'Recorrente' : null}
                     <EntryExtrasMeta entry={entry} recurring={!!entry.carryForward} />
-                  </div>
-                </div>
-              </div>
-              <div className="flex shrink-0 items-center gap-1">
-                <span className="font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
-                  {formatCurrency(Number(entry.amount))}
-                </span>
-                {isMonthOpen && (
-                  <Button variant="ghost" size="icon" aria-label={`Editar ${entry.name}`} onClick={() => openEdit(entry)}>
-                    <Pencil className="h-4 w-4" />
-                  </Button>
-                )}
-                {isMonthOpen && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Remover ${entry.name}`}
-                    onClick={async () => {
+                  </>
+                }
+                amount={
+                  <span className="text-slate-900 dark:text-white">
+                    {formatCurrency(Number(entry.amount))}
+                  </span>
+                }
+                actions={
+                  <ItemActions
+                    readOnly={!isMonthOpen}
+                    itemName={entry.name}
+                    onEdit={() => openEdit(entry)}
+                    onDelete={async () => {
                       await api.delete(`/months/${selectedMonthId}/investments/${entry.id}`);
                       await queryClient.invalidateQueries();
                     }}
-                  >
-                    <Trash2 className="h-4 w-4 text-red-500" />
-                  </Button>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+                  />
+                }
+              />
+            ))}
+          </EntryList>
+        )}
       </div>
 
       <Dialog open={!!editTarget} onOpenChange={(isOpen) => !isOpen && setEditTarget(null)}>
@@ -372,8 +335,6 @@ export default function InvestimentosPage() {
           </p>
         </div>
 
-        <BabyStepPageHint pageKey="investimentos" />
-
         <ConnectedHoldingsCard />
 
         <Tabs
@@ -385,10 +346,7 @@ export default function InvestimentosPage() {
             {BABY_STEPS_ENABLED && <TabsTrigger value="reserva">Reserva</TabsTrigger>}
             <TabsTrigger value="aportes">Aportes</TabsTrigger>
             {BABY_STEPS_ENABLED && <TabsTrigger value="casa">Casa</TabsTrigger>}
-            <TabsTrigger value="simulador" className="gap-2">
-              Simulador
-              <NewFeatureBadge />
-            </TabsTrigger>
+            <TabsTrigger value="simulador">Simulador</TabsTrigger>
           </TabsList>
           {BABY_STEPS_ENABLED && (
             <TabsContent value="reserva" className="mt-4">

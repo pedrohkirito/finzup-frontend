@@ -431,22 +431,23 @@ export default function ImportarPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900 dark:text-white">
-          <FileUp className="h-6 w-6 text-brand-500" aria-hidden /> Extratos
-        </h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          Importe um extrato para lançar, ou confira vários de uma vez para ver o que ainda falta na Finzup. A comparação usa regras e a IA, sem gastar créditos.
-          {openFinance ? (
-            <>
-              {' '}
-              Movimentos do{' '}
-              <Link href="/dashboard/open-finance" className="text-brand-600 underline dark:text-brand-400">
-                Open Finance
-              </Link>{' '}
-              também aparecem aqui.
-            </>
-          ) : null}
-        </p>
+        <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Extratos</h1>
+        <details className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <summary className="cursor-pointer">Como funciona</summary>
+          <p className="mt-2">
+            Importe um extrato para lançar, ou confira vários de uma vez para ver o que ainda falta na Finzup. A comparação usa regras e a IA, sem gastar créditos.
+            {openFinance ? (
+              <>
+                {' '}
+                Movimentos do{' '}
+                <Link href="/dashboard/open-finance" className="text-brand-600 underline dark:text-brand-400">
+                  Open Finance
+                </Link>{' '}
+                também aparecem aqui.
+              </>
+            ) : null}
+          </p>
+        </details>
       </div>
 
       {!canImport ? (

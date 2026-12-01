@@ -15,8 +15,6 @@ import {
   INVESTMENT_CHART_COLOR,
 } from '@/components/planejamento/plan-expense-config';
 import { CalendarRange } from 'lucide-react';
-import { NewFeatureBadge } from '@/components/ui/new-feature-badge';
-import { BabyStepPageHint } from '@/components/baby-steps/baby-step-page-hint';
 import {
   clearPendingPlanningPlanId,
   getPendingPlanningPlanId,
@@ -132,14 +130,9 @@ export default function PlanejamentoPage() {
   return (
     <div className="space-y-6">
       <div>
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-white">Planejamento</h1>
-          <NewFeatureBadge />
-        </div>
+        <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl dark:text-white">Planejamento</h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Simule como distribuir sua renda antes de aplicar no mês</p>
       </div>
-
-      <BabyStepPageHint pageKey="planejamento" />
 
       <PlanSelector
         plans={plans ?? []}
