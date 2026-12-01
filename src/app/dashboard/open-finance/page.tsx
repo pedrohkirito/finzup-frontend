@@ -13,6 +13,8 @@ import { useActiveSpaces } from '@/hooks/use-spaces';
 import { useBankAccounts } from '@/hooks/use-bank-accounts';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { PaymentMethod } from '@/types';
@@ -95,7 +97,10 @@ export default function OpenFinancePage() {
   });
   const [session, setSession] = useState<ConnectSession | null>(null);
   const [choices, setChoices] = useState<Record<string, LinkChoice>>({});
+  const [since, setSince] = useState<Record<string, string>>({});
+  const [picked, setPicked] = useState<Record<string, string[]>>({});
   const [message, setMessage] = useState<string | null>(null);
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
 
   const connect = useMutation({
     mutationFn: () => api.post<ConnectSession>('/open-finance/connect-token'),
@@ -128,6 +133,16 @@ export default function OpenFinancePage() {
     onError: (err) => setMessage(errorMessage(err)),
   });
 
+  const importSince = useMutation({
+    mutationFn: (input: { itemId: string; from: string; accountIds: string[] }) =>
+      api.post<Item>(`/open-finance/items/${input.itemId}/transactions`, { from: input.from, accountIds: input.accountIds }),
+    onSuccess: async () => {
+      setMessage(null);
+      await queryClient.invalidateQueries({ queryKey: ['open-finance-items'] });
+    },
+    onError: (err) => setMessage(errorMessage(err)),
+  });
+
   const refresh = useMutation({
     mutationFn: (id: string) => api.post<Item>(`/open-finance/items/${id}/refresh`),
     onSuccess: async () => {
@@ -150,6 +165,14 @@ export default function OpenFinancePage() {
   useEffect(() => {
     if (isFetched && !openFinance) router.replace('/dashboard');
   }, [isFetched, openFinance, router]);
+
+  const selectedIds = (item: Item) => picked[item.id] ?? item.accounts.map((account) => account.id);
+
+  const toggleAccount = (item: Item, accountId: string) => {
+    const current = selectedIds(item);
+    const next = current.includes(accountId) ? current.filter((id) => id !== accountId) : [...current, accountId];
+    setPicked((currentPicked) => ({ ...currentPicked, [item.id]: next }));
+  };
 
   const submitLink = (item: Item) => {
     const pending = item.accounts.filter((account) => !account.linked);
@@ -285,6 +308,45 @@ export default function OpenFinancePage() {
                             </li>
                           ))}
                         </ul>
+                        <div className="space-y-2 border-t border-slate-100 pt-3 dark:border-white/[0.06]">
+                          <p className="text-xs text-slate-400">Busca só os movimentos das contas marcadas, a partir da data. O que já entrou continua.</p>
+                          <div className="flex flex-wrap items-end gap-2">
+                            <div className="space-y-1">
+                              <Label htmlFor={`since-${item.id}`}>A partir de</Label>
+                              <Input
+                                id={`since-${item.id}`}
+                                type="date"
+                                value={since[item.id] ?? ''}
+                                max={today}
+                                onChange={(event) => setSince((current) => ({ ...current, [item.id]: event.target.value }))}
+                                className="h-8 w-40"
+                              />
+                            </div>
+                            {item.accounts.map((account) => (
+                              <label key={account.id} className="mb-1 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                                <Checkbox
+                                  checked={selectedIds(item).includes(account.id)}
+                                  onCheckedChange={() => toggleAccount(item, account.id)}
+                                  aria-label={`Incluir ${account.name}`}
+                                />
+                                {account.name}
+                              </label>
+                            ))}
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                const from = since[item.id];
+                                if (!from) return;
+                                importSince.mutate({ itemId: item.id, from, accountIds: selectedIds(item) });
+                              }}
+                              disabled={!since[item.id] || selectedIds(item).length === 0 || importSince.isPending}
+                            >
+                              {importSince.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                              Buscar movimentos
+                            </Button>
+                          </div>
+                        </div>
                         <div className="flex flex-wrap gap-2">
                           {pending.length > 0 && (
                             <Button size="sm" onClick={() => submitLink(item)} disabled={link.isPending}>
