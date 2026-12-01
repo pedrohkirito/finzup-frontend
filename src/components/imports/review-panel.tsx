@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, CheckCircle2, Copy, Loader2, Wand2, X } from 'lucide-react';
 import { ApiError } from '@/lib/api';
@@ -122,6 +122,8 @@ function LineRow({
 }) {
   const editable = line.status === 'pending' || line.status === 'duplicate';
   const isOut = line.amount < 0;
+  const [name, setName] = useState(line.name);
+  useEffect(() => setName(line.name), [line.name]);
   return (
     <li
       className={cn(
@@ -132,11 +134,20 @@ function LineRow({
     >
       <Checkbox checked={selected} onCheckedChange={(v) => onSelect(!!v)} disabled={!editable} aria-label={`Selecionar ${line.name}`} className="mt-1 lg:mt-0" />
       <span className="hidden text-xs tabular-nums text-slate-500 lg:block">{formatShortDate(line.date)}</span>
-      <div className="min-w-0">
-        <p className="truncate text-sm font-medium text-slate-900 dark:text-white" title={line.name}>
-          <span className="mr-1.5 text-xs font-normal tabular-nums text-slate-500 lg:hidden">{formatShortDate(line.date)}</span>
-          {line.name}
-        </p>
+      <div className="min-w-0 space-y-0.5">
+        <span className="mr-1.5 text-xs font-normal tabular-nums text-slate-500 lg:hidden">{formatShortDate(line.date)}</span>
+        <Input
+          aria-label="Nome do lançamento"
+          value={name}
+          maxLength={60}
+          disabled={!editable || disabled}
+          onChange={(e) => setName(e.target.value)}
+          onBlur={() => {
+            const trimmed = name.trim();
+            if (trimmed && trimmed !== line.name) onPatch({ name: trimmed });
+          }}
+          className="h-8 border-transparent bg-transparent px-0 text-sm font-medium shadow-none focus-visible:border-slate-200 focus-visible:bg-white dark:focus-visible:border-white/10 dark:focus-visible:bg-white/[0.05]"
+        />
         <p className="truncate text-[11px] text-slate-400" title={line.description}>
           {line.description}
         </p>

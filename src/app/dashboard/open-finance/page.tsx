@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
@@ -75,6 +75,25 @@ function errorMessage(err: unknown) {
 function formatWhen(value: string | null) {
   if (!value) return null;
   return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value));
+}
+
+const PICK_TARGET = '__pick__';
+
+function resolveLinkChoice(
+  account: Account,
+  saved: LinkChoice | undefined,
+  spaces: Array<{ id: string; kind?: string }>,
+  targets: Array<{ id: string }>,
+): LinkChoice {
+  if (saved) return saved;
+  const spaceId = account.spaceId ?? spaces.find((space) => space.kind === 'personal')?.id ?? spaces[0]?.id ?? '';
+  if (account.linked) {
+    const targetId = (account.type === 'BANK' ? account.bankAccountId : account.paymentMethodId) ?? '';
+    return { spaceId, mode: targetId ? 'existing' : 'create', targetId };
+  }
+  if (targets.length === 1) return { spaceId, mode: 'existing', targetId: targets[0].id };
+  if (targets.length > 0) return { spaceId, mode: 'existing', targetId: '' };
+  return { spaceId, mode: 'create', targetId: '' };
 }
 
 export default function OpenFinancePage() {
@@ -163,6 +182,30 @@ export default function OpenFinancePage() {
 
   const configuredError = items.error instanceof ApiError && items.error.code === 'PLUGGY_NOT_CONFIGURED';
 
+  const linkMaps = useMemo(() => {
+    const bankByFinzupId = new Map<string, string>();
+    const cardByFinzupId = new Map<string, string>();
+    for (const item of items.data ?? []) {
+      for (const account of item.accounts) {
+        if (account.bankAccountId) bankByFinzupId.set(account.bankAccountId, account.id);
+        if (account.paymentMethodId) cardByFinzupId.set(account.paymentMethodId, account.id);
+      }
+    }
+    return { bankByFinzupId, cardByFinzupId };
+  }, [items.data]);
+
+  const banksFor = (account: Account) =>
+    (bankAccounts ?? []).filter((bank) => {
+      const owner = linkMaps.bankByFinzupId.get(bank.id);
+      return !owner || owner === account.id;
+    });
+
+  const cardsFor = (account: Account) =>
+    (paymentMethods ?? []).filter((method) => method.type === 'credit').filter((card) => {
+      const owner = linkMaps.cardByFinzupId.get(card.id);
+      return !owner || owner === account.id;
+    });
+
   useEffect(() => {
     if (isFetched && !openFinance) router.replace('/dashboard');
   }, [isFetched, openFinance, router]);
@@ -176,13 +219,11 @@ export default function OpenFinancePage() {
   };
 
   const submitLink = (item: Item) => {
-    const pending = item.accounts.filter((account) => !account.linked);
-    const accounts = pending.map((account) => {
-      const choice = choices[account.id] ?? {
-        spaceId: spaces.find((space) => space.kind === 'personal')?.id ?? '',
-        mode: 'create' as const,
-        targetId: '',
-      };
+    const built = item.accounts.map((account) => {
+      const targets = account.type === 'CREDIT' ? cardsFor(account) : banksFor(account);
+      const choice = resolveLinkChoice(account, choices[account.id], spaces, targets);
+      if (choice.mode === 'existing' && !choice.targetId) return null;
+      if (!choice.spaceId) return null;
       return {
         id: account.id,
         spaceId: choice.spaceId,
@@ -191,11 +232,11 @@ export default function OpenFinancePage() {
         ...(account.type === 'CREDIT' && choice.mode === 'existing' ? { paymentMethodId: choice.targetId } : {}),
       };
     });
-    if (accounts.some((account) => !account.spaceId || (!account.create && !account.bankAccountId && !account.paymentMethodId))) {
-      setMessage('Escolha o espaço e a conta ou o cartão de cada conexão.');
+    if (built.some((row) => !row)) {
+      setMessage('Em cada conexão, escolha a conta ou o cartão da Finzup ou peça para criar um novo.');
       return;
     }
-    link.mutate({ itemId: item.id, accounts });
+    link.mutate({ itemId: item.id, accounts: built as Array<Record<string, unknown>> });
   };
 
   if (!openFinance) return null;
@@ -298,22 +339,22 @@ export default function OpenFinancePage() {
                                   Revisar movimentos
                                 </Link>
                               )}
-                              {!account.linked && (
-                                <AccountLinkFields
-                                  account={account}
-                                  spaces={spaces.map((space) => ({ id: space.id, name: space.name }))}
-                                  bankAccounts={(bankAccounts ?? []).map((bank) => ({ id: bank.id, name: bank.name }))}
-                                  cards={(paymentMethods ?? []).filter((method) => method.type === 'credit').map((method) => ({ id: method.id, name: method.name }))}
-                                  value={
-                                    choices[account.id] ?? {
-                                      spaceId: spaces.find((space) => space.kind === 'personal')?.id ?? spaces[0]?.id ?? '',
-                                      mode: 'create',
-                                      targetId: '',
-                                    }
-                                  }
-                                  onChange={(value) => setChoices((current) => ({ ...current, [account.id]: value }))}
-                                />
-                              )}
+                              <AccountLinkFields
+                                account={account}
+                                spaces={spaces.map((space) => ({ id: space.id, name: space.name }))}
+                                targets={
+                                  account.type === 'CREDIT'
+                                    ? cardsFor(account).map((card) => ({ id: card.id, name: card.name }))
+                                    : banksFor(account).map((bank) => ({ id: bank.id, name: bank.name }))
+                                }
+                                value={resolveLinkChoice(
+                                  account,
+                                  choices[account.id],
+                                  spaces,
+                                  account.type === 'CREDIT' ? cardsFor(account) : banksFor(account),
+                                )}
+                                onChange={(value) => setChoices((current) => ({ ...current, [account.id]: value }))}
+                              />
                             </li>
                           ))}
                         </ul>
@@ -353,9 +394,9 @@ export default function OpenFinancePage() {
                           </div>
                         </div>
                         <div className="flex flex-wrap gap-2">
-                          {pending.length > 0 && (
+                          {item.accounts.length > 0 && (
                             <Button size="sm" onClick={() => submitLink(item)} disabled={link.isPending}>
-                              Ligar contas
+                              {pending.length > 0 ? 'Ligar contas' : 'Salvar vínculos'}
                             </Button>
                           )}
                           <Button size="sm" variant="outline" onClick={() => refresh.mutate(item.id)} disabled={refresh.isPending}>
@@ -419,19 +460,17 @@ function SinceField({ id, value, max, onChange }: { id: string; value: string; m
 function AccountLinkFields({
   account,
   spaces,
-  bankAccounts,
-  cards,
+  targets,
   value,
   onChange,
 }: {
   account: Account;
   spaces: Array<{ id: string; name: string }>;
-  bankAccounts: Array<{ id: string; name: string }>;
-  cards: Array<{ id: string; name: string }>;
+  targets: Array<{ id: string; name: string }>;
   value: LinkChoice;
   onChange: (value: LinkChoice) => void;
 }) {
-  const targets = account.type === 'CREDIT' ? cards : bankAccounts;
+  const selectValue = value.mode === 'create' ? 'create' : value.targetId || PICK_TARGET;
   return (
     <div className="mt-3 grid gap-2 sm:grid-cols-2">
       <div className="space-y-1">
@@ -452,19 +491,27 @@ function AccountLinkFields({
       <div className="space-y-1">
         <Label>{account.type === 'CREDIT' ? 'Cartão na Finzup' : 'Conta na Finzup'}</Label>
         <Select
-          value={value.mode === 'create' ? 'create' : value.targetId}
-          onValueChange={(next) => onChange(next === 'create' ? { ...value, mode: 'create', targetId: '' } : { ...value, mode: 'existing', targetId: next })}
+          value={selectValue}
+          onValueChange={(next) => {
+            if (next === PICK_TARGET) return;
+            onChange(next === 'create' ? { ...value, mode: 'create', targetId: '' } : { ...value, mode: 'existing', targetId: next });
+          }}
         >
           <SelectTrigger>
-            <SelectValue />
+            <SelectValue placeholder={account.type === 'CREDIT' ? 'Escolha o cartão' : 'Escolha a conta'} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="create">{account.type === 'CREDIT' ? 'Criar cartão' : 'Criar conta'}</SelectItem>
+            {targets.length > 0 && (
+              <SelectItem value={PICK_TARGET} disabled>
+                {account.type === 'CREDIT' ? 'Escolha um cartão cadastrado' : 'Escolha uma conta cadastrada'}
+              </SelectItem>
+            )}
             {targets.map((target) => (
               <SelectItem key={target.id} value={target.id}>
                 {target.name}
               </SelectItem>
             ))}
+            <SelectItem value="create">{account.type === 'CREDIT' ? 'Criar novo cartão' : 'Criar nova conta'}</SelectItem>
           </SelectContent>
         </Select>
       </div>
