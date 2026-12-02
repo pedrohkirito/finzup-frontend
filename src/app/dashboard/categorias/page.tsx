@@ -1,17 +1,21 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Archive, ArchiveRestore, Check, ChevronDown, Loader2, Pencil, Plus, Sparkles, X } from 'lucide-react';
+import { Archive, ArchiveRestore, Check, ChevronDown, Loader2, MoreVertical, Pencil, Plus, SlidersHorizontal, Sparkles, X } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { Input } from '@/components/ui/input';
-import { BudgetProgress } from '@/components/finance/budget-progress';
+import { BudgetSuggestionDialog } from '@/components/categories/budget-suggestion-dialog';
+import { CategoryIcon } from '@/components/categories/category-icon';
+import { ProgressRing } from '@/components/categories/progress-ring';
+import { SpendingOverview } from '@/components/categories/spending-overview';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useMonthStore, useMonths } from '@/hooks/use-month';
-import { useActiveSpaces, useEffectiveSpace, useSelectedSpace } from '@/hooks/use-spaces';
+import { useActiveSpaces, useEffectiveSpace } from '@/hooks/use-spaces';
 import {
   useAddDefaultCategories,
   useCategories,
@@ -21,8 +25,18 @@ import {
   useUpdateCategory,
 } from '@/hooks/use-categories';
 import { ApiError, api } from '@/lib/api';
-import { cn, formatCurrency } from '@/lib/utils';
-import type { Category, CategoryKind, FinanceScope, IncomeEntry, MonthBudget } from '@/types';
+import {
+  STATUS_STYLE,
+  budgetPercent,
+  budgetStatus,
+  categoryColor,
+  sortByRelevance,
+} from '@/lib/category-visuals';
+import { cn, formatCurrency, formatMonthTitle } from '@/lib/utils';
+import type { Category, CategoryKind, FinanceScope, MonthBudget } from '@/types';
+
+const CARD_CLASS =
+  'rounded-2xl border border-slate-200/70 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-white/10 dark:bg-white/[0.05] dark:shadow-none';
 
 function errorMessage(err: unknown) {
   return err instanceof ApiError ? err.message : 'Algo deu errado. Tente de novo.';
@@ -34,13 +48,16 @@ function CategoryRow({
   budget,
   monthId,
   isMonthOpen,
+  color,
 }: {
   category: Category;
   limitLabel: string;
   budget?: MonthBudget;
   monthId?: string;
   isMonthOpen: boolean;
+  color: string;
 }) {
+  const isExpense = category.kind === 'expense';
   const update = useUpdateCategory();
   const remove = useDeleteCategory();
   const invalidate = useInvalidateCategories();
@@ -51,9 +68,6 @@ function CategoryRow({
   const [notice, setNotice] = useState<string | null>(null);
   const [showMonth, setShowMonth] = useState(false);
   const [monthLimit, setMonthLimit] = useState(budget?.limit ?? category.defaultLimit);
-  useEffect(() => {
-    if (!showMonth && budget) setMonthLimit(budget.limit);
-  }, [budget, showMonth]);
   const [savingMonth, setSavingMonth] = useState(false);
 
   const save = async () => {
@@ -98,7 +112,7 @@ function CategoryRow({
 
   if (editing) {
     return (
-      <li className="space-y-2 py-3">
+      <li className={cn('space-y-2', isExpense ? CARD_CLASS : 'py-3')}>
         <div className="flex flex-wrap items-center gap-2">
           <Input
             autoFocus
@@ -143,88 +157,158 @@ function CategoryRow({
     );
   }
 
-  return (
-    <li className="py-3.5">
-      <div className="flex items-start gap-2">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-slate-900 dark:text-white">{category.name}</p>
-          {category.kind === 'expense' && budget && (
-            <BudgetProgress
-              compact
-              className="mt-2"
-              spent={budget.spent}
-              limit={budget.limit}
-              progress={budget.progress}
-              overBudget={budget.overBudget}
-            />
-          )}
-          {category.kind === 'expense' && !budget && category.defaultLimit > 0 && (
-            <p className="mt-1 text-xs text-slate-400">Limite {formatCurrency(category.defaultLimit)}/mês</p>
-          )}
-        </div>
-        {category.isDefault && (
-          <span className="sr-only">Categoria padrão</span>
-        )}
-        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setEditing(true)} aria-label={`Editar ${category.name}`}>
-          <Pencil className="h-3.5 w-3.5" />
-        </Button>
+  const chip = (
+    <span
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+      style={{ backgroundColor: `${color}22`, color }}
+      aria-hidden
+    >
+      <CategoryIcon name={category.name} className="h-5 w-5" />
+    </span>
+  );
+
+  const menu = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
         <Button
           size="icon"
           variant="ghost"
-          className="h-8 w-8 text-slate-500 hover:text-red-600"
-          onClick={archiveOrDelete}
-          disabled={remove.isPending}
-          aria-label={`Remover ${category.name}`}
-          title="Remover (se já tiver lançamentos, a categoria é arquivada)"
+          className="-mr-2 h-11 w-11 shrink-0 text-slate-500"
+          aria-label={`Opções de ${category.name}`}
         >
-          {remove.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Archive className="h-3.5 w-3.5" />}
+          {remove.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreVertical className="h-4 w-4" />}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onSelect={() => setEditing(true)}>
+          <Pencil className="h-4 w-4" /> Editar
+        </DropdownMenuItem>
+        {isExpense && isMonthOpen && monthId && (
+          <DropdownMenuItem onSelect={() => {
+              setMonthLimit(budget?.limit ?? category.defaultLimit);
+              setShowMonth(true);
+            }}>
+            <SlidersHorizontal className="h-4 w-4" /> Limite deste mês
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem
+          className="text-red-600 data-[highlighted]:bg-red-50 dark:text-red-400 dark:data-[highlighted]:bg-red-500/10"
+          onSelect={() => void archiveOrDelete()}
+        >
+          <Archive className="h-4 w-4" /> Remover
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
+  const messages = (notice || error) && (
+    <p className={cn('mt-2 text-xs', error ? 'text-red-600 dark:text-red-400' : 'text-slate-500')}>{error ?? notice}</p>
+  );
+
+  const monthEditor = isExpense && isMonthOpen && monthId && showMonth && (
+    <div className="mt-3 rounded-xl bg-slate-50 p-3 dark:bg-white/[0.04]">
+      <p className="mb-2 text-xs font-medium text-slate-500 dark:text-slate-400">Limite só deste mês</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <CurrencyInput
+          value={monthLimit}
+          onChange={setMonthLimit}
+          aria-label={`Limite de ${category.name} neste mês`}
+          className="min-w-0 flex-1 basis-40"
+        />
+        <Button
+          size="sm"
+          disabled={savingMonth}
+          onClick={async () => {
+            setSavingMonth(true);
+            setError(null);
+            try {
+              await api.put(`/months/${monthId}/budgets/${category.id}/limit`, { limitAmount: monthLimit });
+              await invalidate();
+              setShowMonth(false);
+            } catch (err) {
+              setError(errorMessage(err));
+            } finally {
+              setSavingMonth(false);
+            }
+          }}
+        >
+          {savingMonth ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Salvar'}
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => setShowMonth(false)} aria-label="Cancelar">
+          <X className="h-4 w-4" />
         </Button>
       </div>
-      {(notice || error) && (
-        <p className={cn('mt-1 text-xs', error ? 'text-red-600 dark:text-red-400' : 'text-slate-500')}>{error ?? notice}</p>
-      )}
-      {category.kind === 'expense' && isMonthOpen && monthId && (
-        <div className="mt-2">
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            className="h-7 px-2 text-xs text-slate-500"
-            onClick={() => setShowMonth((open) => !open)}
-          >
-            Limite deste mês
-          </Button>
-          {showMonth && (
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <CurrencyInput
-                value={monthLimit}
-                onChange={setMonthLimit}
-                aria-label={`Limite de ${category.name} neste mês`}
-                className="w-full sm:w-36"
-              />
-              <Button
-                size="sm"
-                disabled={savingMonth}
-                onClick={async () => {
-                  setSavingMonth(true);
-                  setError(null);
-                  try {
-                    await api.put(`/months/${monthId}/budgets/${category.id}/limit`, { limitAmount: monthLimit });
-                    await invalidate();
-                    setShowMonth(false);
-                  } catch (err) {
-                    setError(errorMessage(err));
-                  } finally {
-                    setSavingMonth(false);
-                  }
-                }}
-              >
-                {savingMonth ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Salvar'}
-              </Button>
-            </div>
+    </div>
+  );
+
+  if (!isExpense) {
+    return (
+      <li className="py-2.5">
+        <div className="flex items-center gap-3">
+          {chip}
+          <p className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900 dark:text-white">{category.name}</p>
+          {category.isDefault && <span className="sr-only">Categoria padrão</span>}
+          {menu}
+        </div>
+        {messages}
+      </li>
+    );
+  }
+
+  const spent = budget?.spent ?? 0;
+  const budgetLimit = budget?.limit ?? category.defaultLimit;
+  const status = budgetStatus(spent, budgetLimit);
+  const style = STATUS_STYLE[status];
+  const percent = budgetPercent(spent, budgetLimit);
+  const left = budgetLimit - spent;
+
+  return (
+    <li className={CARD_CLASS}>
+      <div className="flex items-center gap-3">
+        {chip}
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{category.name}</p>
+          <span className={cn('mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold', style.chip)}>
+            {style.label}
+          </span>
+        </div>
+        {category.isDefault && <span className="sr-only">Categoria padrão</span>}
+        {menu}
+      </div>
+
+      <div className="mt-4 flex items-center gap-4">
+        <ProgressRing percent={percent} status={status} size={76} stroke={9}>
+          {status === 'none' ? (
+            <span className="text-sm font-semibold text-slate-400">—</span>
+          ) : (
+            <span className={cn('text-sm font-bold tabular-nums', style.text)}>{Math.round(percent)}%</span>
+          )}
+        </ProgressRing>
+        <div className="min-w-0 flex-1">
+          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Gasto</p>
+          <p className="truncate text-xl font-bold leading-tight tabular-nums text-slate-900 dark:text-white">
+            {formatCurrency(spent)}
+          </p>
+          {status === 'none' ? (
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="-mx-1 mt-0.5 flex min-h-11 items-center px-1 text-xs font-semibold text-brand-600 hover:underline dark:text-brand-300"
+            >
+              Definir limite
+            </button>
+          ) : (
+            <>
+              <p className="truncate text-xs tabular-nums text-slate-500 dark:text-slate-400">de {formatCurrency(budgetLimit)}</p>
+              <p className={cn('mt-1 truncate text-xs font-semibold tabular-nums', style.text)}>
+                {left >= 0 ? `${formatCurrency(left)} disponíveis` : `${formatCurrency(Math.abs(left))} acima do limite`}
+              </p>
+            </>
           )}
         </div>
-      )}
+      </div>
+      {messages}
+      {monthEditor}
     </li>
   );
 }
@@ -292,6 +376,7 @@ function CategoryGroup({
   budgets,
   monthId,
   isMonthOpen,
+  colorOf,
 }: {
   title: string;
   kind: CategoryKind;
@@ -302,7 +387,41 @@ function CategoryGroup({
   budgets: Map<string, MonthBudget>;
   monthId?: string;
   isMonthOpen: boolean;
+  colorOf: (id: string) => string;
 }) {
+  const rows = items.map((c) => (
+    <CategoryRow
+      key={c.id}
+      category={c}
+      limitLabel={limitLabel}
+      budget={budgets.get(c.id)}
+      monthId={monthId}
+      isMonthOpen={isMonthOpen}
+      color={colorOf(c.id)}
+    />
+  ));
+
+  if (kind === 'expense') {
+    return (
+      <section className="min-w-0 space-y-3">
+        <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+          {title} <span className="text-sm font-normal text-slate-400">· {items.length}</span>
+        </h2>
+        {items.length === 0 ? (
+          <Card className="p-5 text-center">
+            <p className="text-sm font-medium text-slate-900 dark:text-white">Nenhuma categoria de despesa ainda</p>
+            <p className="mt-1 text-xs text-slate-500">Crie a primeira abaixo ou adicione as categorias padrão no fim da página.</p>
+          </Card>
+        ) : (
+          <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{rows}</ul>
+        )}
+        <Card className="p-4">
+          <AddCategory kind={kind} scope={scope} spaceId={spaceId} />
+        </Card>
+      </section>
+    );
+  }
+
   return (
     <Card className="min-w-0">
       <CardHeader className="pb-2">
@@ -312,18 +431,7 @@ function CategoryGroup({
         {items.length === 0 ? (
           <p className="py-2 text-sm text-slate-500">Nenhuma categoria ainda.</p>
         ) : (
-          <ul className="divide-y divide-slate-100 dark:divide-white/[0.06]">
-            {items.map((c) => (
-              <CategoryRow
-                key={c.id}
-                category={c}
-                limitLabel={limitLabel}
-                budget={budgets.get(c.id)}
-                monthId={monthId}
-                isMonthOpen={isMonthOpen}
-              />
-            ))}
-          </ul>
+          <ul className="divide-y divide-slate-100 dark:divide-white/[0.06]">{rows}</ul>
         )}
         <AddCategory kind={kind} scope={scope} spaceId={spaceId} />
       </CardContent>
@@ -333,7 +441,6 @@ function CategoryGroup({
 
 export default function CategoriasPage() {
   const { spaces, businesses } = useActiveSpaces();
-  const headerSpace = useSelectedSpace();
   const [pickedSpaceId, setPickedSpaceId] = useState<string | undefined>(undefined);
   const space = useEffectiveSpace(pickedSpaceId);
   const activeScope: FinanceScope = space?.kind ?? 'personal';
@@ -346,11 +453,6 @@ export default function CategoriasPage() {
     queryFn: () => api.get<MonthBudget[]>(`/months/${selectedMonthId}/budgets?spaceId=${space!.id}`),
     enabled: !!selectedMonthId && !!space,
   });
-  const { data: incomes } = useQuery({
-    queryKey: ['incomes', selectedMonthId],
-    queryFn: () => api.get<IncomeEntry[]>(`/months/${selectedMonthId}/incomes`),
-    enabled: !!selectedMonthId,
-  });
   const addDefaults = useAddDefaultCategories();
   const update = useUpdateCategory();
   const [showArchived, setShowArchived] = useState(false);
@@ -359,12 +461,25 @@ export default function CategoriasPage() {
   const withLimit = (budgets ?? []).filter((b) => b.hasLimit !== false);
   const totalLimit = withLimit.reduce((sum, b) => sum + b.limit, 0);
   const totalSpent = withLimit.reduce((sum, b) => sum + b.spent, 0);
-  const incomesMatchSpace = !headerSpace || headerSpace.id === space?.id;
-  const totalIncome = incomesMatchSpace
-    ? (incomes ?? []).filter((income) => !space || income.spaceId === space.id).reduce((sum, income) => sum + Number(income.amount), 0)
-    : null;
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const selectedMonth = months?.find((m) => m.id === selectedMonthId);
+  const monthTitle = selectedMonth ? formatMonthTitle(selectedMonth.year, selectedMonth.month) : '';
 
   const active = (data ?? []).filter((c) => !c.archived);
+  const expenseCategories = active.filter((c) => c.kind === 'expense');
+  const colorIndex = new Map(expenseCategories.map((c, i) => [c.id, i]));
+  const colorOf = (id: string) => categoryColor(colorIndex.get(id) ?? 0);
+  const sortedExpenses = sortByRelevance(
+    expenseCategories,
+    (c) => budgetById.get(c.id) ?? { spent: 0, limit: c.defaultLimit },
+    (c) => c.name,
+  );
+  const donutRows = expenseCategories.map((c) => ({
+    id: c.id,
+    name: c.name,
+    value: budgetById.get(c.id)?.spent ?? 0,
+    color: colorOf(c.id),
+  }));
   const archived = (data ?? []).filter((c) => c.archived);
   const limitLabel = activeScope === 'business' ? 'Limite de gasto' : 'Orçamento';
 
@@ -386,11 +501,7 @@ export default function CategoriasPage() {
     <div className="space-y-6">
       <PageHeader
         title="Categorias"
-        description={
-          withLimit.length > 0
-            ? `${formatCurrency(totalSpent)} de ${formatCurrency(totalLimit)} nos limites${totalIncome == null ? '' : ` · receitas ${formatCurrency(totalIncome)}`}`
-            : 'Organize receitas e despesas. O limite é o teto do mês.'
-        }
+        description="Quanto cada categoria já consumiu do limite do mês."
         actions={
           businesses.length > 0 && space ? (
             <Select value={space.id} onValueChange={setPickedSpaceId}>
@@ -415,17 +526,26 @@ export default function CategoriasPage() {
         </div>
       ) : (
         <>
-          <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+          <SpendingOverview
+            rows={donutRows}
+            totalLimit={totalLimit}
+            limitedSpent={totalSpent}
+            monthTitle={monthTitle}
+            onSuggest={() => setSuggestOpen(true)}
+          />
+
+          <div className="grid min-w-0 gap-6">
             <CategoryGroup
               title="Despesas"
               kind="expense"
               scope={activeScope}
               spaceId={space?.id}
-              items={active.filter((c) => c.kind === 'expense')}
+              items={sortedExpenses}
               limitLabel={limitLabel}
               budgets={budgetById}
               monthId={selectedMonthId ?? undefined}
               isMonthOpen={!!isMonthOpen}
+              colorOf={colorOf}
             />
             <CategoryGroup
               title="Receitas"
@@ -437,6 +557,7 @@ export default function CategoriasPage() {
               budgets={budgetById}
               monthId={selectedMonthId ?? undefined}
               isMonthOpen={!!isMonthOpen}
+              colorOf={colorOf}
             />
           </div>
 
@@ -486,6 +607,17 @@ export default function CategoriasPage() {
             </div>
           )}
         </>
+      )}
+
+      {space && (
+        <BudgetSuggestionDialog
+          open={suggestOpen}
+          onOpenChange={setSuggestOpen}
+          monthId={selectedMonthId}
+          spaceId={space.id}
+          isMonthOpen={!!isMonthOpen}
+          monthTitle={monthTitle}
+        />
       )}
     </div>
   );

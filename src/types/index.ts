@@ -234,6 +234,49 @@ export interface MonthBudget {
   entries: { id: string; name: string; amount: number }[];
 }
 
+export type SuggestionConfidence = 'high' | 'medium' | 'low';
+
+export interface BudgetSuggestionItem {
+  templateId: string;
+  name: string;
+  currentLimit: number;
+  suggestedLimit: number;
+  basis: 'history' | 'income_share';
+  confidence: SuggestionConfidence;
+  change: 'new' | 'up' | 'down' | 'same';
+  monthsUsed: number;
+  average: number;
+  median: number;
+  lastMonthSpent: number | null;
+  reason: string;
+}
+
+export interface BudgetSuggestionBucket {
+  amount: number;
+  pct: number;
+  target: number;
+}
+
+export interface BudgetSuggestions {
+  monthId: string;
+  spaceId: string;
+  monthsAnalyzed: { id: string; year: number; month: number; label: string }[];
+  historyLevel: 'none' | 'limited' | 'good';
+  income: number;
+  totalSuggested: number;
+  totalCurrent: number;
+  overIncome: boolean;
+  guidance: {
+    income: number;
+    needs: BudgetSuggestionBucket;
+    wants: BudgetSuggestionBucket;
+    savings: BudgetSuggestionBucket;
+    other: number;
+  } | null;
+  withoutSuggestion: string[];
+  items: BudgetSuggestionItem[];
+}
+
 export interface SummaryItem {
   id: string;
   name: string;
