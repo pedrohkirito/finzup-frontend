@@ -78,10 +78,13 @@ export type SavedCltSimulation = {
   year: number;
   inputs: CltInputs;
   result: CltResult;
+  isDefault: boolean;
   net: number;
   totalEarnings: number;
   createdAt: string;
 };
+
+const KINDS: CltKind[] = ['salary', 'vacation', 'thirteenth', 'plr'];
 
 const LIST_KEY = ['clt-simulations'] as const;
 
@@ -99,7 +102,7 @@ export function useSavedCltSimulations() {
 export function useSaveCltSimulation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { name: string; inputs: CltInputs }) => api.post<SavedCltSimulation>('/clt-simulations', body),
+    mutationFn: (body: { name: string; inputs: CltInputs; isDefault?: boolean }) => api.post<SavedCltSimulation>('/clt-simulations', body),
     onSuccess: () => qc.invalidateQueries({ queryKey: LIST_KEY }),
   });
 }
@@ -112,9 +115,43 @@ export function useDeleteCltSimulation() {
   });
 }
 
+export function useSetCltDefault() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, isDefault }: { id: string; isDefault: boolean }) =>
+      api.patch<SavedCltSimulation>(`/clt-simulations/${id}/default`, { isDefault }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: LIST_KEY }),
+  });
+}
+
 export const DEFAULT_CLT_INPUTS: Record<CltKind, CltInputs> = {
   salary: { kind: 'salary', grossSalary: 5000, extras: 0, dependents: 0, alimony: 0, otherDiscounts: 0 },
   vacation: { kind: 'vacation', grossSalary: 5000, extrasAverage: 0, days: 30, soldDays: 0, advanceThirteenth: false, dependents: 0, alimony: 0, otherDiscounts: 0 },
   thirteenth: { kind: 'thirteenth', grossSalary: 5000, extrasAverage: 0, monthsWorked: 12, installments: 2, dependents: 0, alimony: 0, otherDiscounts: 0 },
   plr: { kind: 'plr', amount: 10000, previousPlrInYear: 0, previousTaxWithheld: 0, alimony: 0, otherDiscounts: 0 },
 };
+
+/** Monta os rascunhos iniciais: padrão do tipo ou, em férias/13º, o salário do padrão de salário líquido. */
+export function draftsFromDefaults(saved: SavedCltSimulation[]): {
+  drafts: Record<CltKind, CltInputs>;
+  salaryPrefill: Partial<Record<CltKind, number>>;
+} {
+  const drafts: Record<CltKind, CltInputs> = { ...DEFAULT_CLT_INPUTS };
+  const salaryPrefill: Partial<Record<CltKind, number>> = {};
+  const byKind = (k: CltKind) => saved.find((s) => s.kind === k && s.isDefault);
+  for (const k of KINDS) {
+    const def = byKind(k);
+    if (def) drafts[k] = { ...DEFAULT_CLT_INPUTS[k], ...def.inputs, kind: k };
+  }
+  const salaryDefault = byKind('salary');
+  const salaryAmount = salaryDefault?.inputs.grossSalary;
+  if (salaryAmount && salaryAmount > 0) {
+    for (const k of ['vacation', 'thirteenth'] as CltKind[]) {
+      if (!byKind(k)) {
+        drafts[k] = { ...drafts[k], grossSalary: salaryAmount };
+        salaryPrefill[k] = salaryAmount;
+      }
+    }
+  }
+  return { drafts, salaryPrefill };
+}
