@@ -46,7 +46,7 @@ export function PaymentMethodField({
           type="button"
           variant="ghost"
           size="sm"
-          className="h-8 shrink-0 px-2 text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300"
+          className="h-11 shrink-0 px-2 md:h-8 text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300"
           onClick={() => setAddOpen(true)}
         >
           <Plus className="h-4 w-4" />

@@ -68,7 +68,7 @@ export function ExportButton({ primary = 'month', className }: { primary?: Expor
           {busy === `${primary}:pdf` ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
           {primaryLabel}
         </Button>
-        <Button size="sm" variant="outline" className="-ml-px rounded-l-none px-2" aria-label="Mais opções de exportação" onClick={() => setOpen(true)}>
+        <Button size="sm" variant="outline" className="-ml-px min-w-11 rounded-l-none px-3 md:min-w-0 md:px-2" aria-label="Mais opções de exportação" onClick={() => setOpen(true)}>
           <ChevronDown className="h-4 w-4" />
         </Button>
       </div>

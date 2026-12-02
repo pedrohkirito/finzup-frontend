@@ -64,7 +64,7 @@ export function EntrySearchField({
         onChange={(event) => onChange(event.target.value)}
         placeholder="Pesquisar lançamentos"
         aria-label="Pesquisar lançamentos"
-        className="h-10 pl-9 pr-9 [&::-webkit-search-cancel-button]:hidden"
+        className="h-11 pl-9 md:h-10 pr-9 [&::-webkit-search-cancel-button]:hidden"
       />
       {value ? (
         <button

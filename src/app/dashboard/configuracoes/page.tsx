@@ -159,7 +159,7 @@ function SettingsSectionNav() {
             href={`#${section.id}`}
             aria-current={selected ? 'true' : undefined}
             className={cn(
-              'rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
+              'inline-flex min-h-11 items-center rounded-lg px-3 py-1.5 text-sm font-medium transition-colors md:min-h-0',
               selected
                 ? 'bg-white text-brand-800 shadow-sm dark:bg-white/[0.1] dark:text-brand-300'
                 : 'text-slate-600 hover:bg-brand-50 hover:text-brand-800 dark:text-slate-300 dark:hover:bg-brand-500/15 dark:hover:text-brand-300',

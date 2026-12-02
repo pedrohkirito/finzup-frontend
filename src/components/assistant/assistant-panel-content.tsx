@@ -33,7 +33,7 @@ export function AssistantPanelContent({
         {...props}
       >
         {children}
-        <DialogPrimitive.Close className="absolute top-3.5 right-4 rounded-full p-1.5 text-slate-400 opacity-80 transition-opacity hover:bg-white/[0.06] hover:text-slate-700 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-brand-500/60 dark:hover:text-white">
+        <DialogPrimitive.Close className="absolute top-1.5 right-2 flex h-11 w-11 items-center justify-center rounded-full text-slate-400 md:top-3 md:right-3 md:h-9 md:w-9 opacity-80 transition-opacity hover:bg-white/[0.06] hover:text-slate-700 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-brand-500/60 dark:hover:text-white">
           <X className="h-4 w-4" />
           <span className="sr-only">Fechar</span>
         </DialogPrimitive.Close>

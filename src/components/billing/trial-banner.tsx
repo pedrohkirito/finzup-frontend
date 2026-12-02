@@ -37,7 +37,7 @@ export function TrialBanner({ billing }: TrialBannerProps) {
         onClick={handleReactivate}
         disabled={reactivating}
         title="Reative a assinatura para continuar depois do teste"
-        className="h-8 shrink-0 rounded-full border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08]"
+        className="h-11 shrink-0 rounded-full md:h-8 border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08]"
       >
         {reactivating ? 'Abrindo…' : `${label} · reativar`}
       </button>
@@ -48,7 +48,7 @@ export function TrialBanner({ billing }: TrialBannerProps) {
     <Link
       href="/dashboard/configuracoes"
       title="Ao fim do teste, o plano é cobrado no cartão cadastrado. Gerencie a assinatura em Configurações."
-      className="inline-flex h-8 shrink-0 items-center rounded-full border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08]"
+      className="inline-flex h-11 shrink-0 md:h-8 items-center rounded-full border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08]"
     >
       {label}
     </Link>

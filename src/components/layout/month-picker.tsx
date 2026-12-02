@@ -32,7 +32,7 @@ export function MonthPicker({ compact = false }: { compact?: boolean }) {
       <Button
         variant="outline"
         size="icon"
-        className={cn(compact && 'h-8 w-8')}
+        className={cn(compact && 'h-11 w-11 md:h-8 md:w-8')}
         disabled={currentIndex <= 0}
         onClick={() => goTo(currentIndex - 1)}
       >
@@ -49,7 +49,7 @@ export function MonthPicker({ compact = false }: { compact?: boolean }) {
       <Button
         variant="outline"
         size="icon"
-        className={cn(compact && 'h-8 w-8')}
+        className={cn(compact && 'h-11 w-11 md:h-8 md:w-8')}
         disabled={!months || currentIndex >= months.length - 1}
         onClick={() => goTo(currentIndex + 1)}
       >

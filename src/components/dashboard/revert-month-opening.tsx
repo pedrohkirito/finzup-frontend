@@ -77,7 +77,7 @@ export function RevertMonthOpeningButton({
   return (
     <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (!next) setError(null); }}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="h-8 px-2.5 text-red-700 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300">
+        <Button variant="outline" size="sm" className="h-11 px-2.5 md:h-8 text-red-700 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300">
           <span className="sm:hidden">Desfazer</span>
           <span className="hidden sm:inline">Desfazer abertura</span>
         </Button>

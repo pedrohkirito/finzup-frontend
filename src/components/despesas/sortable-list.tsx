@@ -25,7 +25,7 @@ export function DragHandle({ className }: { className?: string }) {
     <button
       type="button"
       className={cn(
-        'flex shrink-0 cursor-grab touch-none items-center justify-center rounded-md p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 active:cursor-grabbing dark:text-slate-500 dark:hover:bg-white/[0.06] dark:hover:text-slate-300',
+        '-my-3 -ml-2.5 flex h-11 w-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-md p-0.5 text-slate-400 md:m-0 md:h-auto md:w-auto hover:bg-slate-100 hover:text-slate-600 active:cursor-grabbing dark:text-slate-500 dark:hover:bg-white/[0.06] dark:hover:text-slate-300',
         className,
       )}
       aria-label="Arrastar para reordenar"

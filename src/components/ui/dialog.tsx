@@ -25,8 +25,9 @@ export function DialogContent({ className, children, ...props }: React.Component
         {...props}
       >
         {children}
-        <DialogPrimitive.Close className="absolute right-4 top-4 cursor-pointer rounded-full p-1 opacity-70 transition-opacity hover:bg-slate-100 hover:opacity-100 dark:hover:bg-white/[0.08]">
+        <DialogPrimitive.Close className="absolute right-2 top-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full opacity-70 transition-opacity hover:bg-slate-100 hover:opacity-100 md:right-4 md:top-4 md:h-8 md:w-8 dark:hover:bg-white/[0.08]">
           <X className="h-4 w-4" />
+          <span className="sr-only">Fechar</span>
         </DialogPrimitive.Close>
       </DialogPrimitive.Content>
     </DialogPrimitive.Portal>
