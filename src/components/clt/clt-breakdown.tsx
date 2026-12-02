@@ -1,9 +1,34 @@
 'use client';
 
 import { cn, formatCurrency } from '@/lib/utils';
-import type { CltResult } from '@/lib/clt-simulations';
+import type { CltParcel, CltResult } from '@/lib/clt-simulations';
 
 const pct = (v: number) => `${v.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
+
+
+function UseCard({ item, tone }: { item: CltParcel; tone: 'advance' | 'extra' | 'thirteenth' }) {
+  const tones = {
+    advance: 'border-slate-200 bg-white dark:border-white/10 dark:bg-white/[0.04]',
+    extra: 'border-emerald-200 bg-emerald-50 dark:border-emerald-400/30 dark:bg-emerald-500/10',
+    thirteenth: 'border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-white/[0.04]',
+  } as const;
+  const value = {
+    advance: 'text-slate-900 dark:text-white',
+    extra: 'text-emerald-800 dark:text-emerald-100',
+    thirteenth: 'text-slate-900 dark:text-white',
+  } as const;
+  return (
+    <div className={cn('rounded-xl border p-3', tones[tone])}>
+      <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{item.label}</p>
+      <p className={cn('text-xl font-semibold tabular-nums tracking-tight sm:text-2xl', value[tone])}>{formatCurrency(item.net)}</p>
+      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        Bruto {formatCurrency(item.gross)}
+        {item.deductions > 0 ? ` · descontos ${formatCurrency(item.deductions)}` : ' · sem descontos'}
+      </p>
+      {item.note ? <p className="mt-1.5 text-xs leading-snug text-slate-500 dark:text-slate-400">{item.note}</p> : null}
+    </div>
+  );
+}
 
 export function CltBreakdown({ result }: { result: CltResult }) {
   return (
@@ -15,6 +40,21 @@ export function CltBreakdown({ result }: { result: CltResult }) {
           Bruto {formatCurrency(result.totalEarnings)} · descontos {formatCurrency(result.totalDeductions)}
         </p>
       </div>
+
+
+      {result.vacationUse ? (
+        <div className="space-y-2">
+          <div className={cn('grid grid-cols-1 gap-2', result.vacationUse.thirteenthAdvance ? 'sm:grid-cols-3' : 'sm:grid-cols-2')}>
+            <UseCard item={result.vacationUse.advance} tone="advance" />
+            <UseCard item={result.vacationUse.extra} tone="extra" />
+            {result.vacationUse.thirteenthAdvance ? <UseCard item={result.vacationUse.thirteenthAdvance} tone="thirteenth" /> : null}
+          </div>
+          <p className="text-xs leading-snug text-slate-500 dark:text-slate-400">
+            O adiantamento entra no lugar do salário do fim do mês: esses dias de férias não voltam a ser pagos na data normal. O extra é o que sobra para gastar além disso
+            {result.vacationUse.thirteenthAdvance ? '; o 13º antecipado é outro adiantamento, sem descontos aqui' : ''}.
+          </p>
+        </div>
+      ) : null}
 
       <ul className="divide-y divide-slate-100 dark:divide-white/[0.06]">
         {result.lines.map((l) => (
