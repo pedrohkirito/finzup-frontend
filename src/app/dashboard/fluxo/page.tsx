@@ -13,10 +13,11 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CashFlowChart } from '@/components/fluxo/cash-flow-chart';
 import { CashFlowMovementRow } from '@/components/fluxo/cash-flow-movement';
+import { PayBillDialog } from '@/components/fluxo/pay-bill-dialog';
 import { TransfersCard } from '@/components/transfers/transfers-card';
 import { PageHeader } from '@/components/layout/page-header';
 import { formatFlowDate, todayInMonth } from '@/components/fluxo/cash-flow-labels';
-import type { CashFlow } from '@/types';
+import type { CashFlow, CashFlowMovement } from '@/types';
 
 function balanceColor(value: number) {
   return value < 0 ? 'text-red-600 dark:text-red-400' : 'text-slate-900 dark:text-white';
@@ -86,6 +87,7 @@ export default function FluxoDeCaixaPage() {
   const businessEnabled = useBusinessEnabled();
   const [account, setAccount] = useState('all');
   const [showAllDays, setShowAllDays] = useState(false);
+  const [payBill, setPayBill] = useState<CashFlowMovement | null>(null);
   const { data: accounts } = useBankAccounts();
   const { data: flow, isLoading, isError } = useCashFlow(selectedMonthId, scope, account);
   const accountNames = new Map((accounts ?? []).map((a) => [a.id, a.name]));
@@ -221,6 +223,7 @@ export default function FluxoDeCaixaPage() {
                       accountName={m.bankAccountId ? accountNames.get(m.bankAccountId) : undefined}
                       accountNames={accountNames}
                       showScope={scopeVisible}
+                      onPayBill={setPayBill}
                     />
                   ))}
                 </ul>
@@ -270,6 +273,7 @@ export default function FluxoDeCaixaPage() {
                                 accountName={m.bankAccountId ? accountNames.get(m.bankAccountId) : undefined}
                                 accountNames={accountNames}
                                 showScope={scopeVisible}
+                                onPayBill={setPayBill}
                               />
                             ))}
                           </ul>
@@ -288,6 +292,23 @@ export default function FluxoDeCaixaPage() {
 
       {businessEnabled && <TransfersCard monthId={flow.monthId} isMonthOpen={flow.status === 'open'} />}
 
+      <PayBillDialog
+        open={payBill != null}
+        onOpenChange={(open) => {
+          if (!open) setPayBill(null);
+        }}
+        monthId={flow.monthId}
+        bill={payBill}
+        queryString={
+          (scope !== 'all' || account !== 'all')
+            ? `?${new URLSearchParams({
+                ...(scope !== 'all' ? { scope } : {}),
+                ...(account !== 'all' ? { bankAccountId: account } : {}),
+              }).toString()}`
+            : ''
+        }
+      />
+
       <p className="text-xs text-slate-400">
         <details>
           <summary className="cursor-pointer">Como a fatura do cartão entra no saldo</summary>
@@ -305,11 +326,11 @@ export default function FluxoDeCaixaPage() {
               do fechamento, cai no mês seguinte).
             </span>
             <span className="block">
-              O que você já marcou como pago aparece como <strong>Fatura paga</strong> no dia em que foi pago (pode haver vários pagamentos no
-              mês) e nunca como previsão. Em cada dia, os itens do mesmo cartão ficam juntos numa linha só; toque nela para ver os itens. O que
-              continua em aberto aparece como <strong>Fatura</strong> no vencimento; se um item já foi pago mas ainda está aqui, marque-o como
-              Paga em Despesas (meses fechados não aceitam essa marcação). Cada mês começa do zero, então o saldo aqui pode ser diferente do
-              saldo da sua conta e do Resumo, que deixa a fatura em aberto.
+              O que já foi pago aparece como <strong>Fatura paga</strong> no dia do pagamento (pode haver vários no mês) e nunca como previsão.
+              Em cada dia, os itens do mesmo cartão ficam juntos numa linha só; toque nela para ver os itens. O que continua em aberto aparece
+              como <strong>Fatura</strong> no vencimento. Use <strong>Marcar fatura como paga</strong> nessa linha, com a data em que o
+              pagamento saiu da conta — funciona mesmo se o mês da compra já estiver fechado. Cada mês começa do zero, então o saldo aqui pode
+              ser diferente do saldo da sua conta e do Resumo.
             </span>
           </span>
         </details>

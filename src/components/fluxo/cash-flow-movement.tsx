@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { ChevronDown, CircleCheck } from 'lucide-react';
 import { cn, formatCurrency } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 import { ScopeTag } from '@/components/finance/entry-extras-meta';
 import { CASH_FLOW_SOURCE_LABELS } from '@/components/fluxo/cash-flow-labels';
 import type { CashFlowMovement } from '@/types';
@@ -73,12 +74,15 @@ export function CashFlowMovementRow({
   accountName,
   accountNames,
   showScope,
+  onPayBill,
 }: {
   movement: CashFlowMovement;
   accountName?: string;
   /** Usado para mostrar origem e destino das transferências. */
   accountNames?: Map<string, string>;
   showScope: boolean;
+  /** Abre o diálogo para marcar a fatura em aberto como paga. */
+  onPayBill?: (bill: CashFlowMovement) => void;
 }) {
   const [open, setOpen] = useState(false);
   const items = movement.items ?? [];
@@ -124,6 +128,19 @@ export function CashFlowMovementRow({
         </div>
         <MovementAmount movement={movement} className="text-sm" />
       </div>
+      {onPayBill && movement.source === 'credit_card_bill' && !movement.paid && (
+        <div className="mt-2 pl-5">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="min-h-11 w-full sm:min-h-8 sm:w-auto"
+            onClick={() => onPayBill(movement)}
+          >
+            Marcar fatura como paga
+          </Button>
+        </div>
+      )}
       {expandable && open && (
         <ul className="mt-2 space-y-1 border-l border-slate-200 pl-4 ml-1 dark:border-white/[0.08]">
           {items.map((item) => {
