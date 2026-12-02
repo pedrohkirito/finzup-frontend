@@ -756,6 +756,8 @@ export interface CashFlowMovement {
   paid?: boolean;
   creditCardId?: string;
   items?: CashFlowMovement[];
+  /** Só nos itens de uma fatura: mês em que foi lançado (AAAA-MM). */
+  entryMonth?: string;
   transfer?: TransferInfo;
 }
 

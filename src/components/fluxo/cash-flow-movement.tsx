@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, CircleCheck } from 'lucide-react';
 import { cn, formatCurrency } from '@/lib/utils';
 import { ScopeTag } from '@/components/finance/entry-extras-meta';
 import { CASH_FLOW_SOURCE_LABELS } from '@/components/fluxo/cash-flow-labels';
@@ -49,7 +49,22 @@ function transferRoute(movement: CashFlowMovement, accountNames?: Map<string, st
 function dotColor(movement: CashFlowMovement) {
   if (movement.direction === 'internal' || movement.source === 'transfer') return 'bg-sky-500';
   if (movement.direction === 'in') return 'bg-emerald-500';
-  return movement.source === 'credit_card_bill' ? 'bg-violet-500' : 'bg-orange-500';
+  if (movement.source === 'credit_card_bill') return movement.paid ? 'bg-emerald-500' : 'bg-violet-500';
+  return 'bg-orange-500';
+}
+
+const MONTH_SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+/** "nov/2026" a partir de "2026-11". */
+function entryMonthLabel(entryMonth: string) {
+  const [y, m] = entryMonth.split('-').map(Number);
+  return `${MONTH_SHORT[m - 1]}/${y}`;
+}
+
+/** "Fatura paga" quando a fatura é de itens já pagos; senão o rótulo da origem. */
+function sourceLabel(movement: CashFlowMovement) {
+  if (movement.source === 'credit_card_bill' && movement.paid) return 'Fatura paga';
+  return CASH_FLOW_SOURCE_LABELS[movement.source];
 }
 
 /** Uma movimentação do dia. A fatura do cartão abre para mostrar o que a compõe. */
@@ -72,8 +87,8 @@ export function CashFlowMovementRow({
   const route = transferRoute(movement, accountNames);
   const meta = (
     route
-      ? [CASH_FLOW_SOURCE_LABELS[movement.source], route, movement.direction === 'internal' ? 'não muda o saldo' : null]
-      : [CASH_FLOW_SOURCE_LABELS[movement.source], accountName]
+      ? [sourceLabel(movement), route, movement.direction === 'internal' ? 'não muda o saldo' : null]
+      : [sourceLabel(movement), accountName]
   )
     .filter(Boolean)
     .join(' · ');
@@ -93,6 +108,9 @@ export function CashFlowMovementRow({
               aria-expanded={open}
               className="flex max-w-full cursor-pointer items-center gap-1 text-left text-sm font-medium text-slate-800 hover:underline dark:text-slate-100"
             >
+              {movement.paid && movement.source === 'credit_card_bill' && (
+                <CircleCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
+              )}
               <span className="truncate">{movement.name}</span>
               <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform', open && 'rotate-180')} />
             </button>
@@ -108,15 +126,24 @@ export function CashFlowMovementRow({
       </div>
       {expandable && open && (
         <ul className="mt-2 space-y-1 border-l border-slate-200 pl-4 ml-1 dark:border-white/[0.08]">
-          {items.map((item) => (
-            <li key={item.id} className="flex items-center justify-between gap-3 text-xs">
-              <span className="min-w-0 truncate text-slate-500 dark:text-slate-400">
-                {item.name}
-                {item.day ? ` · compra dia ${item.day}` : ''}
-              </span>
-              <span className="shrink-0 tabular-nums text-slate-500 dark:text-slate-400">{formatCurrency(item.amount)}</span>
-            </li>
-          ))}
+          {items.map((item) => {
+            const details = [
+              CASH_FLOW_SOURCE_LABELS[item.source],
+              item.entryMonth ? `lançado em ${entryMonthLabel(item.entryMonth)}` : null,
+              item.day ? `dia ${item.day}` : null,
+            ]
+              .filter(Boolean)
+              .join(' · ');
+            return (
+              <li key={item.id} className="flex items-start justify-between gap-3 text-xs">
+                <span className="min-w-0 flex-1 text-slate-600 dark:text-slate-300">
+                  <span className="block break-words">{item.name}</span>
+                  <span className="block text-[11px] text-slate-400">{details}</span>
+                </span>
+                <span className="shrink-0 tabular-nums text-slate-500 dark:text-slate-400">{formatCurrency(item.amount)}</span>
+              </li>
+            );
+          })}
         </ul>
       )}
     </li>

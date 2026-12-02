@@ -305,8 +305,11 @@ export default function FluxoDeCaixaPage() {
               do fechamento, cai no mês seguinte).
             </span>
             <span className="block">
-              O que você já marcou como pago sai no dia do pagamento, não como previsão. Cada mês começa do zero, então o saldo aqui pode ser
-              diferente do saldo da sua conta e do Resumo, que deixa a fatura em aberto.
+              O que você já marcou como pago aparece como <strong>Fatura paga</strong> no dia em que foi pago (pode haver vários pagamentos no
+              mês) e nunca como previsão. Em cada dia, os itens do mesmo cartão ficam juntos numa linha só; toque nela para ver os itens. O que
+              continua em aberto aparece como <strong>Fatura</strong> no vencimento; se um item já foi pago mas ainda está aqui, marque-o como
+              Paga em Despesas (meses fechados não aceitam essa marcação). Cada mês começa do zero, então o saldo aqui pode ser diferente do
+              saldo da sua conta e do Resumo, que deixa a fatura em aberto.
             </span>
           </span>
         </details>
