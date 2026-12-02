@@ -216,6 +216,48 @@ export interface Category {
   archived: boolean;
 }
 
+export type CategoryEntryKind = 'expense' | 'installment' | 'subscription' | 'donation' | 'income';
+
+export interface CategoryEntry {
+  id: string;
+  name: string;
+  amount: number;
+  day?: number | null;
+  kind?: CategoryEntryKind;
+  expenseType?: 'one_off' | 'fixed';
+  sourceId?: string;
+  paymentMethod?: { id: string; name: string; type: string } | null;
+  bankAccount?: { id: string; name: string } | null;
+  paidAt?: string | null;
+}
+
+export interface CategoryHistoryPoint {
+  monthId: string;
+  year: number;
+  month: number;
+  label: string;
+  spent: number;
+  limit: number;
+}
+
+export interface CategoryMonthDetail {
+  templateId: string;
+  name: string;
+  kind: CategoryKind;
+  scope?: FinanceScope;
+  spaceId?: string;
+  hasLimit?: boolean;
+  defaultLimit: number;
+  limit: number;
+  spent: number;
+  remaining: number;
+  progress: number;
+  overBudget: boolean;
+  month: { id: string; year: number; month: number; label: string };
+  history: CategoryHistoryPoint[];
+  entries: CategoryEntry[];
+}
+
 export interface MonthBudget {
   templateId: string;
   name: string;
@@ -231,7 +273,7 @@ export interface MonthBudget {
   remaining: number;
   progress: number;
   overBudget: boolean;
-  entries: { id: string; name: string; amount: number }[];
+  entries: CategoryEntry[];
 }
 
 export type SuggestionConfidence = 'high' | 'medium' | 'low';
@@ -292,7 +334,7 @@ export interface BudgetSummary {
   remaining: number;
   progress: number;
   overBudget: boolean;
-  entries?: { id: string; name: string; amount: number }[];
+  entries?: CategoryEntry[];
 }
 
 export interface FixedExpenseTemplate extends EntryExtras {

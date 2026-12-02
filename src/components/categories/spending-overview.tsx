@@ -89,13 +89,15 @@ export function SpendingOverview({
   limitedSpent,
   monthTitle,
   onSuggest,
+  actions,
 }: {
   rows: { id: string; name: string; value: number; color: string }[];
   totalLimit: number;
   /** Gasto só das categorias que têm limite — o que se compara com o limite total. */
   limitedSpent: number;
   monthTitle: string;
-  onSuggest: () => void;
+  onSuggest?: () => void;
+  actions?: React.ReactNode;
 }) {
   const slices = buildDonutSlices(rows);
   const total = slices.reduce((sum, s) => sum + s.value, 0);
@@ -109,10 +111,13 @@ export function SpendingOverview({
           <h2 className="text-base font-semibold text-slate-900 dark:text-white">Para onde foi o dinheiro</h2>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{monthTitle}</p>
         </div>
-        <Button type="button" variant="outline" size="sm" onClick={onSuggest} className="shrink-0">
-          <Sparkles className="h-4 w-4 text-amber-500" />
-          Sugerir orçamento
-        </Button>
+        {actions}
+        {onSuggest && (
+          <Button type="button" variant="outline" size="sm" onClick={onSuggest} className="shrink-0">
+            <Sparkles className="h-4 w-4 text-amber-500" />
+            Sugerir orçamento
+          </Button>
+        )}
       </div>
 
       <div className="mt-4 flex flex-col gap-5 sm:flex-row sm:items-center">

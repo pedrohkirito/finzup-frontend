@@ -40,6 +40,13 @@ export function categoryColor(index: number): string {
   return CATEGORY_COLORS[((index % CATEGORY_COLORS.length) + CATEGORY_COLORS.length) % CATEGORY_COLORS.length];
 }
 
+/** Cor estável da categoria, igual no Resumo e na página de categorias. */
+export function categoryColorFromId(id: string): string {
+  let hash = 0;
+  for (let i = 0; i < id.length; i += 1) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+  return CATEGORY_COLORS[hash % CATEGORY_COLORS.length];
+}
+
 function normalize(name: string) {
   return name
     .normalize('NFD')

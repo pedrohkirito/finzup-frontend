@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Archive, ArchiveRestore, Check, ChevronDown, Loader2, MoreVertical, Pencil, Plus, SlidersHorizontal, Sparkles, X } from 'lucide-react';
@@ -9,8 +10,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { Input } from '@/components/ui/input';
 import { BudgetSuggestionDialog } from '@/components/categories/budget-suggestion-dialog';
+import { CategoryBudgetCard } from '@/components/categories/category-budget-card';
 import { CategoryIcon } from '@/components/categories/category-icon';
-import { ProgressRing } from '@/components/categories/progress-ring';
 import { SpendingOverview } from '@/components/categories/spending-overview';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -25,14 +26,8 @@ import {
   useUpdateCategory,
 } from '@/hooks/use-categories';
 import { ApiError, api } from '@/lib/api';
-import {
-  STATUS_STYLE,
-  budgetPercent,
-  budgetStatus,
-  categoryColor,
-  sortByRelevance,
-} from '@/lib/category-visuals';
-import { cn, formatCurrency, formatMonthTitle } from '@/lib/utils';
+import { categoryColorFromId, sortByRelevance } from '@/lib/category-visuals';
+import { cn, formatMonthTitle } from '@/lib/utils';
 import type { Category, CategoryKind, FinanceScope, MonthBudget } from '@/types';
 
 const CARD_CLASS =
@@ -245,8 +240,13 @@ function CategoryRow({
     return (
       <li className="py-2.5">
         <div className="flex items-center gap-3">
-          {chip}
-          <p className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900 dark:text-white">{category.name}</p>
+          <Link
+            href={`/dashboard/categorias/${category.id}`}
+            className="-m-1 flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl p-1 outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+          >
+            {chip}
+            <p className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900 dark:text-white">{category.name}</p>
+          </Link>
           {category.isDefault && <span className="sr-only">Categoria padrão</span>}
           {menu}
         </div>
@@ -257,56 +257,27 @@ function CategoryRow({
 
   const spent = budget?.spent ?? 0;
   const budgetLimit = budget?.limit ?? category.defaultLimit;
-  const status = budgetStatus(spent, budgetLimit);
-  const style = STATUS_STYLE[status];
-  const percent = budgetPercent(spent, budgetLimit);
-  const left = budgetLimit - spent;
 
   return (
-    <li className={CARD_CLASS}>
-      <div className="flex items-center gap-3">
-        {chip}
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{category.name}</p>
-          <span className={cn('mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold', style.chip)}>
-            {style.label}
-          </span>
-        </div>
-        {category.isDefault && <span className="sr-only">Categoria padrão</span>}
-        {menu}
-      </div>
-
-      <div className="mt-4 flex items-center gap-4">
-        <ProgressRing percent={percent} status={status} size={76} stroke={9}>
-          {status === 'none' ? (
-            <span className="text-sm font-semibold text-slate-400">—</span>
-          ) : (
-            <span className={cn('text-sm font-bold tabular-nums', style.text)}>{Math.round(percent)}%</span>
-          )}
-        </ProgressRing>
-        <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Gasto</p>
-          <p className="truncate text-xl font-bold leading-tight tabular-nums text-slate-900 dark:text-white">
-            {formatCurrency(spent)}
-          </p>
-          {status === 'none' ? (
-            <button
-              type="button"
-              onClick={() => setEditing(true)}
-              className="-mx-1 mt-0.5 flex min-h-11 items-center px-1 text-xs font-semibold text-brand-600 hover:underline dark:text-brand-300"
-            >
-              Definir limite
-            </button>
-          ) : (
-            <>
-              <p className="truncate text-xs tabular-nums text-slate-500 dark:text-slate-400">de {formatCurrency(budgetLimit)}</p>
-              <p className={cn('mt-1 truncate text-xs font-semibold tabular-nums', style.text)}>
-                {left >= 0 ? `${formatCurrency(left)} disponíveis` : `${formatCurrency(Math.abs(left))} acima do limite`}
-              </p>
-            </>
-          )}
-        </div>
-      </div>
+    <li>
+      <CategoryBudgetCard
+        name={category.name}
+        spent={spent}
+        limit={budgetLimit}
+        color={color}
+        href={`/dashboard/categorias/${category.id}`}
+        menu={menu}
+        footer={
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className="-mx-1 mt-0.5 flex min-h-11 items-center px-1 text-xs font-semibold text-brand-600 hover:underline dark:text-brand-300"
+          >
+            Definir limite
+          </button>
+        }
+      />
+      {category.isDefault && <span className="sr-only">Categoria padrão</span>}
       {messages}
       {monthEditor}
     </li>
@@ -467,8 +438,7 @@ export default function CategoriasPage() {
 
   const active = (data ?? []).filter((c) => !c.archived);
   const expenseCategories = active.filter((c) => c.kind === 'expense');
-  const colorIndex = new Map(expenseCategories.map((c, i) => [c.id, i]));
-  const colorOf = (id: string) => categoryColor(colorIndex.get(id) ?? 0);
+  const colorOf = (id: string) => categoryColorFromId(id);
   const sortedExpenses = sortByRelevance(
     expenseCategories,
     (c) => budgetById.get(c.id) ?? { spent: 0, limit: c.defaultLimit },
