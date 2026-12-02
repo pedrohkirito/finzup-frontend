@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 import {
   BarChart3,
   Briefcase,
+  Calculator,
   Building2,
   CalendarDays,
   CalendarRange,
@@ -75,6 +76,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/dashboard/categorias', label: 'Categorias', icon: Tags },
       { href: '/dashboard/planejamento', label: 'Planejamento', icon: CalendarRange },
       { href: '/dashboard/investimentos', label: 'Investimentos', icon: PiggyBank },
+      { href: '/dashboard/simulacoes-clt', label: 'Simulações CLT', icon: Calculator },
       { href: '/dashboard/open-finance', label: 'Open Finance', icon: Landmark },
       ...(BABY_STEPS_ENABLED
         ? [{ href: '/dashboard/metodo', label: 'Método', icon: Footprints }]
