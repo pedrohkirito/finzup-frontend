@@ -62,7 +62,7 @@ function BudgetSection({
         </div>
         <Link
           href="/dashboard/categorias"
-          className="mt-0.5 flex shrink-0 items-center gap-0.5 text-xs font-medium text-slate-500 transition-colors hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+          className="-my-3 flex min-h-11 shrink-0 items-center gap-0.5 text-xs md:my-0 md:mt-0.5 md:min-h-0 font-medium text-slate-500 transition-colors hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
         >
           Ver todos
           <ChevronRight className="h-3.5 w-3.5" />
@@ -223,7 +223,7 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
         <div className="flex justify-end">
           <Link
             href="/dashboard/relatorios"
-            className="flex items-center gap-0.5 text-xs font-medium text-slate-500 transition-colors hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+            className="flex min-h-11 items-center gap-0.5 text-xs font-medium text-slate-500 transition-colors hover:text-slate-800 md:min-h-0 dark:text-slate-400 dark:hover:text-slate-200"
           >
             Ver relatórios
             <ChevronRight className="h-3.5 w-3.5" />

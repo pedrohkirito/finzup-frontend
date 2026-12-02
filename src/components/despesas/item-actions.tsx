@@ -42,13 +42,13 @@ export function ItemActions({
 
   return (
     <>
-      <div className="flex items-center">
+      <div className="-mr-2 flex items-center md:mr-0">
         <Button
           variant="ghost"
           size="icon"
           onClick={onEdit}
           aria-label="Editar"
-          className="h-7 w-7 dark:hover:bg-white/[0.06]"
+          className="-my-2 h-11 w-11 md:my-0 md:h-7 md:w-7 dark:hover:bg-white/[0.06]"
         >
           <Pencil className="h-3.5 w-3.5" />
         </Button>
@@ -57,7 +57,7 @@ export function ItemActions({
           size="icon"
           onClick={() => setConfirmOpen(true)}
           aria-label="Excluir"
-          className="h-7 w-7 dark:hover:bg-white/[0.06]"
+          className="-my-2 h-11 w-11 md:my-0 md:h-7 md:w-7 dark:hover:bg-white/[0.06]"
         >
           <Trash2 className="h-3.5 w-3.5 text-red-500" />
         </Button>

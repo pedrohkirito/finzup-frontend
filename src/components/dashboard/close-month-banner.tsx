@@ -84,7 +84,7 @@ export function CloseMonthBanner({ month }: { month: FinancialMonth }) {
     return (
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>
-          <Button variant="outline" size="sm" className="h-8 px-2.5">
+          <Button variant="outline" size="sm" className="h-11 px-2.5 md:h-8">
             Reabrir
           </Button>
         </DialogTrigger>
@@ -107,7 +107,7 @@ export function CloseMonthBanner({ month }: { month: FinancialMonth }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="h-8 px-2.5">
+        <Button variant="outline" size="sm" className="h-11 px-2.5 md:h-8">
           Fechar mês
         </Button>
       </DialogTrigger>

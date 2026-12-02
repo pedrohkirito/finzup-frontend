@@ -77,7 +77,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </div>
               <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
                 <TrialBanner billing={billing} />
-                <SpaceSwitcher className="h-8 w-[9.5rem] min-w-0 sm:w-auto sm:min-w-[11rem]" />
+                <SpaceSwitcher className="h-11 w-[9.5rem] min-w-0 sm:w-auto sm:min-w-[11rem] md:h-8" />
                 <MonthPicker compact />
                 <CloseMonthControl />
                 <AssistantHeaderButton />

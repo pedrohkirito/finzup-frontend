@@ -33,6 +33,19 @@ interface AuthFormProps {
   defaultValues?: Record<string, unknown>;
 }
 
+/** Dicas para o teclado e o gerenciador de senhas do celular. */
+function inputHints(field: FieldConfig, isPassword: boolean) {
+  if (field.type === 'email') {
+    return { inputMode: 'email' as const, autoComplete: 'email', autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false };
+  }
+  if (isPassword) {
+    return { autoComplete: field.showPasswordRequirements ? 'new-password' : 'current-password', autoCapitalize: 'none' };
+  }
+  if (field.mask === 'cpf') return { inputMode: 'numeric' as const, autoComplete: 'off' };
+  if (field.name === 'name') return { autoComplete: 'name', autoCapitalize: 'words' };
+  return {};
+}
+
 export function AuthForm({ schema, onSubmit, fields, submitLabel, footer, socialAuth, defaultValues }: AuthFormProps) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -105,6 +118,7 @@ export function AuthForm({ schema, onSubmit, fields, submitLabel, footer, social
                 id={field.name}
                 type={inputType}
                 placeholder={field.placeholder}
+                {...inputHints(field, isPassword)}
                 className={isPassword ? 'pr-10' : undefined}
                 {...form.register(field.name, {
                   onChange: field.mask === 'cpf'

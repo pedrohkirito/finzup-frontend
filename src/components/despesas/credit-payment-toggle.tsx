@@ -38,7 +38,7 @@ export function CreditPaymentToggle({
           type="button"
           onClick={() => handleChange(false)}
           className={cn(
-            'flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium transition-colors',
+            'flex min-h-11 items-center gap-1 rounded px-3 py-1 text-[11px] md:min-h-0 md:px-2 font-medium transition-colors',
             !paid
               ? 'bg-violet-600 text-white shadow-sm'
               : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200',
@@ -51,7 +51,7 @@ export function CreditPaymentToggle({
           type="button"
           onClick={() => handleChange(true)}
           className={cn(
-            'flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium transition-colors',
+            'flex min-h-11 items-center gap-1 rounded px-3 py-1 text-[11px] md:min-h-0 md:px-2 font-medium transition-colors',
             paid
               ? 'bg-emerald-600 text-white shadow-sm'
               : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200',

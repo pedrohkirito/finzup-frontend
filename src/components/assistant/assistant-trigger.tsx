@@ -23,11 +23,11 @@ export function AssistantTrigger({ className }: { className?: string }) {
       aria-label={label}
       aria-busy={loading}
       title={label}
-      className={cn('relative h-8 w-8 shrink-0', className)}
+      className={cn('relative h-11 w-11 shrink-0 md:h-8 md:w-8', className)}
     >
       {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
       {showUnread && (
-        <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-emerald-500" />
+        <span className="absolute top-2.5 right-2.5 md:top-1.5 md:right-1.5 h-1.5 w-1.5 rounded-full bg-emerald-500" />
       )}
     </Button>
   );

@@ -18,10 +18,10 @@ const buttonVariants = cva(
         destructive: 'bg-red-600 text-white hover:bg-red-700 dark:bg-red-500/90 dark:hover:bg-red-500',
       },
       size: {
-        default: 'h-10 px-4 py-2',
-        sm: 'h-8 rounded-md px-3 text-xs',
+        default: 'h-11 px-4 py-2 md:h-10',
+        sm: 'h-11 rounded-md px-3 text-xs md:h-8',
         lg: 'h-11 rounded-lg px-8',
-        icon: 'h-10 w-10',
+        icon: 'h-11 w-11 md:h-10 md:w-10',
       },
     },
     defaultVariants: { variant: 'default', size: 'default' },
