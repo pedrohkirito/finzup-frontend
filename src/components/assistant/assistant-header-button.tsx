@@ -6,5 +6,10 @@ import { AssistantTrigger } from '@/components/assistant/assistant-trigger';
 export function AssistantHeaderButton() {
   const pathname = usePathname();
   if (pathname === '/dashboard/assistente') return null;
-  return <AssistantTrigger />;
+  // No celular o Assistente fica na barra inferior.
+  return (
+    <div className="hidden md:block">
+      <AssistantTrigger />
+    </div>
+  );
 }

@@ -33,12 +33,18 @@ export type NavGroup = {
   links: NavLinkItem[];
 };
 
-export const PRIMARY_NAV: NavLinkItem[] = [
-  { href: '/dashboard', label: 'Resumo', icon: LayoutDashboard },
-  { href: '/dashboard/receitas', label: 'Receitas', icon: TrendingUp },
-  { href: '/dashboard/despesas', label: 'Despesas', icon: Receipt },
-  { href: '/dashboard/relatorios', label: 'Relatórios', icon: BarChart3 },
-];
+export const LANCAMENTOS_HREF = '/dashboard/lancamentos';
+
+/** Destinos que a barra inferior do celular já cobre (ficam fora da folha "Mais"). */
+export const MOBILE_BAR_HREFS = new Set([
+  '/dashboard',
+  '/dashboard/receitas',
+  '/dashboard/despesas',
+  '/dashboard/assistente',
+]);
+
+/** Rotas em que o item "Lançamentos" da barra inferior fica ativo. */
+export const LANCAMENTOS_HREFS = [LANCAMENTOS_HREF, '/dashboard/receitas', '/dashboard/despesas'];
 
 const ADMIN_LINK: NavLinkItem = {
   href: '/dashboard/interno',
