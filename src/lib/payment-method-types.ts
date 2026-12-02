@@ -8,7 +8,19 @@ export const paymentMethodSchema = z.object({
   dueDay: z.number().int().min(1).max(31).nullable().optional(),
   /** Fechamento da fatura (só cartão de crédito). Opcional. */
   closingDay: z.number().int().min(1).max(31).nullable().optional(),
+  /** Como as compras do cartão entram no fluxo de caixa (só crédito). */
+  cashFlowMode: z.enum(['purchase_month', 'bill_month']).optional(),
 });
+
+export const cashFlowModeLabels = {
+  purchase_month: 'Mês da compra',
+  bill_month: 'Mês da fatura',
+} as const;
+
+export const cashFlowModeHelp = {
+  purchase_month: 'A fatura entra no mês em que a compra foi feita (depois do fechamento, no mês seguinte), no dia do vencimento.',
+  bill_month: 'A fatura entra no mês em que vence de verdade. Se vence antes do fechamento (fecha dia 25, vence dia 5), cai no mês seguinte.',
+} as const;
 
 export type PaymentMethodFormValues = z.infer<typeof paymentMethodSchema>;
 

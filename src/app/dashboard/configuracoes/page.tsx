@@ -26,7 +26,7 @@ import {
 import { AddPaymentMethodDialog } from '@/components/payment-methods/add-payment-method-dialog';
 import { SupportChannels } from '@/components/layout/support-channels';
 import { PageHeader } from '@/components/layout/page-header';
-import { DueDaySelect } from '@/components/payment-methods/due-day-select';
+import { CashFlowModeSelect, DueDaySelect } from '@/components/payment-methods/due-day-select';
 import { BankAccountsCard } from '@/components/settings/bank-accounts-card';
 import { BusinessScopeCard } from '@/components/settings/business-scope-card';
 import { WhatsAppCard } from '@/components/settings/whatsapp-card';
@@ -515,6 +515,16 @@ export default function ConfiguracoesPage() {
                             await queryClient.invalidateQueries({ queryKey: ['bank-accounts'] });
                           }}
                         />
+                        <CashFlowModeSelect
+                          compact
+                          value={m.cashFlowMode}
+                          onChange={async (cashFlowMode) => {
+                            await api.patch(`/payment-methods/${m.id}`, { cashFlowMode });
+                            await queryClient.invalidateQueries({ queryKey: ['payment-methods'] });
+                            await queryClient.invalidateQueries({ queryKey: ['months'] });
+                            await queryClient.invalidateQueries({ queryKey: ['bank-accounts'] });
+                          }}
+                        />
                       </div>
                     )}
                     {m.type === 'credit' && editingMethodId !== m.id && (
@@ -523,7 +533,7 @@ export default function ConfiguracoesPage() {
                         className="mt-1 text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
                         onClick={() => setEditingMethodId(m.id)}
                       >
-                        Fecha dia {m.closingDay ?? '—'} · vence dia {m.dueDay ?? '—'}
+                        Fecha dia {m.closingDay ?? '—'} · vence dia {m.dueDay ?? '—'} · fluxo: {m.cashFlowMode === 'bill_month' ? 'mês da fatura' : 'mês da compra'}
                       </button>
                     )}
                   </div>
