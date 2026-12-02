@@ -58,8 +58,7 @@ function PayBillForm({
         {count > 0 ? ` · ${count} ${count === 1 ? 'item' : 'itens'}` : ''}
       </p>
       <p className="text-xs text-slate-400">
-        Informe o dia em que o pagamento saiu da conta. Os itens passam a aparecer como Fatura paga nessa data, mesmo se
-        o mês da compra já estiver fechado.
+        Informe o dia em que o pagamento saiu da conta. Os itens aparecem como Fatura paga nessa data, só como informação (não entram no saldo), mesmo se o mês da compra já estiver fechado. O pagamento real continua sendo a despesa ou o extrato que você lançou.
       </p>
       <div className="space-y-2">
         <Label htmlFor="bill-paid-on">Data do pagamento</Label>

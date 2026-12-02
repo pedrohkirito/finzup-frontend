@@ -326,11 +326,11 @@ export default function FluxoDeCaixaPage() {
               do fechamento, cai no mês seguinte).
             </span>
             <span className="block">
-              O que já foi pago aparece como <strong>Fatura paga</strong> no dia do pagamento (pode haver vários no mês) e nunca como previsão.
-              Em cada dia, os itens do mesmo cartão ficam juntos numa linha só; toque nela para ver os itens. O que continua em aberto aparece
-              como <strong>Fatura</strong> no vencimento. Use <strong>Marcar fatura como paga</strong> nessa linha, com a data em que o
-              pagamento saiu da conta — funciona mesmo se o mês da compra já estiver fechado. Cada mês começa do zero, então o saldo aqui pode
-              ser diferente do saldo da sua conta e do Resumo.
+              A fatura <strong>em aberto</strong> sai do caixa no vencimento. O que já foi marcado como pago aparece como <strong>Fatura paga</strong> no
+              dia do pagamento, só como informação: o valor não entra no saldo nem nas saídas (o pagamento real é a despesa ou o extrato que
+              você lançou). Em cada dia, os itens do mesmo cartão ficam juntos numa linha só; toque nela para ver os itens. Use <strong>Marcar
+              fatura como paga</strong> na fatura em aberto, com a data em que o pagamento saiu da conta — funciona mesmo se o mês da compra já
+              estiver fechado. Cada mês começa do zero, então o saldo aqui pode ser diferente do saldo da sua conta e do Resumo.
             </span>
           </span>
         </details>
