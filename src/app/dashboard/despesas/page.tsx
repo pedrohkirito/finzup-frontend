@@ -38,6 +38,7 @@ import { Plus } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
 import { SnowballDebtsCard } from '@/components/baby-steps/snowball-debts-card';
 import { useBabySteps } from '@/hooks/use-baby-steps';
+import { EntrySuggestionSync } from '@/components/finance/entry-suggestion-sync';
 import { CategorySelect } from '@/components/finance/category-select';
 import { OneOffExpenseForm, oneOffExpenseSchema, type OneOffExpenseInput, type OneOffExpenseValues } from '@/components/despesas/one-off-expense-form';
 import { EntryExtrasFields, entryExtrasFormShape, extrasFormValues } from '@/components/finance/entry-extras-fields';
@@ -410,6 +411,7 @@ export default function DespesasPage() {
               >
 
                   <div className="space-y-2"><Label>Nome</Label><Input placeholder="Ex: Aluguel" {...fixedTemplateForm.register('name')} /></div>
+                  <EntrySuggestionSync form={fixedTemplateForm} type="fixed" fields={{ category: 'budgetTemplateId', paymentMethod: 'paymentMethodId' }} methods={methods ?? []} />
                   <div className="space-y-2"><Label>Valor padrão (R$)</Label><FormCurrencyInput control={fixedTemplateForm.control} name="defaultAmount" placeholder="0,00" /></div>
                   {methods && (
                     <PaymentMethodField
@@ -537,6 +539,7 @@ export default function DespesasPage() {
               >
 
                 <div className="space-y-2"><Label>Nome</Label><Input {...installmentForm.register('name')} /></div>
+                <EntrySuggestionSync form={installmentForm} type="installment" fields={{ category: 'budgetTemplateId', paymentMethod: 'paymentMethodId' }} methods={methods ?? []} methodType="credit" />
                 <div className="space-y-2"><Label>Total de parcelas</Label><Input type="number" {...installmentForm.register('totalInstallments')} /></div>
                 <div className="space-y-2"><Label>Valor da parcela</Label><FormCurrencyInput control={installmentForm.control} name="installmentAmount" placeholder="0,00" /></div>
                 <div className="space-y-2"><Label>Parcelas já pagas</Label><Input type="number" {...installmentForm.register('installmentsPaid')} /></div>
@@ -677,6 +680,7 @@ export default function DespesasPage() {
               >
 
                 <div className="space-y-2"><Label>Nome</Label><Input {...subscriptionForm.register('name')} /></div>
+                <EntrySuggestionSync form={subscriptionForm} type="subscription" fields={{ category: 'budgetTemplateId', paymentMethod: 'paymentMethodId' }} methods={methods ?? []} />
                 <div className="space-y-2"><Label>Valor mensal</Label><FormCurrencyInput control={subscriptionForm.control} name="amount" placeholder="0,00" /></div>
                 <PaymentMethodField
                   methods={methods ?? []}
@@ -941,6 +945,7 @@ export default function DespesasPage() {
               form={expenseForm}
               methods={methods ?? []}
               defaultMethod={defaultMethod}
+              suggest={false}
               submitLabel="Salvar alterações"
               onSubmit={async (data) => {
                 await api.patch(`/months/${selectedMonthId}/expenses/${editTarget.id}`, {

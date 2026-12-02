@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { DialogForm } from '@/components/ui/dialog';
 import { PaymentMethodField } from '@/components/payment-methods/payment-method-field';
 import { CategorySelect } from '@/components/finance/category-select';
+import { EntrySuggestionSync } from '@/components/finance/entry-suggestion-sync';
 import { EntryExtrasFields, entryExtrasFormShape } from '@/components/finance/entry-extras-fields';
 import type { PaymentMethod } from '@/types';
 
@@ -30,6 +31,7 @@ export function OneOffExpenseForm({
   onSubmit,
   submitLabel,
   submitting,
+  suggest = true,
 }: {
   form: UseFormReturn<OneOffExpenseInput, unknown, OneOffExpenseValues>;
   methods: PaymentMethod[];
@@ -37,6 +39,8 @@ export function OneOffExpenseForm({
   onSubmit: (data: OneOffExpenseValues) => Promise<void>;
   submitLabel: string;
   submitting?: boolean;
+  /** Sugere categoria, forma de pagamento e conta pelo nome. Desligue na edição. */
+  suggest?: boolean;
 }) {
   return (
     <DialogForm
@@ -51,6 +55,9 @@ export function OneOffExpenseForm({
         <Label>Nome</Label>
         <Input {...form.register('name')} />
       </div>
+      {suggest && (
+        <EntrySuggestionSync form={form} type="expense" fields={{ category: 'budgetTemplateId', paymentMethod: 'paymentMethodId' }} methods={methods} />
+      )}
       <div className="space-y-2">
         <Label>Valor</Label>
         <FormCurrencyInput control={form.control} name="amount" placeholder="0,00" />

@@ -24,6 +24,7 @@ import { Plus } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
 import { ExpenseCardLayout } from '@/components/despesas/expense-card-layout';
 import { EntryExtrasFields, entryExtrasFormShape, extrasFormValues } from '@/components/finance/entry-extras-fields';
+import { EntrySuggestionSync } from '@/components/finance/entry-suggestion-sync';
 import { CategorySelect } from '@/components/finance/category-select';
 import { EntryExtrasMeta } from '@/components/finance/entry-extras-meta';
 
@@ -41,10 +42,13 @@ function IncomeForm({
   form,
   onSubmit,
   submitLabel,
+  suggest = false,
 }: {
   form: UseFormReturn<IncomeFormValues>;
   onSubmit: (data: IncomeFormValues) => Promise<void>;
   submitLabel: string;
+  /** Sugere categoria e conta pelo nome (só ao criar). */
+  suggest?: boolean;
 }) {
   return (
     <DialogForm
@@ -59,6 +63,7 @@ function IncomeForm({
         <Label>Nome</Label>
         <Input placeholder="Ex: Salário" {...form.register('name')} />
       </div>
+      {suggest && <EntrySuggestionSync form={form} type="income" fields={{ category: 'categoryId' }} />}
       <div className="space-y-2">
         <Label>Valor</Label>
         <FormCurrencyInput control={form.control} name="amount" placeholder="0,00" />
@@ -163,6 +168,7 @@ export default function ReceitasPage() {
               </DialogHeader>
               <IncomeForm
                 form={form}
+                suggest
                 submitLabel="Salvar"
                 onSubmit={async (data) => {
                   const draft = {
