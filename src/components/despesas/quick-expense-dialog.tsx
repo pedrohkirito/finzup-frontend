@@ -4,27 +4,13 @@ import { createContext, useCallback, useContext, useMemo, useState } from 'react
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import { api } from '@/lib/api';
 import { invalidateQueriesLater } from '@/lib/optimistic-cache';
 import { useMonthStore, useMonths } from '@/hooks/use-month';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { FormCurrencyInput } from '@/components/ui/currency-input';
-import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { PaymentMethodField } from '@/components/payment-methods/payment-method-field';
-import { CategorySelect } from '@/components/finance/category-select';
-import { EntryExtrasFields, entryExtrasFormShape } from '@/components/finance/entry-extras-fields';
+import { OneOffExpenseForm, oneOffExpenseSchema, type OneOffExpenseInput, type OneOffExpenseValues } from '@/components/despesas/one-off-expense-form';
 import type { PaymentMethod } from '@/types';
-
-const expenseSchema = z.object({
-  name: z.string().min(1),
-  amount: z.coerce.number().positive(),
-  paymentMethodId: z.string().optional(),
-  budgetTemplateId: z.string().uuid().optional().nullable(),
-  ...entryExtrasFormShape,
-});
 
 type QuickAddContextValue = { openQuickExpense: () => void };
 
@@ -38,7 +24,7 @@ export function useQuickAdd() {
 
 /**
  * Formulário de "Nova despesa avulsa" aberto de qualquer tela (botão "+" da barra inferior no celular).
- * Grava no mês selecionado no topo.
+ * Grava no mês selecionado no topo. Reusa o mesmo formulário da tela de Despesas.
  */
 export function QuickAddProvider({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -66,21 +52,16 @@ function QuickExpenseDialog({ open, onOpenChange }: { open: boolean; onOpenChang
     enabled: open,
   });
   const defaultMethod = methods?.find((m) => m.isDefault)?.id;
-  const form = useForm({ resolver: zodResolver(expenseSchema) });
-
-  const submit = form.handleSubmit(async (data) => {
-    await api.post(`/months/${selectedMonthId}/expenses`, {
-      ...data,
-      paymentMethodId: data.paymentMethodId || defaultMethod,
-      budgetTemplateId: data.budgetTemplateId ?? null,
-    });
-    invalidateQueriesLater(queryClient, [['months'], ['summary'], ['expenses'], ['cash-flow'], ['reports'], ['bank-accounts']]);
-    form.reset();
-    onOpenChange(false);
-  });
+  const form = useForm<OneOffExpenseInput, unknown, OneOffExpenseValues>({ resolver: zodResolver(oneOffExpenseSchema) });
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) form.reset();
+        onOpenChange(next);
+      }}
+    >
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Nova despesa avulsa</DialogTitle>
@@ -95,32 +76,22 @@ function QuickExpenseDialog({ open, onOpenChange }: { open: boolean; onOpenChang
             </Button>
           </div>
         ) : (
-          <form onSubmit={submit} className="space-y-4">
-            <div className="space-y-2">
-              <Label>Nome</Label>
-              <Input {...form.register('name')} />
-            </div>
-            <div className="space-y-2">
-              <Label>Valor</Label>
-              <FormCurrencyInput control={form.control} name="amount" placeholder="0,00" />
-            </div>
-            <PaymentMethodField
-              methods={methods ?? []}
-              value={form.watch('paymentMethodId') || defaultMethod}
-              onChange={(v) => form.setValue('paymentMethodId', v)}
-            />
-            <CategorySelect
-              kind="expense"
-              scope={form.watch('scope') ?? 'personal'}
-              spaceId={form.watch('spaceId')}
-              value={form.watch('budgetTemplateId')}
-              onChange={(v) => form.setValue('budgetTemplateId', v)}
-            />
-            <EntryExtrasFields form={form} />
-            <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
-              {form.formState.isSubmitting ? 'Salvando…' : 'Salvar'}
-            </Button>
-          </form>
+          <OneOffExpenseForm
+            form={form}
+            methods={methods ?? []}
+            defaultMethod={defaultMethod}
+            submitLabel="Salvar"
+            onSubmit={async (data) => {
+              await api.post(`/months/${selectedMonthId}/expenses`, {
+                ...data,
+                paymentMethodId: data.paymentMethodId || defaultMethod,
+                budgetTemplateId: data.budgetTemplateId ?? null,
+              });
+              invalidateQueriesLater(queryClient, [['months'], ['summary'], ['expenses'], ['cash-flow'], ['reports'], ['bank-accounts']]);
+              form.reset();
+              onOpenChange(false);
+            }}
+          />
         )}
       </DialogContent>
     </Dialog>

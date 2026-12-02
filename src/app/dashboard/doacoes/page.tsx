@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input';
 import { FormCurrencyInput } from '@/components/ui/currency-input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogForm, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { PaymentMethodField } from '@/components/payment-methods/payment-method-field';
 import { ItemActions } from '@/components/despesas/item-actions';
 import { ExpenseCardLayout } from '@/components/despesas/expense-card-layout';
@@ -52,7 +52,10 @@ function DonationForm({
   submitLabel: string;
 }) {
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+    <DialogForm
+      onSubmit={form.handleSubmit(onSubmit)}
+      footer={<Button type="submit" className="w-full">{submitLabel}</Button>}
+    >
       <div className="space-y-2">
         <Label>Instituição / destinatário</Label>
         <Input placeholder="Ex: Instituto X, Igreja Y" {...form.register('name')} />
@@ -89,8 +92,7 @@ function DonationForm({
         <Label htmlFor="carryForward">Repetir todo mês</Label>
       </div>
       <EntryExtrasFields form={form} recurring={form.watch('carryForward')} />
-      <Button type="submit" className="w-full">{submitLabel}</Button>
-    </form>
+    </DialogForm>
   );
 }
 

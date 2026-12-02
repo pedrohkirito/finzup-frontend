@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FormCurrencyInput } from '@/components/ui/currency-input';
 import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogForm, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CreditPaymentToggle } from '@/components/despesas/credit-payment-toggle';
 import { ItemActions } from '@/components/despesas/item-actions';
@@ -39,6 +39,7 @@ import { PageHeader } from '@/components/layout/page-header';
 import { SnowballDebtsCard } from '@/components/baby-steps/snowball-debts-card';
 import { useBabySteps } from '@/hooks/use-baby-steps';
 import { CategorySelect } from '@/components/finance/category-select';
+import { OneOffExpenseForm, oneOffExpenseSchema, type OneOffExpenseInput, type OneOffExpenseValues } from '@/components/despesas/one-off-expense-form';
 import { EntryExtrasFields, entryExtrasFormShape, extrasFormValues } from '@/components/finance/entry-extras-fields';
 import { EntryExtrasMeta } from '@/components/finance/entry-extras-meta';
 import { CategoryChip, DatedEntryList, EmptyEntries, SignedAmount } from '@/components/finance/dated-entry-list';
@@ -68,13 +69,6 @@ function isExpenseTab(value: string | null): value is ExpenseTab {
   return EXPENSE_TABS.some((tab) => tab.value === value);
 }
 
-const expenseSchema = z.object({
-  name: z.string().min(1),
-  amount: z.coerce.number().positive(),
-  paymentMethodId: z.string().optional(),
-  budgetTemplateId: z.string().uuid().optional().nullable(),
-  ...entryExtrasFormShape,
-});
 
 const installmentSchema = z
   .object({
@@ -192,7 +186,7 @@ export default function DespesasPage() {
     enabled: !!selectedMonthId,
   });
 
-  const expenseForm = useForm({ resolver: zodResolver(expenseSchema) });
+  const expenseForm = useForm<OneOffExpenseInput, unknown, OneOffExpenseValues>({ resolver: zodResolver(oneOffExpenseSchema) });
   const fixedTemplateForm = useForm({ resolver: zodResolver(fixedTemplateSchema) });
   const installmentForm = useForm({ resolver: zodResolver(installmentSchema), defaultValues: { installmentsPaid: 0 } });
   const subscriptionForm = useForm({ resolver: zodResolver(subscriptionSchema) });
@@ -277,7 +271,7 @@ export default function DespesasPage() {
       )}
 
       <Tabs value={expenseTab} onValueChange={(value) => isExpenseTab(value) && setExpenseTab(value)}>
-        <TabsList className="h-auto w-full justify-start overflow-x-auto">
+        <TabsList>
           {EXPENSE_TABS.map((tab) => (
             <TabsTrigger key={tab.value} value={tab.value}>
               {tab.label}
@@ -293,8 +287,12 @@ export default function DespesasPage() {
             </DialogTrigger>
             <DialogContent>
               <DialogHeader><DialogTitle>Nova despesa avulsa</DialogTitle></DialogHeader>
-              <form
-                onSubmit={expenseForm.handleSubmit(async (data) => {
+              <OneOffExpenseForm
+                form={expenseForm}
+                methods={methods ?? []}
+                defaultMethod={defaultMethod}
+                submitLabel="Salvar"
+                onSubmit={async (data) => {
                   await api.post(`/months/${selectedMonthId}/expenses`, {
                     ...data,
                     paymentMethodId: data.paymentMethodId || defaultMethod,
@@ -303,26 +301,8 @@ export default function DespesasPage() {
                   invalidate();
                   expenseForm.reset();
                   setDialog(null);
-                })}
-                className="space-y-4"
-              >
-                <div className="space-y-2"><Label>Nome</Label><Input {...expenseForm.register('name')} /></div>
-                <div className="space-y-2"><Label>Valor</Label><FormCurrencyInput control={expenseForm.control} name="amount" placeholder="0,00" /></div>
-                <PaymentMethodField
-                  methods={methods ?? []}
-                  value={expenseForm.watch('paymentMethodId') || defaultMethod}
-                  onChange={(v) => expenseForm.setValue('paymentMethodId', v)}
-                />
-                <CategorySelect
-                  kind="expense"
-                  scope={expenseForm.watch('scope') ?? 'personal'}
-                  spaceId={expenseForm.watch('spaceId')}
-                  value={expenseForm.watch('budgetTemplateId')}
-                  onChange={(v) => expenseForm.setValue('budgetTemplateId', v)}
-                />
-                <EntryExtrasFields form={expenseForm} />
-                <Button type="submit" className="w-full">Salvar</Button>
-              </form>
+                }}
+              />
             </DialogContent>
           </Dialog>
           )}
@@ -415,7 +395,7 @@ export default function DespesasPage() {
             </DialogTrigger>
               <DialogContent>
                 <DialogHeader><DialogTitle>Nova despesa fixa</DialogTitle></DialogHeader>
-                <form
+                <DialogForm
                   onSubmit={fixedTemplateForm.handleSubmit(async (data) => {
                     await api.post('/fixed-expense-templates', {
                       ...data,
@@ -426,8 +406,9 @@ export default function DespesasPage() {
                     fixedTemplateForm.reset();
                     setDialog(null);
                   })}
-                  className="space-y-4"
-                >
+                footer={<Button type="submit" className="w-full">Salvar</Button>}
+              >
+
                   <div className="space-y-2"><Label>Nome</Label><Input placeholder="Ex: Aluguel" {...fixedTemplateForm.register('name')} /></div>
                   <div className="space-y-2"><Label>Valor padrão (R$)</Label><FormCurrencyInput control={fixedTemplateForm.control} name="defaultAmount" placeholder="0,00" /></div>
                   {methods && (
@@ -445,8 +426,7 @@ export default function DespesasPage() {
                   onChange={(v) => fixedTemplateForm.setValue('budgetTemplateId', v)}
                 />
                   <EntryExtrasFields form={fixedTemplateForm} recurring />
-                  <Button type="submit" className="w-full">Salvar</Button>
-                </form>
+              </DialogForm>
               </DialogContent>
             </Dialog>
           {fixed?.length === 0 && (
@@ -542,7 +522,7 @@ export default function DespesasPage() {
             </DialogTrigger>
             <DialogContent>
               <DialogHeader><DialogTitle>Parcelamento no cartão</DialogTitle></DialogHeader>
-              <form
+              <DialogForm
                 onSubmit={installmentForm.handleSubmit(async (data) => {
                   await api.post('/installment-plans', {
                     ...data,
@@ -553,8 +533,9 @@ export default function DespesasPage() {
                   installmentForm.reset();
                   setDialog(null);
                 })}
-                className="space-y-4"
+                footer={<Button type="submit" className="w-full" disabled={!installmentForm.watch('paymentMethodId')}>Salvar</Button>}
               >
+
                 <div className="space-y-2"><Label>Nome</Label><Input {...installmentForm.register('name')} /></div>
                 <div className="space-y-2"><Label>Total de parcelas</Label><Input type="number" {...installmentForm.register('totalInstallments')} /></div>
                 <div className="space-y-2"><Label>Valor da parcela</Label><FormCurrencyInput control={installmentForm.control} name="installmentAmount" placeholder="0,00" /></div>
@@ -575,8 +556,7 @@ export default function DespesasPage() {
                   onChange={(v) => installmentForm.setValue('budgetTemplateId', v)}
                 />
                 <EntryExtrasFields form={installmentForm} recurring />
-                <Button type="submit" className="w-full" disabled={!installmentForm.watch('paymentMethodId')}>Salvar</Button>
-              </form>
+              </DialogForm>
             </DialogContent>
           </Dialog>
           )}
@@ -683,7 +663,7 @@ export default function DespesasPage() {
             </DialogTrigger>
             <DialogContent>
               <DialogHeader><DialogTitle>Nova assinatura</DialogTitle></DialogHeader>
-              <form
+              <DialogForm
                 onSubmit={subscriptionForm.handleSubmit(async (data) => {
                   await api.post('/subscriptions', {
                     ...data,
@@ -693,8 +673,9 @@ export default function DespesasPage() {
                   subscriptionForm.reset();
                   setDialog(null);
                 })}
-                className="space-y-4"
+                footer={<Button type="submit" className="w-full">Salvar</Button>}
               >
+
                 <div className="space-y-2"><Label>Nome</Label><Input {...subscriptionForm.register('name')} /></div>
                 <div className="space-y-2"><Label>Valor mensal</Label><FormCurrencyInput control={subscriptionForm.control} name="amount" placeholder="0,00" /></div>
                 <PaymentMethodField
@@ -710,8 +691,7 @@ export default function DespesasPage() {
                   onChange={(v) => subscriptionForm.setValue('budgetTemplateId', v)}
                 />
                 <EntryExtrasFields form={subscriptionForm} recurring />
-                <Button type="submit" className="w-full">Salvar</Button>
-              </form>
+              </DialogForm>
             </DialogContent>
           </Dialog>
 
@@ -814,15 +794,16 @@ export default function DespesasPage() {
             </DialogTrigger>
             <DialogContent>
               <DialogHeader><DialogTitle>Novo financiamento</DialogTitle></DialogHeader>
-              <form
+              <DialogForm
                 onSubmit={financingForm.handleSubmit(async (data) => {
                   await api.post('/financings', data);
                   invalidate();
                   financingForm.reset();
                   setDialog(null);
                 })}
-                className="space-y-4"
+                footer={<Button type="submit" className="w-full">Salvar</Button>}
               >
+
                 <div className="space-y-2"><Label>Nome</Label><Input {...financingForm.register('name')} /></div>
                 <div className="space-y-2"><Label>Valor da parcela</Label><FormCurrencyInput control={financingForm.control} name="installmentAmount" placeholder="0,00" /></div>
                 <div className="space-y-2"><Label>Total de parcelas</Label><Input type="number" {...financingForm.register('totalInstallments')} /></div>
@@ -834,8 +815,7 @@ export default function DespesasPage() {
                   onChange={(v) => financingForm.setValue('paymentMethodId', v)}
                 />
                 <EntryExtrasFields form={financingForm} recurring />
-                <Button type="submit" className="w-full">Salvar</Button>
-              </form>
+              </DialogForm>
             </DialogContent>
           </Dialog>
 
@@ -957,8 +937,12 @@ export default function DespesasPage() {
           <DialogHeader><DialogTitle>Editar despesa</DialogTitle></DialogHeader>
 
           {editTarget?.type === 'one_off' && (
-            <form
-              onSubmit={expenseForm.handleSubmit(async (data) => {
+            <OneOffExpenseForm
+              form={expenseForm}
+              methods={methods ?? []}
+              defaultMethod={defaultMethod}
+              submitLabel="Salvar alterações"
+              onSubmit={async (data) => {
                 await api.patch(`/months/${selectedMonthId}/expenses/${editTarget.id}`, {
                   ...data,
                   paymentMethodId: data.paymentMethodId || defaultMethod,
@@ -966,30 +950,12 @@ export default function DespesasPage() {
                 });
                 invalidate();
                 setEditTarget(null);
-              })}
-              className="space-y-4"
-            >
-              <div className="space-y-2"><Label>Nome</Label><Input {...expenseForm.register('name')} /></div>
-              <div className="space-y-2"><Label>Valor</Label><FormCurrencyInput control={expenseForm.control} name="amount" placeholder="0,00" /></div>
-              <PaymentMethodField
-                methods={methods ?? []}
-                value={expenseForm.watch('paymentMethodId') || defaultMethod}
-                onChange={(v) => expenseForm.setValue('paymentMethodId', v)}
-              />
-              <CategorySelect
-                  kind="expense"
-                  scope={expenseForm.watch('scope') ?? 'personal'}
-                  spaceId={expenseForm.watch('spaceId')}
-                  value={expenseForm.watch('budgetTemplateId')}
-                  onChange={(v) => expenseForm.setValue('budgetTemplateId', v)}
-                />
-              <EntryExtrasFields form={expenseForm} />
-              <Button type="submit" className="w-full">Salvar alterações</Button>
-            </form>
+              }}
+            />
           )}
 
           {editTarget?.type === 'fixed' && (
-            <form
+            <DialogForm
               onSubmit={fixedTemplateForm.handleSubmit(async (data) => {
                 await api.patch(`/fixed-expense-templates/${editTarget.id}`, {
                   ...data,
@@ -999,8 +965,9 @@ export default function DespesasPage() {
                 invalidate();
                 setEditTarget(null);
               })}
-              className="space-y-4"
-            >
+                footer={<Button type="submit" className="w-full">Salvar alterações</Button>}
+              >
+
               <div className="space-y-2"><Label>Nome</Label><Input {...fixedTemplateForm.register('name')} /></div>
               <div className="space-y-2"><Label>Valor padrão (R$)</Label><FormCurrencyInput control={fixedTemplateForm.control} name="defaultAmount" placeholder="0,00" /></div>
               <PaymentMethodField
@@ -1016,12 +983,11 @@ export default function DespesasPage() {
                   onChange={(v) => fixedTemplateForm.setValue('budgetTemplateId', v)}
                 />
               <EntryExtrasFields form={fixedTemplateForm} recurring />
-              <Button type="submit" className="w-full">Salvar alterações</Button>
-            </form>
+              </DialogForm>
           )}
 
           {editTarget?.type === 'installment' && (
-            <form
+            <DialogForm
               onSubmit={installmentForm.handleSubmit(async (data) => {
                 await api.patch(`/installment-plans/${editTarget.id}`, {
                   ...data,
@@ -1030,8 +996,9 @@ export default function DespesasPage() {
                 invalidate();
                 setEditTarget(null);
               })}
-              className="space-y-4"
-            >
+                footer={<Button type="submit" className="w-full" disabled={!installmentForm.watch('paymentMethodId')}>Salvar alterações</Button>}
+              >
+
               <div className="space-y-2"><Label>Nome</Label><Input {...installmentForm.register('name')} /></div>
               <div className="space-y-2"><Label>Total de parcelas</Label><Input type="number" {...installmentForm.register('totalInstallments')} /></div>
               <div className="space-y-2"><Label>Valor da parcela</Label><FormCurrencyInput control={installmentForm.control} name="installmentAmount" placeholder="0,00" /></div>
@@ -1052,12 +1019,11 @@ export default function DespesasPage() {
                   onChange={(v) => installmentForm.setValue('budgetTemplateId', v)}
                 />
               <EntryExtrasFields form={installmentForm} recurring />
-              <Button type="submit" className="w-full" disabled={!installmentForm.watch('paymentMethodId')}>Salvar alterações</Button>
-            </form>
+              </DialogForm>
           )}
 
           {editTarget?.type === 'subscription' && (
-            <form
+            <DialogForm
               onSubmit={subscriptionForm.handleSubmit(async (data) => {
                 await api.patch(`/subscriptions/${editTarget.id}`, {
                   ...data,
@@ -1066,8 +1032,9 @@ export default function DespesasPage() {
                 invalidate();
                 setEditTarget(null);
               })}
-              className="space-y-4"
-            >
+                footer={<Button type="submit" className="w-full">Salvar alterações</Button>}
+              >
+
               <div className="space-y-2"><Label>Nome</Label><Input {...subscriptionForm.register('name')} /></div>
               <div className="space-y-2"><Label>Valor mensal</Label><FormCurrencyInput control={subscriptionForm.control} name="amount" placeholder="0,00" /></div>
               <PaymentMethodField
@@ -1083,19 +1050,19 @@ export default function DespesasPage() {
                   onChange={(v) => subscriptionForm.setValue('budgetTemplateId', v)}
                 />
               <EntryExtrasFields form={subscriptionForm} recurring />
-              <Button type="submit" className="w-full">Salvar alterações</Button>
-            </form>
+              </DialogForm>
           )}
 
           {editTarget?.type === 'financing' && (
-            <form
+            <DialogForm
               onSubmit={financingForm.handleSubmit(async (data) => {
                 await api.patch(`/financings/${editTarget.id}`, data);
                 invalidate();
                 setEditTarget(null);
               })}
-              className="space-y-4"
-            >
+                footer={<Button type="submit" className="w-full">Salvar alterações</Button>}
+              >
+
               <div className="space-y-2"><Label>Nome</Label><Input {...financingForm.register('name')} /></div>
               <div className="space-y-2"><Label>Valor da parcela</Label><FormCurrencyInput control={financingForm.control} name="installmentAmount" placeholder="0,00" /></div>
               <div className="space-y-2"><Label>Total de parcelas</Label><Input type="number" {...financingForm.register('totalInstallments')} /></div>
@@ -1107,8 +1074,7 @@ export default function DespesasPage() {
                 onChange={(v) => financingForm.setValue('paymentMethodId', v)}
               />
               <EntryExtrasFields form={financingForm} recurring />
-              <Button type="submit" className="w-full">Salvar alterações</Button>
-            </form>
+              </DialogForm>
           )}
         </DialogContent>
       </Dialog>
