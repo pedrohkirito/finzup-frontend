@@ -4,115 +4,69 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import { BudgetProgress, budgetTone } from '@/components/finance/budget-progress';
 import { financeTones } from '@/lib/finance-tones';
-import { formatCurrency, cn } from '@/lib/utils';
+import { formatCurrency, formatMonthTitle, cn } from '@/lib/utils';
 import type { BudgetSummary, MonthSummary } from '@/types';
+import { CategoryBudgetCard } from '@/components/categories/category-budget-card';
+import { SpendingOverview } from '@/components/categories/spending-overview';
+import { categoryColorFromId, sortByRelevance } from '@/lib/category-visuals';
 import { budgetTerms, useBusinessView } from '@/hooks/use-finance-scope';
-import { TrendingUp, TrendingDown, Wallet, CreditCard, PiggyBank, Heart, Target, ChevronRight } from 'lucide-react';
+import { TrendingUp, TrendingDown, Wallet, CreditCard, PiggyBank, Heart, ChevronRight } from 'lucide-react';
 import {
   BalanceDetailDialog,
-  BudgetDetailDialog,
   SummaryDetailDialog,
 } from '@/components/dashboard/summary-detail-dialog';
 
 function BudgetSection({
   budgets,
-  onOpen,
+  monthTitle,
 }: {
   budgets: BudgetSummary[];
-  onOpen: (budget: BudgetSummary) => void;
+  monthTitle: string;
 }) {
-  const sorted = [...budgets].sort((a, b) => {
-    if (a.overBudget !== b.overBudget) return a.overBudget ? -1 : 1;
-    return b.progress - a.progress;
-  });
   const business = useBusinessView();
-  const totalLimit = sorted.reduce((sum, budget) => sum + budget.limit, 0);
-  const totalSpent = sorted.reduce((sum, budget) => sum + budget.spent, 0);
-  const totalRemaining = totalLimit - totalSpent;
-  const overCount = sorted.filter((budget) => budget.overBudget).length;
   const budgetsTitle = budgetTerms(business).title;
+  const sorted = sortByRelevance(budgets, (b) => b, (b) => b.name);
+  const withLimit = budgets.filter((b) => b.limit > 0);
+  const totalLimit = withLimit.reduce((sum, b) => sum + b.limit, 0);
+  const totalSpent = withLimit.reduce((sum, b) => sum + b.spent, 0);
+  const donutRows = budgets.map((b) => ({
+    id: b.id,
+    name: b.name,
+    value: b.spent,
+    color: categoryColorFromId(b.id),
+  }));
 
   return (
     <section className="space-y-3">
-      <div className="flex items-start justify-between gap-3 px-0.5">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <Target className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-            <h2 className="text-sm font-semibold text-slate-800 dark:text-slate-100">{budgetsTitle}</h2>
-          </div>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            <span className="font-medium text-slate-700 dark:text-slate-300">{formatCurrency(totalSpent)}</span>
-            {' de '}
-            {formatCurrency(totalLimit)}
-            {' · '}
-            <span className={totalRemaining < 0 ? 'text-red-500 dark:text-red-400' : 'text-brand-green-700 dark:text-brand-green-400'}>
-              {formatCurrency(Math.abs(totalRemaining))} {totalRemaining < 0 ? 'acima' : 'restantes'}
-            </span>
-            {overCount > 0 && (
-              <>
-                {' · '}
-                <span className="text-red-500 dark:text-red-400">
-                  {overCount} {overCount === 1 ? 'estourado' : 'estourados'}
-                </span>
-              </>
-            )}
-          </p>
-        </div>
-        <Link
-          href="/dashboard/categorias"
-          className="-my-3 flex min-h-11 shrink-0 items-center gap-0.5 text-xs md:my-0 md:mt-0.5 md:min-h-0 font-medium text-slate-500 transition-colors hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
-        >
-          Ver todos
-          <ChevronRight className="h-3.5 w-3.5" />
-        </Link>
-      </div>
+      <SpendingOverview
+        rows={donutRows}
+        totalLimit={totalLimit}
+        limitedSpent={totalSpent}
+        monthTitle={monthTitle}
+        actions={
+          <Link
+            href="/dashboard/categorias"
+            className="-my-3 flex min-h-11 shrink-0 items-center gap-0.5 text-xs font-medium text-slate-500 transition-colors hover:text-slate-800 md:my-0 dark:text-slate-400 dark:hover:text-slate-200"
+          >
+            Ver todos
+            <ChevronRight className="h-3.5 w-3.5" />
+          </Link>
+        }
+      />
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        {sorted.map((budget) => {
-          const tone = budgetTone(budget.progress, budget.overBudget);
-          const entryCount = budget.entries?.length ?? 0;
-
-          return (
-            <Card
-              key={budget.id}
-              className={cn(
-                'cursor-pointer p-4 transition-colors hover:bg-slate-50 dark:hover:bg-white/[0.06]',
-                sorted.length === 1 && 'sm:col-span-2',
-              )}
-              onClick={() => onOpen(budget)}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex min-w-0 items-start gap-3">
-                  <div className={cn('icon-chip', tone.chip)}>
-                    <Target className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{budget.name}</p>
-                    <p className="mt-0.5 text-xs text-slate-400">
-                      {entryCount === 0
-                        ? 'Nenhum gasto'
-                        : `${entryCount} ${entryCount === 1 ? 'gasto' : 'gastos'}`}
-                    </p>
-                  </div>
-                </div>
-                <span className={cn('shrink-0 text-sm font-bold tabular-nums', tone.percent)}>
-                  {budget.progress.toFixed(0)}%
-                </span>
-              </div>
-
-              <BudgetProgress
-                className="mt-4"
-                spent={budget.spent}
-                limit={budget.limit}
-                progress={budget.progress}
-                overBudget={budget.overBudget}
-                showPercent={false}
-              />
-            </Card>
-          );
-        })}
+      <h2 className="px-0.5 text-sm font-semibold text-slate-800 dark:text-slate-100">{budgetsTitle}</h2>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {sorted.map((budget) => (
+          <CategoryBudgetCard
+            key={budget.id}
+            name={budget.name}
+            spent={budget.spent}
+            limit={budget.limit}
+            color={categoryColorFromId(budget.id)}
+            href={`/dashboard/categorias/${budget.id}`}
+          />
+        ))}
       </div>
     </section>
   );
@@ -129,7 +83,6 @@ type DialogKey =
 
 export function SummaryCards({ summary }: { summary: MonthSummary }) {
   const [openDialog, setOpenDialog] = useState<DialogKey>(null);
-  const [openBudget, setOpenBudget] = useState<BudgetSummary | null>(null);
 
   const items = summary.items ?? { incomes: [], expenses: [], donations: [], investments: [] };
   const creditCardItems = summary.creditCardBill.items ?? [];
@@ -296,7 +249,7 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
         </Card>
 
         {hasBudgets && (
-          <BudgetSection budgets={summary.budgets!} onOpen={setOpenBudget} />
+          <BudgetSection budgets={summary.budgets!} monthTitle={formatMonthTitle(summary.month.year, summary.month.month)} />
         )}
       </div>
 
@@ -363,13 +316,6 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
         emptyMessage="Nenhum aporte registrado"
       />
 
-      {openBudget && (
-        <BudgetDetailDialog
-          open={!!openBudget}
-          onOpenChange={(open) => !open && setOpenBudget(null)}
-          budget={openBudget}
-        />
-      )}
     </>
   );
 }
