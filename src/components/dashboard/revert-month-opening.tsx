@@ -36,11 +36,20 @@ export function canRevertMonthOpening(month: FinancialMonth, months: FinancialMo
 export function RevertMonthOpeningButton({
   month,
   months,
+  open: openProp,
+  onOpenChange,
+  hideTrigger = false,
 }: {
   month: FinancialMonth;
   months: FinancialMonth[];
+  /** Controle externo (menu "⋯" no celular). Sem isso, o botão abre o diálogo sozinho. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [openState, setOpenState] = useState(false);
+  const open = openProp ?? openState;
+  const setOpen = (next: boolean) => (onOpenChange ? onOpenChange(next) : setOpenState(next));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const queryClient = useQueryClient();
@@ -76,12 +85,14 @@ export function RevertMonthOpeningButton({
 
   return (
     <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (!next) setError(null); }}>
-      <DialogTrigger asChild>
+      {!hideTrigger && (
+        <DialogTrigger asChild>
         <Button variant="outline" size="sm" className="h-11 px-2.5 md:h-8 text-red-700 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300">
           <span className="sm:hidden">Desfazer</span>
           <span className="hidden sm:inline">Desfazer abertura</span>
         </Button>
       </DialogTrigger>
+      )}
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Desfazer abertura{label ? ` de ${label}` : ''}?</DialogTitle>

@@ -30,6 +30,18 @@ export function formatMonth(year: number, month: number): string {
   return date.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
 }
 
+/** Título do mês com só a primeira letra maiúscula: "Dezembro de 2026". */
+export function formatMonthTitle(year: number, month: number): string {
+  const text = formatMonth(year, month);
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** Mês curto para telas estreitas: "dez/2026". */
+export function formatMonthShort(year: number, month: number): string {
+  const name = new Date(year, month - 1, 1).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
+  return `${name}/${year}`;
+}
+
 export function isNavLinkActive(pathname: string, href: string): boolean {
   if (href === '/dashboard') {
     return pathname === '/dashboard';

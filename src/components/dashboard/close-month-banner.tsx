@@ -33,8 +33,21 @@ interface ClosePreview {
   } | null;
 }
 
-export function CloseMonthBanner({ month }: { month: FinancialMonth }) {
-  const [open, setOpen] = useState(false);
+export function CloseMonthBanner({
+  month,
+  open: openProp,
+  onOpenChange,
+  hideTrigger = false,
+}: {
+  month: FinancialMonth;
+  /** Controle externo (menu "⋯" no celular). Sem isso, o botão abre o diálogo sozinho. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
+}) {
+  const [openState, setOpenState] = useState(false);
+  const open = openProp ?? openState;
+  const setOpen = (next: boolean) => (onOpenChange ? onOpenChange(next) : setOpenState(next));
   const [loading, setLoading] = useState(false);
   const queryClient = useQueryClient();
 
@@ -83,11 +96,13 @@ export function CloseMonthBanner({ month }: { month: FinancialMonth }) {
   if (month.status === 'closed') {
     return (
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogTrigger asChild>
-          <Button variant="outline" size="sm" className="h-11 px-2.5 md:h-8">
-            Reabrir
-          </Button>
-        </DialogTrigger>
+        {!hideTrigger && (
+          <DialogTrigger asChild>
+            <Button variant="outline" size="sm" className="h-11 px-2.5 md:h-8">
+              Reabrir
+            </Button>
+          </DialogTrigger>
+        )}
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Reabrir mês</DialogTitle>
@@ -106,11 +121,13 @@ export function CloseMonthBanner({ month }: { month: FinancialMonth }) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="h-11 px-2.5 md:h-8">
-          Fechar mês
-        </Button>
-      </DialogTrigger>
+      {!hideTrigger && (
+        <DialogTrigger asChild>
+          <Button variant="outline" size="sm" className="h-11 px-2.5 md:h-8">
+            Fechar mês
+          </Button>
+        </DialogTrigger>
+      )}
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Confirmar fechamento do mês</DialogTitle>
