@@ -45,6 +45,37 @@ export interface FinancialMonth {
   closedAt: string | null;
 }
 
+export interface RevertOpeningPreview {
+  canRevert: boolean;
+  reason: string | null;
+  message: string | null;
+  month: { id: string; year: number; month: number; label: string } | null;
+  previousMonth: { id: string; year: number; month: number; status: 'open' | 'closed'; label: string } | null;
+  willReopenPrevious: boolean;
+  requiresConfirmation: boolean;
+  userCreated: { kind: string; id: string; name: string; reason: string }[];
+  automaticCounts: {
+    incomes: number;
+    donations: number;
+    fixedExpenses: number;
+    investments: number;
+    transfers: number;
+    installments: number;
+    subscriptions: number;
+    financings: number;
+    budgets: number;
+    investmentGoal: boolean;
+    settlement: boolean;
+  } | null;
+  plansToDelete: { id: string; name: string }[];
+}
+
+export interface RevertOpeningResult {
+  deletedMonth: { id: string; year: number; month: number; label: string };
+  previousMonth: FinancialMonth;
+  willReopenPrevious: boolean;
+}
+
 export interface PaymentMethod {
   id: string;
   name: string;

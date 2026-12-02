@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { formatCurrency } from '@/lib/utils';
 import type { FinancialMonth } from '@/types';
+import { RevertMonthOpeningButton } from '@/components/dashboard/revert-month-opening';
 
 interface ClosePreview {
   incomesToCarry: { id: string; name: string; amount: string | number }[];
@@ -202,6 +203,11 @@ export function CloseMonthControl() {
   const { data: months } = useMonths();
   const { selectedMonthId } = useMonthStore();
   const month = months?.find((item) => item.id === selectedMonthId);
-  if (!month) return null;
-  return <CloseMonthBanner month={month} />;
+  if (!month || !months) return null;
+  return (
+    <>
+      <RevertMonthOpeningButton month={month} months={months} />
+      <CloseMonthBanner month={month} />
+    </>
+  );
 }
