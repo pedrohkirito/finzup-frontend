@@ -276,6 +276,34 @@ export interface MonthBudget {
   entries: CategoryEntry[];
 }
 
+export type IncomePlanStatus = 'sem_receita' | 'saudavel' | 'apertado' | 'acima';
+
+export interface IncomePlanSource {
+  /** Nulo = receitas sem categoria. */
+  id: string | null;
+  name: string;
+  amount: number;
+  count: number;
+  included: boolean;
+}
+
+/** Orçamento x Receitas do mês: receita selecionada, soma dos limites e gasto. */
+export interface IncomePlan {
+  spaceId: string;
+  settings: { excludedCategoryIds: string[]; includeUncategorized: boolean };
+  /** Todas as receitas entram (nada foi desmarcado). */
+  isDefault: boolean;
+  sources: IncomePlanSource[];
+  income: number;
+  budgeted: number;
+  spent: number;
+  /** Receita menos a soma dos limites; negativo quando os limites passam da receita. */
+  unbudgeted: number;
+  commitmentPercent: number;
+  spentPercent: number;
+  status: IncomePlanStatus;
+}
+
 export type SuggestionConfidence = 'high' | 'medium' | 'low';
 
 export interface BudgetSuggestionItem {
