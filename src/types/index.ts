@@ -85,6 +85,8 @@ export interface PaymentMethod {
   dueDay?: number | null;
   /** Dia de fechamento da fatura (só cartão de crédito). Compras depois entram no mês seguinte. */
   closingDay?: number | null;
+  /** Como as compras do cartão entram no fluxo de caixa: mês da compra (padrão) ou mês da fatura. */
+  cashFlowMode?: 'purchase_month' | 'bill_month';
 }
 
 /** PF (`personal`) ou PJ (`business`). */

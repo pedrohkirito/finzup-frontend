@@ -291,13 +291,24 @@ export default function FluxoDeCaixaPage() {
       <p className="text-xs text-slate-400">
         <details>
           <summary className="cursor-pointer">Como a fatura do cartão entra no saldo</summary>
-          <p className="mt-1">
-            Compras no cartão entram como uma saída no vencimento da fatura (cadastre o vencimento em{' '}
-            <Link href="/dashboard/configuracoes" className="underline hover:text-slate-600 dark:hover:text-slate-200">
-              Configurações
-            </Link>
-            ). O saldo final aqui pode ser menor que o do Resumo, que deixa a fatura em aberto.
-          </p>
+          <span className="mt-1 block space-y-1">
+            <span className="block">
+              As compras no cartão saem do caixa como uma única fatura, no dia do vencimento (cadastre fechamento e vencimento em{' '}
+              <Link href="/dashboard/configuracoes" className="underline hover:text-slate-600 dark:hover:text-slate-200">
+                Configurações
+              </Link>
+              ). Cada compra conta uma vez só.
+            </span>
+            <span className="block">
+              Em cada cartão você escolhe o mês: <strong>mês da compra</strong> (a fatura entra no mês em que você comprou; compras depois do
+              fechamento vão para o mês seguinte) ou <strong>mês da fatura</strong> (entra no mês em que ela vence de verdade; se vence antes
+              do fechamento, cai no mês seguinte).
+            </span>
+            <span className="block">
+              O que você já marcou como pago sai no dia do pagamento, não como previsão. Cada mês começa do zero, então o saldo aqui pode ser
+              diferente do saldo da sua conta e do Resumo, que deixa a fatura em aberto.
+            </span>
+          </span>
         </details>
       </p>
     </div>
