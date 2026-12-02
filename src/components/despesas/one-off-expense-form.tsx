@@ -1,0 +1,73 @@
+'use client';
+
+import { z } from 'zod';
+import type { UseFormReturn } from 'react-hook-form';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { FormCurrencyInput } from '@/components/ui/currency-input';
+import { Label } from '@/components/ui/label';
+import { DialogForm } from '@/components/ui/dialog';
+import { PaymentMethodField } from '@/components/payment-methods/payment-method-field';
+import { CategorySelect } from '@/components/finance/category-select';
+import { EntryExtrasFields, entryExtrasFormShape } from '@/components/finance/entry-extras-fields';
+import type { PaymentMethod } from '@/types';
+
+export const oneOffExpenseSchema = z.object({
+  name: z.string().min(1),
+  amount: z.coerce.number().positive(),
+  paymentMethodId: z.string().optional(),
+  budgetTemplateId: z.string().uuid().optional().nullable(),
+  ...entryExtrasFormShape,
+});
+
+export type OneOffExpenseValues = z.output<typeof oneOffExpenseSchema>;
+export type OneOffExpenseInput = z.input<typeof oneOffExpenseSchema>;
+
+export function OneOffExpenseForm({
+  form,
+  methods,
+  defaultMethod,
+  onSubmit,
+  submitLabel,
+  submitting,
+}: {
+  form: UseFormReturn<OneOffExpenseInput, unknown, OneOffExpenseValues>;
+  methods: PaymentMethod[];
+  defaultMethod?: string;
+  onSubmit: (data: OneOffExpenseValues) => Promise<void>;
+  submitLabel: string;
+  submitting?: boolean;
+}) {
+  return (
+    <DialogForm
+      onSubmit={form.handleSubmit(onSubmit)}
+      footer={
+        <Button type="submit" className="w-full" disabled={submitting || form.formState.isSubmitting}>
+          {submitting || form.formState.isSubmitting ? 'Salvando…' : submitLabel}
+        </Button>
+      }
+    >
+      <div className="space-y-2">
+        <Label>Nome</Label>
+        <Input {...form.register('name')} />
+      </div>
+      <div className="space-y-2">
+        <Label>Valor</Label>
+        <FormCurrencyInput control={form.control} name="amount" placeholder="0,00" />
+      </div>
+      <PaymentMethodField
+        methods={methods}
+        value={form.watch('paymentMethodId') || defaultMethod}
+        onChange={(v) => form.setValue('paymentMethodId', v)}
+      />
+      <CategorySelect
+        kind="expense"
+        scope={form.watch('scope') ?? 'personal'}
+        spaceId={form.watch('spaceId')}
+        value={form.watch('budgetTemplateId')}
+        onChange={(v) => form.setValue('budgetTemplateId', v)}
+      />
+      <EntryExtrasFields form={form} />
+    </DialogForm>
+  );
+}

@@ -15,7 +15,7 @@ import type { PaymentMethod } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogForm, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { DueDaySelect } from '@/components/payment-methods/due-day-select';
@@ -53,7 +53,7 @@ export function AddPaymentMethodDialog({
         <DialogHeader>
           <DialogTitle>Novo método de pagamento</DialogTitle>
         </DialogHeader>
-        <form
+        <DialogForm
           onSubmit={form.handleSubmit(async (data) => {
             const method = await api.post<PaymentMethod>('/payment-methods', {
               ...data,
@@ -65,7 +65,11 @@ export function AddPaymentMethodDialog({
             form.reset();
             onOpenChange(false);
           })}
-          className="space-y-4"
+          footer={
+            <Button type="submit" className="w-full">
+              Salvar
+            </Button>
+          }
         >
           <div className="space-y-2">
             <Label>Tipo</Label>
@@ -109,10 +113,7 @@ export function AddPaymentMethodDialog({
               </div>
             </div>
           )}
-          <Button type="submit" className="w-full">
-            Salvar
-          </Button>
-        </form>
+        </DialogForm>
       </DialogContent>
     </Dialog>
   );

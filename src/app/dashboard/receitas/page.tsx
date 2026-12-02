@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input';
 import { FormCurrencyInput } from '@/components/ui/currency-input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogForm, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { ItemActions } from '@/components/despesas/item-actions';
 import { CategoryChip, DatedEntryList, EmptyEntries, SignedAmount } from '@/components/finance/dated-entry-list';
 import { formatCurrency } from '@/lib/utils';
@@ -47,7 +47,14 @@ function IncomeForm({
   submitLabel: string;
 }) {
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+    <DialogForm
+      onSubmit={form.handleSubmit(onSubmit)}
+      footer={
+        <Button type="submit" className="w-full">
+          {submitLabel}
+        </Button>
+      }
+    >
       <div className="space-y-2">
         <Label>Nome</Label>
         <Input placeholder="Ex: Salário" {...form.register('name')} />
@@ -59,7 +66,7 @@ function IncomeForm({
       <CategorySelect
         kind="income"
         scope={form.watch('scope') ?? 'personal'}
-                  spaceId={form.watch('spaceId')}
+        spaceId={form.watch('spaceId')}
         value={form.watch('categoryId')}
         onChange={(v) => form.setValue('categoryId', v)}
       />
@@ -72,10 +79,7 @@ function IncomeForm({
         <Label htmlFor="carryForward">Repetir todo mês</Label>
       </div>
       <EntryExtrasFields form={form} recurring={form.watch('carryForward')} />
-      <Button type="submit" className="w-full">
-        {submitLabel}
-      </Button>
-    </form>
+    </DialogForm>
   );
 }
 
