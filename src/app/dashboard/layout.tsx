@@ -14,6 +14,7 @@ import { TrialBanner } from '@/components/billing/trial-banner';
 import { CloseMonthControl } from '@/components/dashboard/close-month-banner';
 import { AssistantHeaderButton } from '@/components/assistant/assistant-header-button';
 import { AssistantProvider } from '@/providers/assistant-provider';
+import { QuickAddProvider } from '@/components/despesas/quick-expense-dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
 function ScreenSpinner() {
@@ -62,6 +63,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return (
     <MonthProvider>
       <AssistantProvider>
+      <QuickAddProvider>
       <div className="flex min-h-screen bg-[#f3f6f8] bg-app-glow dark:bg-[#020618] md:h-screen md:overflow-hidden">
         <Sidebar />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
@@ -96,6 +98,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
         <MobileNav />
       </div>
+      </QuickAddProvider>
       </AssistantProvider>
     </MonthProvider>
   );

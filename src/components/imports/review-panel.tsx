@@ -528,7 +528,7 @@ export function ReviewPanel({ data, onClose }: { data: StatementImport; onClose:
       </Card>
 
       {reviewing && (
-        <div className="fixed inset-x-0 bottom-[4.5rem] z-30 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur md:bottom-0 md:left-64 md:pr-56 dark:border-white/10 dark:bg-slate-950/95">
+        <div className="fixed inset-x-0 bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px))] z-30 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur md:bottom-0 md:left-64 md:pr-56 dark:border-white/10 dark:bg-slate-950/95">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
             <p className="hidden text-xs text-slate-500 sm:block dark:text-slate-400">
               Vai criar {data.summary.expenses} despesa(s), {data.summary.incomes} receita(s)

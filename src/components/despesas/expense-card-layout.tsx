@@ -57,9 +57,9 @@ export function ExpenseCardLayout({
             <div className="shrink-0 text-sm font-semibold tabular-nums">{amount}</div>
           </div>
           {(detail || status || actions) && (
-            <div className="mt-0.5 flex items-center gap-2">
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap">
               {detail && (
-                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 text-xs text-slate-500 dark:text-slate-400">
+                <div className="flex min-w-0 flex-auto flex-wrap items-center gap-x-1.5 text-xs sm:flex-1 text-slate-500 dark:text-slate-400">
                   {meta}
                   {badges}
                   {progress?.label}
