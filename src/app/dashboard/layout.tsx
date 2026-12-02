@@ -65,21 +65,25 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <div className="flex min-h-screen bg-[#f3f6f8] bg-app-glow dark:bg-[#020618] md:h-screen md:overflow-hidden">
         <Sidebar />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 px-3 pt-mobile-header pb-2.5 backdrop-blur-xl md:px-6 md:py-3 dark:border-white/[0.08] dark:bg-[#020618]/80">
-            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
-              <div className="flex min-w-0 items-center gap-2">
+          <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 px-3 pt-mobile-header pb-2 backdrop-blur-xl md:px-6 md:py-3 dark:border-white/[0.08] dark:bg-[#020618]/80">
+            <div className="flex items-center justify-between gap-2 md:flex-wrap md:gap-x-2 md:gap-y-2">
+              <div className="flex shrink-0 items-center gap-2 md:min-w-0">
                 <Logo size={24} className="h-6 w-6 shrink-0 md:hidden dark:hidden" />
                 <Logo variant="isologo" size={22} className="hidden h-5 w-auto shrink-0 dark:block md:dark:hidden" />
-                <p className="truncate text-sm font-semibold text-slate-900 md:hidden dark:text-white">Finzup</p>
+                <span className="sr-only md:hidden">Finzup</span>
                 <p className="hidden truncate text-sm text-slate-600 md:block dark:text-slate-300">
                   Olá, <span className="font-semibold text-slate-900 dark:text-white">{firstName}</span>
                 </p>
               </div>
-              <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
-                <TrialBanner billing={billing} />
-                <SpaceSwitcher className="h-11 w-[9.5rem] min-w-0 sm:w-auto sm:min-w-[11rem] md:h-8" />
+              <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-1.5 sm:gap-2 md:flex-none md:flex-wrap">
+                <div className="hidden md:block">
+                  <TrialBanner billing={billing} />
+                </div>
+                <SpaceSwitcher className="h-11 min-w-0 flex-1 overflow-hidden whitespace-nowrap text-xs sm:w-auto sm:min-w-[11rem] sm:flex-none sm:text-sm md:h-8 [&>span]:min-w-0 [&>span]:truncate" />
                 <MonthPicker compact />
-                <CloseMonthControl />
+                <div className="hidden items-center gap-1.5 md:flex sm:gap-2">
+                  <CloseMonthControl />
+                </div>
                 <AssistantHeaderButton />
               </div>
             </div>

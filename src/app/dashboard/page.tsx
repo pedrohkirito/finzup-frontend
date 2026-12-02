@@ -8,6 +8,9 @@ import { SummaryCards } from '@/components/dashboard/summary-cards';
 import { TipsStrip } from '@/components/dashboard/tips-strip';
 import { SettlementSessionCard } from '@/components/baby-steps/settlement-session';
 import { ScopeBreakdownCard } from '@/components/dashboard/scope-breakdown-card';
+import { MonthActionsMenu } from '@/components/dashboard/month-actions-menu';
+import { TrialBanner } from '@/components/billing/trial-banner';
+import { useAuth } from '@/hooks/use-auth';
 import { useBusinessEnabled, useScopeFilter, useScopeLabel } from '@/hooks/use-finance-scope';
 
 export default function DashboardPage() {
@@ -15,6 +18,7 @@ export default function DashboardPage() {
   const [scope] = useScopeFilter();
   const scopeLabel = useScopeLabel();
   const businessEnabled = useBusinessEnabled();
+  const { data: user } = useAuth();
   const { data: summary, isLoading } = useMonthSummary(selectedMonthId, scope);
 
   if (!selectedMonthId || isLoading) {
@@ -32,7 +36,17 @@ export default function DashboardPage() {
       <PageHeader
         title="Resumo do mês"
         description={scopeLabel ? `Visão geral das suas finanças · ${scopeLabel}` : 'Visão geral das suas finanças'}
-        actions={<ExportButton />}
+        actions={
+          <>
+            {user?.billing && (
+              <div className="md:hidden">
+                <TrialBanner billing={user.billing} />
+              </div>
+            )}
+            <ExportButton />
+            <MonthActionsMenu className="md:hidden" />
+          </>
+        }
       />
       <SettlementSessionCard monthId={selectedMonthId} />
       <SummaryCards summary={summary} />
