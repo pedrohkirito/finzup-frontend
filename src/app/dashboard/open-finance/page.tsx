@@ -446,7 +446,7 @@ function SinceField({ id, value, max, onChange }: { id: string; value: string; m
             }
           }}
           aria-label="A partir de"
-          className="peer absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer"
+          className="peer absolute inset-0 z-10 h-full w-full cursor-pointer text-base opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer"
         />
         <div className="pointer-events-none flex h-10 items-center justify-between rounded-lg border border-slate-200 bg-white px-3 text-sm peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500 dark:border-white/10 dark:bg-white/[0.05] dark:backdrop-blur-md dark:peer-focus-visible:ring-emerald-400/70">
           <span className={value ? 'text-slate-900 dark:text-white' : 'text-slate-400'}>{label}</span>

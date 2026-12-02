@@ -27,7 +27,7 @@ function NumberParam({ param, onCommit, disabled }: { param: MethodParamView; on
     if (clamped !== value) onCommit(clamped);
   };
   return (
-    <div className="flex h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm focus-within:ring-2 focus-within:ring-emerald-500 dark:border-white/10 dark:bg-white/[0.05]">
+    <div className="flex h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-base focus-within:ring-2 focus-within:ring-emerald-500 md:text-sm dark:border-white/10 dark:bg-white/[0.05]">
       <input
         inputMode="decimal"
         aria-label={param.label}

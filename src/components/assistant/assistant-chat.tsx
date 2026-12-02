@@ -587,7 +587,7 @@ export function AssistantChat({
               rows={1}
               placeholder={credits > 0 ? 'Digite sua mensagem…' : 'Sem créditos disponíveis'}
               disabled={loading || credits <= 0}
-              className="max-h-40 min-h-11 min-w-0 flex-1 resize-none overflow-y-auto rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm leading-relaxed text-slate-900 outline-none placeholder:text-slate-400 focus:border-brand-500/50 disabled:opacity-50 scrollbar-none dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-white/[0.06]"
+              className="max-h-40 min-h-11 min-w-0 flex-1 resize-none overflow-y-auto rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-base leading-relaxed text-slate-900 outline-none md:text-sm placeholder:text-slate-400 focus:border-brand-500/50 disabled:opacity-50 scrollbar-none dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-white/[0.06]"
             />
             <Button
               type="submit"
