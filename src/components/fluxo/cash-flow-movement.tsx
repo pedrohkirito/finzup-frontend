@@ -11,6 +11,16 @@ import type { CashFlowMovement } from '@/types';
 const SCOPE_SHORT = { personal: 'PF', business: 'PJ' } as const;
 
 export function MovementAmount({ movement, className }: { movement: CashFlowMovement; className?: string }) {
+  if (movement.source === 'credit_card_bill' && movement.paid) {
+    return (
+      <span className={cn('shrink-0 text-right', className)}>
+        <span className="block font-semibold tabular-nums text-slate-400 dark:text-slate-500">{formatCurrency(movement.amount)}</span>
+        <span className="mt-0.5 block max-w-28 text-[11px] font-normal leading-tight text-slate-400 dark:text-slate-500">
+          já pago, não entra no saldo
+        </span>
+      </span>
+    );
+  }
   if (movement.direction === 'internal') {
     return (
       <span
