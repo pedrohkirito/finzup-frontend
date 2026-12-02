@@ -21,6 +21,7 @@ const checkoutAppearance = {
     colorText: '#0f172a',
     colorDanger: '#ef4444',
     fontFamily: 'system-ui, sans-serif',
+    fontSizeBase: '16px',
     borderRadius: '10px',
     spacingUnit: '3px',
   },

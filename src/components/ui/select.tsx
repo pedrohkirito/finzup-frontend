@@ -12,7 +12,7 @@ export function SelectTrigger({ className, children, ...props }: React.Component
   return (
     <SelectPrimitive.Trigger
       className={cn(
-        'flex h-10 w-full cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:border-white/10 dark:bg-white/[0.05] dark:backdrop-blur-md dark:focus:ring-emerald-400/70',
+        'flex h-10 w-full cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-base focus:outline-none md:text-sm focus:ring-2 focus:ring-emerald-500 dark:border-white/10 dark:bg-white/[0.05] dark:backdrop-blur-md dark:focus:ring-emerald-400/70',
         className,
       )}
       {...props}

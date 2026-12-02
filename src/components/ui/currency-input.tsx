@@ -27,7 +27,7 @@ export const CurrencyInput = React.forwardRef<HTMLInputElement, CurrencyInputPro
     return (
       <div
         className={cn(
-          'flex h-10 w-full items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm ring-offset-white focus-within:outline-none focus-within:ring-2 focus-within:ring-emerald-500 dark:border-white/10 dark:bg-white/[0.05] dark:ring-offset-slate-950 dark:backdrop-blur-md dark:focus-within:ring-emerald-400/70',
+          'flex h-10 w-full items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-base ring-offset-white md:text-sm focus-within:outline-none focus-within:ring-2 focus-within:ring-emerald-500 dark:border-white/10 dark:bg-white/[0.05] dark:ring-offset-slate-950 dark:backdrop-blur-md dark:focus-within:ring-emerald-400/70',
           disabled && 'cursor-not-allowed opacity-50',
           className,
         )}

@@ -347,7 +347,7 @@ function FieldError({ message }: { message?: string }) {
 }
 
 const leanInputClass =
-  'h-11 rounded-xl border-slate-200 bg-slate-50 text-sm shadow-none placeholder:text-slate-400 focus-visible:ring-brand-500 dark:border-slate-700 dark:bg-slate-900 dark:placeholder:text-slate-500';
+  'h-11 rounded-xl border-slate-200 bg-slate-50 text-base shadow-none placeholder:text-slate-400 focus-visible:ring-brand-500 md:text-sm dark:border-slate-700 dark:bg-slate-900 dark:placeholder:text-slate-500';
 
 function CheckoutStep({
   form,

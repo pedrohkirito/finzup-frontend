@@ -53,6 +53,8 @@
 
 html {
   scroll-behavior: smooth;
+  touch-action: manipulation;
+  overflow-x: clip;
 }
 
 body {
@@ -60,6 +62,16 @@ body {
   color: var(--foreground);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* Evita o zoom automático do iOS ao focar campos com fonte menor que 16px. */
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
 }
 
 /* ===== Dark glass fintech — utilities do redesign ===== */

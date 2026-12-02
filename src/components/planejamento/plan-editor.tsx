@@ -84,7 +84,7 @@ function InlinePercentValue({
             setLocalAmount(amountFromPct(base, next));
           }}
           onBlur={() => commit(localAmount)}
-          className="h-10 border-0 bg-transparent px-1 pr-5 text-right text-sm tabular-nums text-slate-500 shadow-none focus:bg-slate-50 focus:shadow-none sm:h-9 dark:text-slate-400 dark:focus:bg-white/[0.06]"
+          className="h-10 border-0 bg-transparent px-1 pr-5 text-right text-base tabular-nums text-slate-500 shadow-none focus:bg-slate-50 focus:shadow-none md:text-sm sm:h-9 dark:text-slate-400 dark:focus:bg-white/[0.06]"
           placeholder="0"
         />
         <span className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-xs text-slate-400">
