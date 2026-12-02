@@ -12,9 +12,12 @@ import { Input } from '@/components/ui/input';
 import { BudgetSuggestionDialog } from '@/components/categories/budget-suggestion-dialog';
 import { CategoryBudgetCard } from '@/components/categories/category-budget-card';
 import { CategoryIcon } from '@/components/categories/category-icon';
+import { IncomeBudgetCard } from '@/components/categories/income-budget-card';
+import { IncomeSourcesDialog } from '@/components/categories/income-sources-dialog';
 import { SpendingOverview } from '@/components/categories/spending-overview';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useIncomePlan } from '@/hooks/use-income-plan';
 import { useMonthStore, useMonths } from '@/hooks/use-month';
 import { useActiveSpaces, useEffectiveSpace } from '@/hooks/use-spaces';
 import {
@@ -424,6 +427,8 @@ export default function CategoriasPage() {
     queryFn: () => api.get<MonthBudget[]>(`/months/${selectedMonthId}/budgets?spaceId=${space!.id}`),
     enabled: !!selectedMonthId && !!space,
   });
+  const { data: incomePlan } = useIncomePlan(selectedMonthId, space?.id);
+  const [incomeOpen, setIncomeOpen] = useState(false);
   const addDefaults = useAddDefaultCategories();
   const update = useUpdateCategory();
   const [showArchived, setShowArchived] = useState(false);
@@ -496,6 +501,10 @@ export default function CategoriasPage() {
         </div>
       ) : (
         <>
+          {incomePlan && (
+            <IncomeBudgetCard plan={incomePlan} monthTitle={monthTitle} onConfigure={() => setIncomeOpen(true)} />
+          )}
+
           <SpendingOverview
             rows={donutRows}
             totalLimit={totalLimit}
@@ -577,6 +586,10 @@ export default function CategoriasPage() {
             </div>
           )}
         </>
+      )}
+
+      {space && (
+        <IncomeSourcesDialog open={incomeOpen} onOpenChange={setIncomeOpen} plan={incomePlan} spaceId={space.id} />
       )}
 
       {space && (
