@@ -62,6 +62,11 @@ export type CltResult = {
     effectiveRatePercent: number;
   } | null;
   parcels?: CltParcel[];
+  vacationUse?: {
+    advance: CltParcel;
+    extra: CltParcel;
+    thirteenthAdvance?: CltParcel;
+  };
   notes: string[];
   sources: string[];
 };
