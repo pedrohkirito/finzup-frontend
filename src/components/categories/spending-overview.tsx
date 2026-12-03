@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -7,10 +8,24 @@ import { cn, formatCurrency } from '@/lib/utils';
 const SIZE = 168;
 const STROKE = 22;
 
-function Donut({ slices, total }: { slices: DonutSlice[]; total: number }) {
+/** Rosca compartilhada pelos gráficos de categorias e de orçamento x receitas. */
+export function CategoryDonut({
+  slices,
+  total,
+  centerLabel,
+  centerValue,
+  ariaLabel,
+}: {
+  slices: DonutSlice[];
+  total: number;
+  centerLabel: string;
+  centerValue: ReactNode;
+  ariaLabel: string;
+}) {
   const radius = (SIZE - STROKE) / 2;
   const circumference = 2 * Math.PI * radius;
   const gap = slices.length > 1 ? 3 : 0;
+  const scale = total > 0 ? total : 1;
 
   return (
     <div className="relative mx-auto shrink-0" style={{ width: SIZE, height: SIZE }}>
@@ -20,12 +35,12 @@ function Donut({ slices, total }: { slices: DonutSlice[]; total: number }) {
         viewBox={`0 0 ${SIZE} ${SIZE}`}
         className="-rotate-90"
         role="img"
-        aria-label={`Gasto por categoria: ${slices.map((s) => `${s.name} ${s.pct.toFixed(0)}%`).join(', ')}`}
+        aria-label={ariaLabel}
       >
         <circle cx={SIZE / 2} cy={SIZE / 2} r={radius} fill="none" strokeWidth={STROKE} className="stroke-slate-100 dark:stroke-white/[0.08]" />
         {slices.map((slice, index) => {
-          const length = (slice.value / total) * circumference;
-          const offset = slices.slice(0, index).reduce((sum, s) => sum + (s.value / total) * circumference, 0);
+          const length = (slice.value / scale) * circumference;
+          const offset = slices.slice(0, index).reduce((sum, s) => sum + (s.value / scale) * circumference, 0);
           const visible = Math.max(length - gap, 0.5);
           return (
             <circle
@@ -43,12 +58,24 @@ function Donut({ slices, total }: { slices: DonutSlice[]; total: number }) {
         })}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
-        <span className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Gasto</span>
+        <span className="text-[11px] font-medium uppercase tracking-wide text-slate-400">{centerLabel}</span>
         <span className="mt-0.5 text-lg font-bold leading-tight tabular-nums text-slate-900 dark:text-white">
-          {formatCurrency(total)}
+          {centerValue}
         </span>
       </div>
     </div>
+  );
+}
+
+function Donut({ slices, total }: { slices: DonutSlice[]; total: number }) {
+  return (
+    <CategoryDonut
+      slices={slices}
+      total={total}
+      centerLabel="Gasto"
+      centerValue={formatCurrency(total)}
+      ariaLabel={`Gasto por categoria: ${slices.map((s) => `${s.name} ${s.pct.toFixed(0)}%`).join(', ')}`}
+    />
   );
 }
 
@@ -90,7 +117,6 @@ export function SpendingOverview({
   monthTitle,
   onSuggest,
   actions,
-  incomeTotal,
 }: {
   rows: { id: string; name: string; value: number; color: string }[];
   totalLimit: number;
@@ -99,16 +125,9 @@ export function SpendingOverview({
   monthTitle: string;
   onSuggest?: () => void;
   actions?: React.ReactNode;
-  /** Receita selecionada na comparação. Se > 0, cada % é gasto / receita; senão, a fatia do gasto total. */
-  incomeTotal?: number;
 }) {
   const slices = buildDonutSlices(rows);
   const total = slices.reduce((sum, s) => sum + s.value, 0);
-  const useIncome = (incomeTotal ?? 0) > 0;
-  const labeled = useIncome
-    ? slices.map((slice) => ({ ...slice, pct: (slice.value / incomeTotal!) * 100 }))
-    : slices;
-  const percentHint = useIncome ? '% da receita' : '% do gasto';
   const remaining = totalLimit - limitedSpent;
   const hasLimits = totalLimit > 0;
 
@@ -117,10 +136,7 @@ export function SpendingOverview({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-base font-semibold text-slate-900 dark:text-white">Para onde foi o dinheiro</h2>
-          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-            {monthTitle}
-            {slices.length > 0 && <span> · {percentHint}</span>}
-          </p>
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{monthTitle}</p>
         </div>
         {actions}
         {onSuggest && (
@@ -132,22 +148,14 @@ export function SpendingOverview({
       </div>
 
       <div className="mt-4 flex flex-col gap-5 sm:flex-row sm:items-center">
-        {labeled.length > 0 ? <Donut slices={labeled} total={total} /> : <EmptyDonut />}
+        {slices.length > 0 ? <Donut slices={slices} total={total} /> : <EmptyDonut />}
         <ul className="min-w-0 flex-1 space-y-2">
-          {labeled.length > 0 && (
-            <li className="flex items-center gap-2.5 text-[11px] font-medium text-slate-400" aria-hidden>
-              <span className="h-2.5 w-2.5 shrink-0" />
-              <span className="min-w-0 flex-1" />
-              <span className="shrink-0">Valor</span>
-              <span className="w-14 shrink-0 text-right">{percentHint}</span>
-            </li>
-          )}
-          {labeled.map((slice) => (
+          {slices.map((slice) => (
             <li key={slice.id} className="flex items-center gap-2.5 text-sm">
               <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: slice.color }} aria-hidden />
               <span className="min-w-0 flex-1 truncate text-slate-700 dark:text-slate-200">{slice.name}</span>
               <span className="shrink-0 tabular-nums text-slate-500 dark:text-slate-400">{formatCurrency(slice.value)}</span>
-              <span className="w-14 shrink-0 text-right text-xs font-semibold tabular-nums text-slate-900 dark:text-white">
+              <span className="w-10 shrink-0 text-right text-xs font-semibold tabular-nums text-slate-900 dark:text-white">
                 {slice.pct < 1 ? '<1%' : `${slice.pct.toFixed(0)}%`}
               </span>
             </li>
