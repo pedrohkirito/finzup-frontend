@@ -21,6 +21,7 @@ import { CreditPaymentToggle } from '@/components/despesas/credit-payment-toggle
 import { ItemActions } from '@/components/despesas/item-actions';
 import { ExpenseCardLayout } from '@/components/despesas/expense-card-layout';
 import { installmentProgressLabel } from '@/components/despesas/installment-progress';
+import { AnticipateInstallmentsSection } from '@/components/despesas/anticipate-installments-dialog';
 import { SortableList } from '@/components/despesas/sortable-list';
 import { PaymentMethodField } from '@/components/payment-methods/payment-method-field';
 import { cn, formatCurrency } from '@/lib/utils';
@@ -140,7 +141,7 @@ export default function DespesasPage() {
   }, [tabParam]);
 
   const invalidate = () =>
-    invalidateQueriesLater(queryClient, [['months'], ['summary'], ['expenses'], ['cash-flow'], ['reports'], ['bank-accounts']]);
+    invalidateQueriesLater(queryClient, [['months'], ['summary'], ['expenses'], ['cash-flow'], ['reports'], ['bank-accounts'], ['installments'], ['baby-steps']]);
 
   const { data: methods } = useQuery({
     queryKey: ['payment-methods'],
@@ -652,7 +653,9 @@ export default function DespesasPage() {
                         }}
                       />
                     }
-                  />
+                  >
+                    <AnticipateInstallmentsSection plan={p} methods={methods ?? []} onChanged={invalidate} />
+                  </ExpenseCardLayout>
                 );
               }}
             </DatedEntryList>
