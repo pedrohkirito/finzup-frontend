@@ -11,6 +11,7 @@ import { CategoryBudgetCard } from '@/components/categories/category-budget-card
 import { SpendingOverview } from '@/components/categories/spending-overview';
 import { categoryColorFromId, sortByRelevance } from '@/lib/category-visuals';
 import { budgetTerms, useBusinessView } from '@/hooks/use-finance-scope';
+import { useIncomePlan } from '@/hooks/use-income-plan';
 import { TrendingUp, TrendingDown, Wallet, CreditCard, PiggyBank, Heart, ChevronRight } from 'lucide-react';
 import {
   BalanceDetailDialog,
@@ -20,10 +21,15 @@ import {
 function BudgetSection({
   budgets,
   monthTitle,
+  monthId,
+  spaceId,
 }: {
   budgets: BudgetSummary[];
   monthTitle: string;
+  monthId?: string;
+  spaceId?: string;
 }) {
+  const { data: incomePlan } = useIncomePlan(monthId, spaceId);
   const business = useBusinessView();
   const budgetsTitle = budgetTerms(business).title;
   const sorted = sortByRelevance(budgets, (b) => b, (b) => b.name);
@@ -44,6 +50,7 @@ function BudgetSection({
         totalLimit={totalLimit}
         limitedSpent={totalSpent}
         monthTitle={monthTitle}
+        incomeTotal={incomePlan?.income}
         actions={
           <Link
             href="/dashboard/categorias"
@@ -249,7 +256,12 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
         </Card>
 
         {hasBudgets && (
-          <BudgetSection budgets={summary.budgets!} monthTitle={formatMonthTitle(summary.month.year, summary.month.month)} />
+          <BudgetSection
+            budgets={summary.budgets!}
+            monthTitle={formatMonthTitle(summary.month.year, summary.month.month)}
+            monthId={summary.month.id}
+            spaceId={summary.space?.id}
+          />
         )}
       </div>
 

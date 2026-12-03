@@ -510,6 +510,7 @@ export default function CategoriasPage() {
             totalLimit={totalLimit}
             limitedSpent={totalSpent}
             monthTitle={monthTitle}
+            incomeTotal={incomePlan?.income}
             onSuggest={() => setSuggestOpen(true)}
           />
 

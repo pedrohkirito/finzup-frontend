@@ -90,6 +90,7 @@ export function SpendingOverview({
   monthTitle,
   onSuggest,
   actions,
+  incomeTotal,
 }: {
   rows: { id: string; name: string; value: number; color: string }[];
   totalLimit: number;
@@ -98,9 +99,16 @@ export function SpendingOverview({
   monthTitle: string;
   onSuggest?: () => void;
   actions?: React.ReactNode;
+  /** Receita selecionada na comparação. Se > 0, cada % é gasto / receita; senão, a fatia do gasto total. */
+  incomeTotal?: number;
 }) {
   const slices = buildDonutSlices(rows);
   const total = slices.reduce((sum, s) => sum + s.value, 0);
+  const useIncome = (incomeTotal ?? 0) > 0;
+  const labeled = useIncome
+    ? slices.map((slice) => ({ ...slice, pct: (slice.value / incomeTotal!) * 100 }))
+    : slices;
+  const percentHint = useIncome ? '% da receita' : '% do gasto';
   const remaining = totalLimit - limitedSpent;
   const hasLimits = totalLimit > 0;
 
@@ -109,7 +117,10 @@ export function SpendingOverview({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-base font-semibold text-slate-900 dark:text-white">Para onde foi o dinheiro</h2>
-          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{monthTitle}</p>
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            {monthTitle}
+            {slices.length > 0 && <span> · {percentHint}</span>}
+          </p>
         </div>
         {actions}
         {onSuggest && (
@@ -121,14 +132,22 @@ export function SpendingOverview({
       </div>
 
       <div className="mt-4 flex flex-col gap-5 sm:flex-row sm:items-center">
-        {slices.length > 0 ? <Donut slices={slices} total={total} /> : <EmptyDonut />}
+        {labeled.length > 0 ? <Donut slices={labeled} total={total} /> : <EmptyDonut />}
         <ul className="min-w-0 flex-1 space-y-2">
-          {slices.map((slice) => (
+          {labeled.length > 0 && (
+            <li className="flex items-center gap-2.5 text-[11px] font-medium text-slate-400" aria-hidden>
+              <span className="h-2.5 w-2.5 shrink-0" />
+              <span className="min-w-0 flex-1" />
+              <span className="shrink-0">Valor</span>
+              <span className="w-14 shrink-0 text-right">{percentHint}</span>
+            </li>
+          )}
+          {labeled.map((slice) => (
             <li key={slice.id} className="flex items-center gap-2.5 text-sm">
               <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: slice.color }} aria-hidden />
               <span className="min-w-0 flex-1 truncate text-slate-700 dark:text-slate-200">{slice.name}</span>
               <span className="shrink-0 tabular-nums text-slate-500 dark:text-slate-400">{formatCurrency(slice.value)}</span>
-              <span className="w-10 shrink-0 text-right text-xs font-semibold tabular-nums text-slate-900 dark:text-white">
+              <span className="w-14 shrink-0 text-right text-xs font-semibold tabular-nums text-slate-900 dark:text-white">
                 {slice.pct < 1 ? '<1%' : `${slice.pct.toFixed(0)}%`}
               </span>
             </li>
