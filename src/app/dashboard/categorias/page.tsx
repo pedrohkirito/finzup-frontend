@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { Input } from '@/components/ui/input';
 import { BudgetSuggestionDialog } from '@/components/categories/budget-suggestion-dialog';
-import { CategoryBudgetCard } from '@/components/categories/category-budget-card';
+import { CategoryBudgetCard, CategoryShareLegend } from '@/components/categories/category-budget-card';
 import { CategoryIcon } from '@/components/categories/category-icon';
 import { IncomeBudgetCard } from '@/components/categories/income-budget-card';
 import { IncomeSourcesDialog } from '@/components/categories/income-sources-dialog';
@@ -47,6 +47,8 @@ function CategoryRow({
   monthId,
   isMonthOpen,
   color,
+  spendShare,
+  incomeShare,
 }: {
   category: Category;
   limitLabel: string;
@@ -54,6 +56,8 @@ function CategoryRow({
   monthId?: string;
   isMonthOpen: boolean;
   color: string;
+  spendShare?: number;
+  incomeShare?: number;
 }) {
   const isExpense = category.kind === 'expense';
   const update = useUpdateCategory();
@@ -270,6 +274,8 @@ function CategoryRow({
         color={color}
         href={`/dashboard/categorias/${category.id}`}
         menu={menu}
+        spendShare={spendShare}
+        incomeShare={incomeShare}
         footer={
           <button
             type="button"
@@ -351,6 +357,8 @@ function CategoryGroup({
   monthId,
   isMonthOpen,
   colorOf,
+  spendTotal,
+  income,
 }: {
   title: string;
   kind: CategoryKind;
@@ -362,18 +370,27 @@ function CategoryGroup({
   monthId?: string;
   isMonthOpen: boolean;
   colorOf: (id: string) => string;
+  spendTotal?: number;
+  income?: number;
 }) {
-  const rows = items.map((c) => (
-    <CategoryRow
-      key={c.id}
-      category={c}
-      limitLabel={limitLabel}
-      budget={budgets.get(c.id)}
-      monthId={monthId}
-      isMonthOpen={isMonthOpen}
-      color={colorOf(c.id)}
-    />
-  ));
+  const rows = items.map((c) => {
+    const budget = budgets.get(c.id);
+    const spent = budget?.spent ?? 0;
+    const limit = budget?.limit ?? c.defaultLimit;
+    return (
+      <CategoryRow
+        key={c.id}
+        category={c}
+        limitLabel={limitLabel}
+        budget={budget}
+        monthId={monthId}
+        isMonthOpen={isMonthOpen}
+        color={colorOf(c.id)}
+        spendShare={kind === 'expense' && spendTotal && spendTotal > 0 && spent > 0 ? (spent / spendTotal) * 100 : undefined}
+        incomeShare={kind === 'expense' && income && income > 0 && limit > 0 ? (limit / income) * 100 : undefined}
+      />
+    );
+  });
 
   if (kind === 'expense') {
     return (
@@ -381,6 +398,7 @@ function CategoryGroup({
         <h2 className="text-base font-semibold text-slate-900 dark:text-white">
           {title} <span className="text-sm font-normal text-slate-400">· {items.length}</span>
         </h2>
+        {items.length > 0 && <CategoryShareLegend />}
         {items.length === 0 ? (
           <Card className="p-5 text-center">
             <p className="text-sm font-medium text-slate-900 dark:text-white">Nenhuma categoria de despesa ainda</p>
@@ -501,24 +519,26 @@ export default function CategoriasPage() {
         </div>
       ) : (
         <>
-          {incomePlan && (
-            <IncomeBudgetCard
-              plan={incomePlan}
-              monthTitle={monthTitle}
-              onConfigure={() => setIncomeOpen(true)}
-              limits={(budgets ?? [])
-                .filter((b) => b.hasLimit !== false && b.limit > 0)
-                .map((b) => ({ id: b.templateId, name: b.name, value: b.limit, color: colorOf(b.templateId) }))}
-            />
-          )}
+          <div className="grid min-w-0 gap-4 lg:grid-cols-2 lg:items-start lg:gap-6">
+            {incomePlan && (
+              <IncomeBudgetCard
+                plan={incomePlan}
+                monthTitle={monthTitle}
+                onConfigure={() => setIncomeOpen(true)}
+                limits={(budgets ?? [])
+                  .filter((b) => b.hasLimit !== false && b.limit > 0)
+                  .map((b) => ({ id: b.templateId, name: b.name, value: b.limit, color: colorOf(b.templateId) }))}
+              />
+            )}
 
-          <SpendingOverview
-            rows={donutRows}
-            totalLimit={totalLimit}
-            limitedSpent={totalSpent}
-            monthTitle={monthTitle}
-            onSuggest={() => setSuggestOpen(true)}
-          />
+            <SpendingOverview
+              rows={donutRows}
+              totalLimit={totalLimit}
+              limitedSpent={totalSpent}
+              monthTitle={monthTitle}
+              onSuggest={() => setSuggestOpen(true)}
+            />
+          </div>
 
           <div className="grid min-w-0 gap-6">
             <CategoryGroup
@@ -532,6 +552,8 @@ export default function CategoriasPage() {
               monthId={selectedMonthId ?? undefined}
               isMonthOpen={!!isMonthOpen}
               colorOf={colorOf}
+              spendTotal={donutRows.reduce((sum, row) => sum + row.value, 0)}
+              income={incomePlan?.income ?? 0}
             />
             <CategoryGroup
               title="Receitas"
