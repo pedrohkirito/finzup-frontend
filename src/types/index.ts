@@ -384,6 +384,20 @@ export interface InstallmentEntry {
   paidAt?: string | null;
 }
 
+export interface InstallmentAnticipation {
+  id: string;
+  installmentsCount: number;
+  firstInstallmentNumber: number;
+  lastInstallmentNumber: number;
+  nominalAmount: string | number;
+  paidAmount: string | number;
+  discountAmount: string | number;
+  paymentDate: string;
+  notes: string;
+  financialMonthId: string;
+  createdAt: string;
+}
+
 export interface InstallmentPlan extends EntryExtras {
   id: string;
   name: string;
@@ -391,11 +405,14 @@ export interface InstallmentPlan extends EntryExtras {
   installmentAmount: string | number;
   totalAmount: string | number;
   installmentsPaid: number;
+  anticipatedInstallments?: number;
   active: boolean;
   budgetTemplateId?: string | null;
   budgetTemplate?: BudgetTemplate | null;
+  paymentMethodId?: string;
   paymentMethod: PaymentMethod;
   installmentEntries?: InstallmentEntry[];
+  anticipations?: InstallmentAnticipation[];
 }
 
 export interface SubscriptionEntry {
