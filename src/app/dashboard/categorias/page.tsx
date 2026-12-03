@@ -502,7 +502,14 @@ export default function CategoriasPage() {
       ) : (
         <>
           {incomePlan && (
-            <IncomeBudgetCard plan={incomePlan} monthTitle={monthTitle} onConfigure={() => setIncomeOpen(true)} />
+            <IncomeBudgetCard
+              plan={incomePlan}
+              monthTitle={monthTitle}
+              onConfigure={() => setIncomeOpen(true)}
+              limits={(budgets ?? [])
+                .filter((b) => b.hasLimit !== false && b.limit > 0)
+                .map((b) => ({ id: b.templateId, name: b.name, value: b.limit, color: colorOf(b.templateId) }))}
+            />
           )}
 
           <SpendingOverview
@@ -510,7 +517,6 @@ export default function CategoriasPage() {
             totalLimit={totalLimit}
             limitedSpent={totalSpent}
             monthTitle={monthTitle}
-            incomeTotal={incomePlan?.income}
             onSuggest={() => setSuggestOpen(true)}
           />
 

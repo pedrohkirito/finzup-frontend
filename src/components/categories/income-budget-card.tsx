@@ -2,11 +2,14 @@
 
 import { Scale, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { ProgressRing } from '@/components/categories/progress-ring';
-import { STATUS_STYLE, type BudgetStatus } from '@/lib/category-visuals';
+import { CategoryDonut } from '@/components/categories/spending-overview';
+import { buildDonutSlices, STATUS_STYLE, type BudgetStatus } from '@/lib/category-visuals';
 import { cn, formatCurrency } from '@/lib/utils';
 import type { IncomePlan, IncomePlanStatus } from '@/types';
 
+const LIVRE_COLOR = '#cbd5e1';
+
+type LimitRow = { id: string; name: string; value: number; color: string };
 type View = { status: BudgetStatus; label: string; message: string };
 
 const percent = (value: number) => `${Math.round(value)}%`;
@@ -32,87 +35,49 @@ export function describePlan(plan: IncomePlan): View {
     saudavel: {
       status: 'ok',
       label: 'Saudável',
-      message: `Seus limites usam ${percent(plan.commitmentPercent)} da receita e sobram ${left} sem destino. Dá para guardar ou reforçar uma categoria.`,
+      message: `Você estimou ${percent(plan.commitmentPercent)} da receita nos orçamentos e deixou ${left} livres.`,
     },
     apertado: {
       status: 'warn',
       label: 'Apertado',
-      message: `Seus limites usam ${percent(plan.commitmentPercent)} da receita e sobram só ${left}: pouco espaço para imprevistos e para guardar.`,
+      message: `Você estimou ${percent(plan.commitmentPercent)} da receita nos orçamentos e deixou só ${left} livres: pouco espaço para imprevistos e para guardar.`,
     },
     acima: {
       status: 'over',
       label: 'Acima da receita',
-      message: `Seus limites somam ${left} a mais do que a receita. Reduza algum limite ou inclua mais receitas na conta.`,
+      message: `Os limites somam ${left} a mais do que a receita. Reduza algum limite ou inclua mais receitas na conta.`,
     },
   };
   return byStatus[plan.status];
 }
 
-function Stat({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: string }) {
-  return (
-    <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2.5 sm:block dark:bg-white/[0.04]">
-      <div className="min-w-0">
-        <p className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">{label}</p>
-        {hint && <p className="truncate text-[11px] tabular-nums text-slate-400">{hint}</p>}
-      </div>
-      <p className={cn('shrink-0 text-sm font-bold tabular-nums text-slate-900 sm:mt-0.5 dark:text-white', tone)}>{value}</p>
-    </div>
-  );
+function formatPct(value: number) {
+  return value < 1 && value > 0 ? '<1%' : `${Math.round(value)}%`;
 }
 
-/** Barra empilhada na escala da receita: gasto, o que ainda está reservado nos limites e o que sobra. */
-function PlanBar({ plan, color }: { plan: IncomePlan; color: { from: string; to: string } }) {
-  const scale = Math.max(plan.income, plan.budgeted, plan.spent, 1);
-  const spent = Math.min(plan.spent, scale);
-  const reserved = Math.max(0, plan.budgeted - plan.spent);
-  const free = Math.max(0, plan.income - Math.max(plan.budgeted, plan.spent));
-  const width = (value: number) => `${(value / scale) * 100}%`;
-  const overflow = scale > plan.income && plan.income > 0;
-
-  return (
-    <div>
-      <div
-        className="relative flex h-3.5 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10"
-        role="img"
-        aria-label={`Gasto ${formatCurrency(plan.spent)}, orçado ${formatCurrency(plan.budgeted)}, receita ${formatCurrency(plan.income)}`}
-      >
-        <div style={{ width: width(spent), background: `linear-gradient(90deg, ${color.from}, ${color.to})` }} />
-        <div style={{ width: width(reserved), backgroundColor: color.to, opacity: 0.3 }} />
-        <div style={{ width: width(free) }} className="bg-slate-200 dark:bg-white/20" />
-        {overflow && (
-          <span
-            className="absolute inset-y-0 w-0.5 bg-slate-900 dark:bg-white"
-            style={{ left: width(plan.income) }}
-            title="Fim da receita"
-          />
-        )}
-      </div>
-      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
-        <li className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: color.to }} /> Gasto
-        </li>
-        <li className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: color.to, opacity: 0.3 }} /> Ainda reservado nos limites
-        </li>
-        <li className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-slate-300 dark:bg-white/30" /> Sem destino
-        </li>
-        {overflow && (
-          <li className="flex items-center gap-1.5">
-            <span className="h-2.5 w-0.5 bg-slate-900 dark:bg-white" /> Fim da receita
-          </li>
-        )}
-      </ul>
-    </div>
-  );
+/** Fatias dos limites em relação à receita selecionada, com a fatia Livre quando sobra. */
+export function buildLimitSlices(limits: LimitRow[], income: number, budgeted: number) {
+  const grouped = buildDonutSlices(limits);
+  const over = income > 0 && budgeted > income;
+  const slices = grouped.map((slice) => ({
+    ...slice,
+    pct: income > 0 ? (slice.value / income) * 100 : 0,
+  }));
+  if (!over && income > budgeted && income > 0) {
+    const free = income - budgeted;
+    slices.push({ id: 'livre', name: 'Livre', value: free, pct: (free / income) * 100, color: LIVRE_COLOR });
+  }
+  return { slices, over, scale: over ? budgeted : Math.max(income, 1) };
 }
 
 export function IncomeBudgetCard({
   plan,
+  limits,
   monthTitle,
   onConfigure,
 }: {
   plan: IncomePlan;
+  limits: LimitRow[];
   monthTitle: string;
   onConfigure: () => void;
 }) {
@@ -127,6 +92,8 @@ export function IncomeBudgetCard({
         : `${included} de ${plan.sources.length} receitas`;
   const over = plan.income > 0 && plan.unbudgeted < 0;
   const spentOverIncome = plan.income > 0 && plan.spent > plan.income;
+  const { slices, scale } = buildLimitSlices(limits, plan.income, plan.budgeted);
+  const showDonut = plan.income > 0 && slices.length > 0;
 
   return (
     <section
@@ -150,41 +117,64 @@ export function IncomeBudgetCard({
         </Button>
       </div>
 
-      <div className="mt-4 flex items-center gap-4">
-        <ProgressRing percent={plan.commitmentPercent} status={view.status} size={84} stroke={10}>
-          {view.status === 'none' ? (
-            <span className="text-sm font-semibold text-slate-400">—</span>
-          ) : (
-            <span className={cn('text-base font-bold tabular-nums', style.text)}>{percent(plan.commitmentPercent)}</span>
-          )}
-        </ProgressRing>
-        <div className="min-w-0 flex-1">
-          <span className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold', style.chip)}>{view.label}</span>
-          <p className="mt-1.5 text-sm leading-snug text-slate-600 dark:text-slate-300">{view.message}</p>
-        </div>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <span className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold', style.chip)}>{view.label}</span>
+        <p className="min-w-0 flex-1 text-sm leading-snug text-slate-600 dark:text-slate-300">{view.message}</p>
       </div>
 
-      {plan.income > 0 && (
-        <div className="mt-4">
-          <PlanBar plan={plan} color={{ from: style.from, to: style.to }} />
-        </div>
+      {over && (
+        <p className="mt-3 rounded-xl bg-red-500/10 px-3 py-2 text-sm font-semibold text-red-600 dark:text-red-400">
+          Acima em {formatCurrency(Math.abs(plan.unbudgeted))}
+        </p>
       )}
 
-      <div className="mt-4 grid gap-2 sm:grid-cols-3">
-        <Stat label="Receita" value={formatCurrency(plan.income)} />
-        <Stat label="Orçado" value={formatCurrency(plan.budgeted)} hint={plan.income > 0 ? `${percent(plan.commitmentPercent)} da receita` : undefined} />
-        <Stat
-          label={over ? 'Acima da receita' : 'Sem destino'}
-          value={formatCurrency(over ? Math.abs(plan.unbudgeted) : Math.max(0, plan.unbudgeted))}
-          tone={over ? 'text-red-600 dark:text-red-400' : undefined}
-        />
-      </div>
+      {showDonut ? (
+        <div className="mt-4 flex flex-col gap-5 sm:flex-row sm:items-center">
+          <CategoryDonut
+            slices={slices}
+            total={scale}
+            centerLabel="Orçado"
+            centerValue={<span className={style.text}>{percent(plan.commitmentPercent)}</span>}
+            ariaLabel={`Limites em relação à receita: ${slices.map((s) => `${s.name} ${s.pct.toFixed(0)}%`).join(', ')}`}
+          />
+          <ul className="min-w-0 flex-1 space-y-2">
+            <li className="flex items-center gap-2.5 text-[11px] font-medium text-slate-400" aria-hidden>
+              <span className="h-2.5 w-2.5 shrink-0" />
+              <span className="min-w-0 flex-1" />
+              <span className="shrink-0">Limite</span>
+              <span className="w-10 shrink-0 text-right">%</span>
+            </li>
+            {slices.map((slice) => (
+              <li key={slice.id} className="flex items-center gap-2.5 text-sm">
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: slice.color }} aria-hidden />
+                <span className="min-w-0 flex-1 truncate text-slate-700 dark:text-slate-200">{slice.name}</span>
+                <span className="shrink-0 tabular-nums text-slate-500 dark:text-slate-400">{formatCurrency(slice.value)}</span>
+                <span className="w-10 shrink-0 text-right text-xs font-semibold tabular-nums text-slate-900 dark:text-white">
+                  {formatPct(slice.pct)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">{view.message}</p>
+      )}
 
-      <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-        Gasto até agora: <span className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">{formatCurrency(plan.spent)}</span>
-        {plan.income > 0 && <span> · {percent(plan.spentPercent)} da receita</span>}
-        {spentOverIncome && <span className="font-semibold text-red-600 dark:text-red-400"> · já passou da receita do mês</span>}
-      </p>
+      <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+        <p>
+          Receita:{' '}
+          <span className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">{formatCurrency(plan.income)}</span>
+          {' · '}
+          Orçado:{' '}
+          <span className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">{formatCurrency(plan.budgeted)}</span>
+        </p>
+        <p>
+          Gasto até agora:{' '}
+          <span className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">{formatCurrency(plan.spent)}</span>
+          {plan.income > 0 && <span> · {percent(plan.spentPercent)} da receita</span>}
+          {spentOverIncome && <span className="font-semibold text-red-600 dark:text-red-400"> · já passou da receita do mês</span>}
+        </p>
+      </div>
     </section>
   );
 }
