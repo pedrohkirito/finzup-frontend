@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import type { CltInputs } from '@/lib/clt-simulations';
@@ -74,6 +75,76 @@ function Choice<T extends string | number>({ label, options, value, onChange }: 
   );
 }
 
+const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+
+function MonthSelect({ id, label, hint, value, noneLabel, onChange }: { id: string; label: string; hint?: string; value?: number | null; noneLabel?: string; onChange: (v: number | null) => void }) {
+  return (
+    <Field id={id} label={label} hint={hint}>
+      <Select value={value ? String(value) : 'none'} onValueChange={(v) => onChange(v === 'none' ? null : Number(v))}>
+        <SelectTrigger id={id} aria-label={label}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent className="max-h-72">
+          {noneLabel ? <SelectItem value="none">{noneLabel}</SelectItem> : null}
+          {MONTHS.map((m, i) => (
+            <SelectItem key={m} value={String(i + 1)}>
+              {m}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </Field>
+  );
+}
+
+function FgtsFields({ value, set }: { value: CltInputs; set: (patch: Partial<CltInputs>) => void }) {
+  return (
+    <>
+      <div className="border-t border-slate-100 pt-3 sm:col-span-2 dark:border-white/[0.06]">
+        <p className="text-sm font-semibold text-slate-900 dark:text-white">FGTS</p>
+        <p className="text-xs text-slate-500 dark:text-slate-400">Projeção do saldo a partir do salário acima (8% ao mês, mais 13º em dezembro).</p>
+      </div>
+      <Money id="clt-fgts-balance" label="Saldo atual do FGTS" hint="Opcional. Veja no app FGTS." value={value.fgtsInitialBalance} onChange={(v) => set({ fgtsInitialBalance: v })} />
+      <MonthSelect id="clt-fgts-start" label="Início da projeção" value={value.fgtsStartMonth} onChange={(v) => set({ fgtsStartMonth: v ?? 1 })} />
+      <Field id="clt-fgts-months" label="Período">
+        <Select value={String(value.fgtsMonths ?? 12)} onValueChange={(v) => set({ fgtsMonths: Number(v) })}>
+          <SelectTrigger id="clt-fgts-months" aria-label="Período da projeção">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {[12, 24, 36, 60].map((m) => (
+              <SelectItem key={m} value={String(m)}>
+                {m} meses
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
+      <MonthSelect
+        id="clt-fgts-vacation"
+        label="Mês das férias"
+        hint="Opcional. O FGTS incide sobre o 1/3."
+        value={value.fgtsVacationMonth}
+        noneLabel="Não incluir"
+        onChange={(v) => set({ fgtsVacationMonth: v })}
+      />
+      <MonthSelect
+        id="clt-fgts-birth"
+        label="Mês de aniversário"
+        value={value.fgtsBirthMonth}
+        noneLabel="Não informar"
+        onChange={(v) => set({ fgtsBirthMonth: v })}
+      />
+      <div className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2 dark:border-white/10">
+        <label htmlFor="clt-fgts-birthday" className="text-sm text-slate-700 dark:text-slate-300">
+          Optei pelo saque-aniversário
+        </label>
+        <Switch id="clt-fgts-birthday" aria-label="Optei pelo saque-aniversário" checked={!!value.fgtsBirthdayWithdrawal} onCheckedChange={(c) => set({ fgtsBirthdayWithdrawal: c })} />
+      </div>
+    </>
+  );
+}
+
 export function CltForm({ value, onChange }: Props) {
   const set = (patch: Partial<CltInputs>) => onChange({ ...value, ...patch });
   const common = (
@@ -91,6 +162,7 @@ export function CltForm({ value, onChange }: Props) {
           <Money id="clt-salary" label="Salário bruto" value={value.grossSalary} onChange={(v) => set({ grossSalary: v })} />
           <Money id="clt-extras" label="Horas extras e adicionais do mês" value={value.extras} onChange={(v) => set({ extras: v })} />
           {common}
+          <FgtsFields value={value} set={set} />
         </>
       )}
 
