@@ -27,7 +27,7 @@ import { CltForm } from '@/components/clt/clt-form';
 import { CltBreakdown } from '@/components/clt/clt-breakdown';
 import { CltSavedListSkeleton } from '@/components/layout/page-skeletons';
 
-const KINDS: CltKind[] = ['salary', 'vacation', 'thirteenth', 'plr'];
+const KINDS: CltKind[] = ['salary', 'vacation', 'thirteenth', 'plr', 'fgts'];
 const errMsg = (e: unknown) => (e instanceof ApiError ? e.message : 'Não deu certo. Tente de novo.');
 
 export default function SimulacoesCltPage() {
@@ -103,7 +103,7 @@ export default function SimulacoesCltPage() {
   const shownResult = result && result.kind === kind ? result : null;
   const prefillAmount = salaryPrefill[kind];
   const showSalaryPrefillHint =
-    (kind === 'vacation' || kind === 'thirteenth') &&
+    (kind === 'vacation' || kind === 'thirteenth' || kind === 'fgts') &&
     prefillAmount != null &&
     inputs.grossSalary === prefillAmount;
 
@@ -111,7 +111,7 @@ export default function SimulacoesCltPage() {
     <div className="space-y-6">
       <PageHeader
         title="Simulações CLT"
-        description="Calcule salário líquido, férias, 13º e PLR com as tabelas de INSS e IR de 2026, e salve para comparar depois."
+        description="Calcule salário líquido, férias, 13º, PLR e a evolução do FGTS com as tabelas de 2026, e salve para comparar depois."
       />
 
       <Tabs value={kind} onValueChange={(v) => setKind(v as CltKind)}>
@@ -201,7 +201,7 @@ export default function SimulacoesCltPage() {
                       ) : null}
                     </div>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {CLT_KIND_LABEL[s.kind]} · líquido {formatCurrency(s.net)} · {new Date(s.createdAt).toLocaleDateString('pt-BR')}
+                      {CLT_KIND_LABEL[s.kind]} · {s.kind === 'fgts' ? 'saldo final' : 'líquido'} {formatCurrency(s.net)} · {new Date(s.createdAt).toLocaleDateString('pt-BR')}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-1">

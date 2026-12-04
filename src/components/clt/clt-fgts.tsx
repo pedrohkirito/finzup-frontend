@@ -121,6 +121,7 @@ export function CltFgtsCard({ fgts }: { fgts: CltFgts }) {
         <span className="shrink-0 text-lg font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">{formatCurrency(fgts.deposit)}</span>
       </div>
       {fgts.projection ? <Projection p={fgts.projection} /> : null}
+      {fgts.projection ? <p className="text-[11px] text-slate-400 dark:text-slate-500">Fonte: Lei 8.036/1990 e tabela do saque-aniversário da Caixa. Simulação.</p> : null}
     </div>
   );
 }

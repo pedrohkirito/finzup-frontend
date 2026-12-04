@@ -2,13 +2,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 
 /** Simulações CLT: o cálculo é sempre feito no backend (`/clt-simulations`). */
-export type CltKind = 'salary' | 'vacation' | 'thirteenth' | 'plr';
+export type CltKind = 'salary' | 'vacation' | 'thirteenth' | 'plr' | 'fgts';
 
 export const CLT_KIND_LABEL: Record<CltKind, string> = {
   salary: 'Salário líquido',
   vacation: 'Férias',
   thirteenth: '13º salário',
   plr: 'PLR',
+  fgts: 'FGTS',
 };
 
 export type CltInputs = {
@@ -16,6 +17,8 @@ export type CltInputs = {
   year?: number;
   grossSalary?: number;
   extras?: number;
+  untaxedExtras?: number;
+  mealAllowance?: number;
   extrasAverage?: number;
   dependents?: number;
   alimony?: number;
@@ -98,6 +101,8 @@ export type CltResult = {
     thirteenthAdvance?: CltParcel;
   };
   fgts?: CltFgts;
+  benefits?: { key: string; label: string; amount: number }[];
+  totalWithBenefits?: number;
   notes: string[];
   sources: string[];
 };
@@ -115,7 +120,7 @@ export type SavedCltSimulation = {
   createdAt: string;
 };
 
-const KINDS: CltKind[] = ['salary', 'vacation', 'thirteenth', 'plr'];
+const KINDS: CltKind[] = ['salary', 'vacation', 'thirteenth', 'plr', 'fgts'];
 
 const LIST_KEY = ['clt-simulations'] as const;
 
@@ -156,13 +161,14 @@ export function useSetCltDefault() {
 }
 
 export const DEFAULT_CLT_INPUTS: Record<CltKind, CltInputs> = {
-  salary: {
-    kind: 'salary',
+  salary: { kind: 'salary', grossSalary: 5000, extras: 0, untaxedExtras: 0, mealAllowance: 0, dependents: 0, otherDiscounts: 0 },
+  vacation: { kind: 'vacation', grossSalary: 5000, extrasAverage: 0, days: 30, soldDays: 0, advanceThirteenth: false, dependents: 0, otherDiscounts: 0 },
+  thirteenth: { kind: 'thirteenth', grossSalary: 5000, extrasAverage: 0, monthsWorked: 12, installments: 2, dependents: 0, otherDiscounts: 0 },
+  plr: { kind: 'plr', amount: 10000, previousPlrInYear: 0, previousTaxWithheld: 0, otherDiscounts: 0 },
+  fgts: {
+    kind: 'fgts',
     grossSalary: 5000,
     extras: 0,
-    dependents: 0,
-    alimony: 0,
-    otherDiscounts: 0,
     fgtsInitialBalance: 0,
     fgtsStartMonth: new Date().getMonth() + 1,
     fgtsMonths: 12,
@@ -170,10 +176,9 @@ export const DEFAULT_CLT_INPUTS: Record<CltKind, CltInputs> = {
     fgtsBirthdayWithdrawal: false,
     fgtsVacationMonth: null,
   },
-  vacation: { kind: 'vacation', grossSalary: 5000, extrasAverage: 0, days: 30, soldDays: 0, advanceThirteenth: false, dependents: 0, alimony: 0, otherDiscounts: 0 },
-  thirteenth: { kind: 'thirteenth', grossSalary: 5000, extrasAverage: 0, monthsWorked: 12, installments: 2, dependents: 0, alimony: 0, otherDiscounts: 0 },
-  plr: { kind: 'plr', amount: 10000, previousPlrInYear: 0, previousTaxWithheld: 0, alimony: 0, otherDiscounts: 0 },
 };
+
+const FGTS_KEYS = ['fgtsInitialBalance', 'fgtsStartMonth', 'fgtsMonths', 'fgtsBirthMonth', 'fgtsBirthdayWithdrawal', 'fgtsVacationMonth'] as const;
 
 /** Monta os rascunhos iniciais: padrão do tipo ou, em férias/13º, o salário do padrão de salário líquido. */
 export function draftsFromDefaults(saved: SavedCltSimulation[]): {
@@ -189,8 +194,16 @@ export function draftsFromDefaults(saved: SavedCltSimulation[]): {
   }
   const salaryDefault = byKind('salary');
   const salaryAmount = salaryDefault?.inputs.grossSalary;
+  if (salaryDefault && !byKind('fgts')) {
+    // Simulações de salário antigas guardavam a projeção do FGTS: leva esses campos para a aba FGTS.
+    const legacy: Partial<CltInputs> = {};
+    for (const key of FGTS_KEYS) {
+      if (salaryDefault.inputs[key] !== undefined) Object.assign(legacy, { [key]: salaryDefault.inputs[key] });
+    }
+    drafts.fgts = { ...drafts.fgts, ...legacy, extras: salaryDefault.inputs.extras ?? 0 };
+  }
   if (salaryAmount && salaryAmount > 0) {
-    for (const k of ['vacation', 'thirteenth'] as CltKind[]) {
+    for (const k of ['vacation', 'thirteenth', 'fgts'] as CltKind[]) {
       if (!byKind(k)) {
         drafts[k] = { ...drafts[k], grossSalary: salaryAmount };
         salaryPrefill[k] = salaryAmount;
