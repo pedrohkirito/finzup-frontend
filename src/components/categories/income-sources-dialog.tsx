@@ -4,10 +4,10 @@ import { useState } from 'react';
 import { Check, Loader2, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogForm, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { useSaveIncomeSettings } from '@/hooks/use-income-plan';
+import { useSaveIncomeSettings, useSavePlanIncomeSettings } from '@/hooks/use-income-plan';
 import { ApiError } from '@/lib/api';
 import { cn, formatCurrency } from '@/lib/utils';
-import type { IncomePlan, IncomePlanSource } from '@/types';
+import type { IncomePlanSource, IncomeSourcesSelection } from '@/types';
 
 const keyOf = (source: IncomePlanSource) => source.id ?? 'sem-categoria';
 
@@ -64,8 +64,20 @@ function SourceRow({
   );
 }
 
-function SourcesForm({ plan, spaceId, onDone }: { plan: IncomePlan; spaceId: string; onDone: () => void }) {
-  const save = useSaveIncomeSettings(spaceId);
+function SourcesForm({
+  plan,
+  spaceId,
+  variant,
+  onDone,
+}: {
+  plan: IncomeSourcesSelection;
+  spaceId: string;
+  variant: 'month' | 'plan';
+  onDone: () => void;
+}) {
+  const monthSave = useSaveIncomeSettings(spaceId);
+  const planSave = useSavePlanIncomeSettings(spaceId);
+  const save = variant === 'plan' ? planSave : monthSave;
   const [selected, setSelected] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(plan.sources.map((s) => [keyOf(s), s.included])),
   );
@@ -110,7 +122,7 @@ function SourcesForm({ plan, spaceId, onDone }: { plan: IncomePlan; spaceId: str
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Receita na comparação:{' '}
+          {variant === 'plan' ? 'Receita do orçamento:' : 'Receita na comparação:'}{' '}
           <span className="font-bold tabular-nums text-slate-900 dark:text-white">{formatCurrency(total)}</span>
         </p>
         <button
@@ -138,7 +150,9 @@ function SourcesForm({ plan, spaceId, onDone }: { plan: IncomePlan; spaceId: str
       )}
 
       <p className="text-xs text-slate-400">
-        A escolha fica salva na sua conta e vale para todos os meses. Categorias de receita novas entram sozinhas.
+        {variant === 'plan'
+          ? 'A escolha vale só para a visão Orçamento, em todos os meses. Sem escolha, usa a mesma seleção da comparação do mês. Categorias de receita novas entram sozinhas.'
+          : 'A escolha fica salva na sua conta e vale para todos os meses. Categorias de receita novas entram sozinhas.'}
       </p>
       {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
     </DialogForm>
@@ -150,22 +164,29 @@ export function IncomeSourcesDialog({
   onOpenChange,
   plan,
   spaceId,
+  variant = 'month',
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  plan: IncomePlan | undefined;
+  plan: IncomeSourcesSelection | undefined;
   spaceId: string;
+  /** `plan`: seleção própria da visão Orçamento. */
+  variant?: 'month' | 'plan';
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center justify-center gap-2 sm:justify-start">
-            <SlidersHorizontal className="h-5 w-5 text-brand-500" /> Receitas da comparação
+            <SlidersHorizontal className="h-5 w-5 text-brand-500" /> {variant === 'plan' ? 'Receitas do orçamento' : 'Receitas da comparação'}
           </DialogTitle>
-          <DialogDescription>Marque as receitas que devem entrar na conta do orçamento. Desmarque o que é eventual ou não é seu.</DialogDescription>
+          <DialogDescription>
+            {variant === 'plan'
+              ? 'Marque as receitas que contam no orçamento padrão. Desmarque o que é eventual ou não é seu.'
+              : 'Marque as receitas que devem entrar na conta do orçamento. Desmarque o que é eventual ou não é seu.'}
+          </DialogDescription>
         </DialogHeader>
-        {plan && <SourcesForm key={plan.sources.map((s) => `${keyOf(s)}:${s.included}`).join('|')} plan={plan} spaceId={spaceId} onDone={() => onOpenChange(false)} />}
+        {plan && <SourcesForm key={plan.sources.map((s) => `${keyOf(s)}:${s.included}`).join('|')} plan={plan} spaceId={spaceId} variant={variant} onDone={() => onOpenChange(false)} />}
       </DialogContent>
     </Dialog>
   );
