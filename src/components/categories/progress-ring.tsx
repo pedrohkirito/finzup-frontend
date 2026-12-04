@@ -11,6 +11,7 @@ export function ProgressRing({
   stroke = 8,
   children,
   className,
+  gradient,
 }: {
   /** Pode passar de 100: o anel enche e o texto mostra o valor real. */
   percent: number;
@@ -19,6 +20,8 @@ export function ProgressRing({
   stroke?: number;
   children?: ReactNode;
   className?: string;
+  /** Cores do degradê, quando não for o do estado. */
+  gradient?: [string, string];
 }) {
   const id = useId();
   const style = STATUS_STYLE[status];
@@ -32,8 +35,8 @@ export function ProgressRing({
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden>
         <defs>
           <linearGradient id={id} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor={style.from} />
-            <stop offset="100%" stopColor={style.to} />
+            <stop offset="0%" stopColor={gradient?.[0] ?? style.from} />
+            <stop offset="100%" stopColor={gradient?.[1] ?? style.to} />
           </linearGradient>
         </defs>
         <circle

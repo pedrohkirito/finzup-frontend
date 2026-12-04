@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { Archive, ArchiveRestore, Check, ChevronDown, Loader2, MoreVertical, Pencil, Plus, SlidersHorizontal, Sparkles, X } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
@@ -14,6 +15,7 @@ import { BudgetSuggestionDialog } from '@/components/categories/budget-suggestio
 import { CategoryBudgetCard, CategoryShareLegend } from '@/components/categories/category-budget-card';
 import { CategoryDetailDialog } from '@/components/categories/category-detail-dialog';
 import { CategoryIcon } from '@/components/categories/category-icon';
+import { DefaultBudgetGrid, DefaultBudgetLegend, DefaultBudgetSummary } from '@/components/categories/default-budget-view';
 import { IncomeBudgetCard } from '@/components/categories/income-budget-card';
 import { IncomeSourcesDialog } from '@/components/categories/income-sources-dialog';
 import { SortableCategories, useCategorySortableDrag, useCategorySortableTransition } from '@/components/categories/sortable-categories';
@@ -543,7 +545,7 @@ function CategoryGroup({
   );
 }
 
-export default function CategoriasPage() {
+function CategoriasContent() {
   const { spaces, businesses } = useActiveSpaces();
   const [pickedSpaceId, setPickedSpaceId] = useState<string | undefined>(undefined);
   const space = useEffectiveSpace(pickedSpaceId);
@@ -561,6 +563,15 @@ export default function CategoriasPage() {
   const [incomeOpen, setIncomeOpen] = useState(false);
   const addDefaults = useAddDefaultCategories();
   const update = useUpdateCategory();
+  const searchParams = useSearchParams();
+  const view: 'mes' | 'orcamento' = searchParams.get('visao') === 'orcamento' ? 'orcamento' : 'mes';
+  const setView = (next: 'mes' | 'orcamento') => {
+    const url = new URL(window.location.href);
+    if (next === 'orcamento') url.searchParams.set('visao', 'orcamento');
+    else url.searchParams.delete('visao');
+    window.history.replaceState(null, '', url);
+  };
+  const planView = view === 'orcamento';
   const [showArchived, setShowArchived] = useState(false);
   const [defaultsMessage, setDefaultsMessage] = useState<string | null>(null);
   const budgetById = new Map((budgets ?? []).map((b) => [b.templateId, b]));
@@ -603,7 +614,7 @@ export default function CategoriasPage() {
     <div className="space-y-6">
       <PageHeader
         title="Categorias"
-        description="Quanto cada categoria já consumiu do limite do mês."
+        description={planView ? 'Seu orçamento padrão, repetido todo mês.' : 'Quanto cada categoria já consumiu do limite do mês.'}
         actions={
           businesses.length > 0 && space ? (
             <Select value={space.id} onValueChange={setPickedSpaceId}>
@@ -622,12 +633,69 @@ export default function CategoriasPage() {
         }
       />
 
+      <div role="tablist" aria-label="Visão das categorias" className="flex w-full rounded-xl bg-slate-200/60 p-0.5 sm:w-72 dark:bg-white/10">
+        {(
+          [
+            ['mes', 'Mês atual'],
+            ['orcamento', 'Orçamento'],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={view === key}
+            onClick={() => setView(key)}
+            className={cn(
+              'min-h-9 flex-1 rounded-[10px] text-sm font-semibold transition-colors',
+              view === key
+                ? 'bg-white text-slate-900 shadow-sm dark:bg-white/15 dark:text-white'
+                : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200',
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       {isPending ? (
         <div className="flex h-40 items-center justify-center">
           <Loader2 className="h-6 w-6 animate-spin text-brand-500" />
         </div>
       ) : (
         <>
+          {planView ? (
+            <div className="space-y-6">
+              <DefaultBudgetSummary
+                income={incomePlan?.income ?? 0}
+                budgeted={expenseCategories.reduce((sum, c) => sum + c.defaultLimit, 0)}
+              />
+              <section className="min-w-0 space-y-3">
+                <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+                  Despesas <span className="text-sm font-normal text-slate-400">· {sortedExpenses.length}</span>
+                </h2>
+                {sortedExpenses.length > 0 ? (
+                  <>
+                    <DefaultBudgetLegend />
+                    <DefaultBudgetGrid
+                      items={sortedExpenses}
+                      income={incomePlan?.income ?? 0}
+                      colorOf={colorOf}
+                      budgets={budgetById}
+                      monthId={selectedMonthId ?? undefined}
+                      isMonthOpen={!!isMonthOpen}
+                    />
+                  </>
+                ) : (
+                  <Card className="p-5 text-center">
+                    <p className="text-sm font-medium text-slate-900 dark:text-white">Nenhuma categoria de despesa ainda</p>
+                    <p className="mt-1 text-xs text-slate-500">Crie a primeira na visão “Mês atual” ou adicione as categorias padrão no fim da página.</p>
+                  </Card>
+                )}
+              </section>
+            </div>
+          ) : (
+          <>
           <div className="grid min-w-0 gap-4 lg:grid-cols-2 lg:items-stretch lg:gap-6">
             {incomePlan && (
               <IncomeBudgetCard
@@ -677,6 +745,8 @@ export default function CategoriasPage() {
               colorOf={colorOf}
             />
           </div>
+          </>
+          )}
 
           <div className="flex flex-col gap-2 rounded-2xl border border-dashed border-slate-200 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-white/[0.1]">
             <div>
@@ -741,5 +811,13 @@ export default function CategoriasPage() {
         />
       )}
     </div>
+  );
+}
+
+export default function CategoriasPage() {
+  return (
+    <Suspense fallback={null}>
+      <CategoriasContent />
+    </Suspense>
   );
 }
