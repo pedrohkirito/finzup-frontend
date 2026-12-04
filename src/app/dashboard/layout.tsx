@@ -64,9 +64,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <MonthProvider>
       <AssistantProvider>
       <QuickAddProvider>
-      <div className="flex min-h-screen bg-[#f3f6f8] bg-app-glow dark:bg-[#020618] md:h-screen md:overflow-hidden">
+      <div className="relative flex min-h-screen bg-[#f3f6f8] bg-app-glow dark:bg-[#020618] md:h-screen md:overflow-hidden">
         <Sidebar />
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip md:overflow-hidden">
           <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 px-3 pt-mobile-header pb-2 backdrop-blur-xl md:px-6 md:py-3 dark:border-white/[0.08] dark:bg-[#020618]/80">
             <div className="flex items-center justify-between gap-2 md:flex-wrap md:gap-x-2 md:gap-y-2">
               <div className="flex shrink-0 items-center gap-2 md:min-w-0">
@@ -90,7 +90,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </div>
             </div>
           </header>
-          <main className="min-h-0 flex-1 overflow-hidden">
+          <main className="min-h-0 flex-1 overflow-x-clip md:overflow-hidden">
             <ScrollArea className="h-full bg-transparent p-4 pb-mobile-nav md:p-8 md:pb-8">
               {children}
             </ScrollArea>
