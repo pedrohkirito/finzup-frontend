@@ -148,8 +148,9 @@ export function useReorderCategories() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (ids: string[]) => api.put<{ updated: number }>('/categories/order', { ids }),
-    onMutate: async (ids) => {
-      await queryClient.cancelQueries({ queryKey: CATEGORIES_QUERY_KEY });
+    // Síncrono de propósito: se o onMutate for async, o dnd-kit pinta um frame com a ordem antiga (piscada).
+    onMutate: (ids) => {
+      void queryClient.cancelQueries({ queryKey: CATEGORIES_QUERY_KEY });
       const positions = new Map(ids.map((id, index) => [id, index]));
       const snapshots = patchQueriesData<Category[]>(queryClient, CATEGORIES_QUERY_KEY, (list) =>
         list.map((c) => (positions.has(c.id) ? { ...c, position: positions.get(c.id)! } : c)),
@@ -158,9 +159,6 @@ export function useReorderCategories() {
     },
     onError: (_err, _ids, ctx) => {
       if (ctx?.snapshots) restoreQueriesData(queryClient, ctx.snapshots);
-    },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: CATEGORIES_QUERY_KEY });
     },
   });
 }
