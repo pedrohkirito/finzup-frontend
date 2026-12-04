@@ -4,7 +4,9 @@ import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
-const scrollAreaVariants = cva('min-h-0', {
+// relative: o ScrollArea vira o containing block dos absolutos (ex.: sr-only) de dentro.
+// Sem isso eles se posicionam pelo body, escapam do overflow e esticam a página.
+const scrollAreaVariants = cva('relative min-h-0', {
   variants: {
     variant: {
       default: 'scrollbar-thin',
