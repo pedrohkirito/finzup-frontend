@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, Target, X } from 'lucide-react';
+import { Check, SlidersHorizontal, Target, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { Card } from '@/components/ui/card';
@@ -19,7 +19,15 @@ const formatShare = (value: number) =>
   value > 0 && value < 1 ? '<1%' : `${value.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
 
 /** Resumo do topo: receita do mês escolhido, quanto já está orçado (limites padrão) e quanto sobra. */
-export function DefaultBudgetSummary({ income, budgeted }: { income: number; budgeted: number }) {
+export function DefaultBudgetSummary({
+  income,
+  budgeted,
+  onEditIncome,
+}: {
+  income: number;
+  budgeted: number;
+  onEditIncome?: () => void;
+}) {
   const free = income - budgeted;
   const pct = income > 0 ? (budgeted / income) * 100 : 0;
   return (
@@ -28,6 +36,15 @@ export function DefaultBudgetSummary({ income, budgeted }: { income: number; bud
         <div className="min-w-0">
           <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Receita</p>
           <p className="truncate text-base font-bold tabular-nums text-slate-900 sm:text-2xl dark:text-white">{formatCurrency(income)}</p>
+          {onEditIncome && (
+            <button
+              type="button"
+              onClick={onEditIncome}
+              className="-mx-1 flex min-h-8 items-center gap-1 px-1 text-xs font-semibold text-brand-600 hover:underline dark:text-brand-300"
+            >
+              <SlidersHorizontal className="h-3 w-3" aria-hidden /> Editar receitas
+            </button>
+          )}
         </div>
         <div className="min-w-0">
           <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Orçado</p>

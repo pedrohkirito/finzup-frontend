@@ -306,6 +306,17 @@ export interface IncomePlan {
   status: IncomePlanStatus;
 }
 
+/** O que o diálogo de receitas precisa: as fontes do mês e a seleção salva. */
+export type IncomeSourcesSelection = Pick<IncomePlan, 'sources' | 'settings'>;
+
+/** Receita da visão Orçamento: fontes do mês com a seleção própria (ou a do mês, se `isDefault`). */
+export interface PlanIncome extends IncomeSourcesSelection {
+  spaceId: string;
+  /** Nunca escolheu para o orçamento: herda a seleção do mês. */
+  isDefault: boolean;
+  income: number;
+}
+
 export type SuggestionConfidence = 'high' | 'medium' | 'low';
 
 export interface BudgetSuggestionItem {

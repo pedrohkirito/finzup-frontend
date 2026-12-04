@@ -22,7 +22,7 @@ import { SortableCategories, useCategorySortableDrag, useCategorySortableTransit
 import { SpendingOverview } from '@/components/categories/spending-overview';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useIncomePlan } from '@/hooks/use-income-plan';
+import { useIncomePlan, usePlanIncome } from '@/hooks/use-income-plan';
 import { useMonthStore, useMonths } from '@/hooks/use-month';
 import { useActiveSpaces, useEffectiveSpace } from '@/hooks/use-spaces';
 import {
@@ -560,7 +560,9 @@ function CategoriasContent() {
     enabled: !!selectedMonthId && !!space,
   });
   const { data: incomePlan } = useIncomePlan(selectedMonthId, space?.id);
+  const { data: planIncome } = usePlanIncome(selectedMonthId, space?.id);
   const [incomeOpen, setIncomeOpen] = useState(false);
+  const [planIncomeOpen, setPlanIncomeOpen] = useState(false);
   const addDefaults = useAddDefaultCategories();
   const update = useUpdateCategory();
   const searchParams = useSearchParams();
@@ -667,8 +669,9 @@ function CategoriasContent() {
           {planView ? (
             <div className="space-y-6">
               <DefaultBudgetSummary
-                income={incomePlan?.income ?? 0}
+                income={planIncome?.income ?? 0}
                 budgeted={expenseCategories.reduce((sum, c) => sum + c.defaultLimit, 0)}
+                onEditIncome={() => setPlanIncomeOpen(true)}
               />
               <section className="min-w-0 space-y-3">
                 <h2 className="text-base font-semibold text-slate-900 dark:text-white">
@@ -679,7 +682,7 @@ function CategoriasContent() {
                     <DefaultBudgetLegend />
                     <DefaultBudgetGrid
                       items={sortedExpenses}
-                      income={incomePlan?.income ?? 0}
+                      income={planIncome?.income ?? 0}
                       colorOf={colorOf}
                       budgets={budgetById}
                       monthId={selectedMonthId ?? undefined}
@@ -798,6 +801,10 @@ function CategoriasContent() {
 
       {space && (
         <IncomeSourcesDialog open={incomeOpen} onOpenChange={setIncomeOpen} plan={incomePlan} spaceId={space.id} />
+      )}
+
+      {space && (
+        <IncomeSourcesDialog open={planIncomeOpen} onOpenChange={setPlanIncomeOpen} plan={planIncome} spaceId={space.id} variant="plan" />
       )}
 
       {space && (
