@@ -75,11 +75,14 @@ export function IncomeBudgetCard({
   limits,
   monthTitle,
   onConfigure,
+  hideSpent = false,
 }: {
   plan: IncomePlan;
   limits: LimitRow[];
   monthTitle: string;
   onConfigure: () => void;
+  /** Esconde o gasto do mês (visão Orçamento: só limites padrão x receita). */
+  hideSpent?: boolean;
 }) {
   const view = describePlan(plan);
   const style = STATUS_STYLE[view.status];
@@ -168,12 +171,14 @@ export function IncomeBudgetCard({
           Orçado:{' '}
           <span className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">{formatCurrency(plan.budgeted)}</span>
         </p>
+        {!hideSpent && (
         <p>
           Gasto até agora:{' '}
           <span className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">{formatCurrency(plan.spent)}</span>
           {plan.income > 0 && <span> · {percent(plan.spentPercent)} da receita</span>}
           {spentOverIncome && <span className="font-semibold text-red-600 dark:text-red-400"> · já passou da receita do mês</span>}
         </p>
+        )}
       </div>
     </section>
   );

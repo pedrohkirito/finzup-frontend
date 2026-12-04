@@ -15,7 +15,7 @@ import { BudgetSuggestionDialog } from '@/components/categories/budget-suggestio
 import { CategoryBudgetCard, CategoryShareLegend } from '@/components/categories/category-budget-card';
 import { CategoryDetailDialog } from '@/components/categories/category-detail-dialog';
 import { CategoryIcon } from '@/components/categories/category-icon';
-import { DefaultBudgetGrid, DefaultBudgetLegend, DefaultBudgetSummary } from '@/components/categories/default-budget-view';
+import { DefaultBudgetGrid, DefaultBudgetSummary } from '@/components/categories/default-budget-view';
 import { IncomeBudgetCard } from '@/components/categories/income-budget-card';
 import { IncomeSourcesDialog } from '@/components/categories/income-sources-dialog';
 import { SortableCategories, useCategorySortableDrag, useCategorySortableTransition } from '@/components/categories/sortable-categories';
@@ -37,7 +37,7 @@ import {
 import { ApiError, api } from '@/lib/api';
 import { categoryColorFromId, sortCategories } from '@/lib/category-visuals';
 import { cn, formatMonthTitle } from '@/lib/utils';
-import type { Category, CategoryKind, FinanceScope, MonthBudget } from '@/types';
+import type { Category, CategoryKind, FinanceScope, IncomePlan, IncomePlanStatus, MonthBudget, PlanIncome } from '@/types';
 
 const CARD_CLASS =
   'rounded-2xl border border-slate-200/70 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-white/10 dark:bg-white/[0.05] dark:shadow-none';
@@ -45,6 +45,30 @@ const CARD_CLASS =
 function errorMessage(err: unknown) {
   return err instanceof ApiError ? err.message : 'Algo deu errado. Tente de novo.';
 }
+
+/** Mesma regra da comparação do mês, mas com a soma dos limites padrão e a receita da visão Orçamento. */
+function planIncomeChart(plan: PlanIncome, budgeted: number): IncomePlan {
+  const income = plan.income;
+  const unbudgeted = Math.round((income - budgeted) * 100) / 100;
+  const commitmentPercent = income > 0 ? Math.round((budgeted / income) * 10000) / 100 : 0;
+  const status: IncomePlanStatus =
+    income <= 0 ? 'sem_receita' : budgeted > income ? 'acima' : commitmentPercent >= 90 ? 'apertado' : 'saudavel';
+  return {
+    spaceId: plan.spaceId,
+    settings: plan.settings,
+    isDefault: plan.isDefault,
+    sources: plan.sources,
+    income,
+    budgeted,
+    spent: 0,
+    unbudgeted,
+    commitmentPercent,
+    spentPercent: 0,
+    status,
+  };
+}
+
+
 
 function CategoryRow({
   category,
@@ -586,6 +610,7 @@ function CategoriasContent() {
 
   const active = (data ?? []).filter((c) => !c.archived);
   const expenseCategories = active.filter((c) => c.kind === 'expense');
+  const planBudgeted = expenseCategories.reduce((sum, c) => sum + c.defaultLimit, 0);
   const colorOf = (id: string) => categoryColorFromId(id);
   const sortedExpenses = sortCategories(expenseCategories);
   const sortedIncomes = sortCategories(active.filter((c) => c.kind === 'income'));
@@ -668,18 +693,31 @@ function CategoriasContent() {
         <>
           {planView ? (
             <div className="space-y-6">
-              <DefaultBudgetSummary
-                income={planIncome?.income ?? 0}
-                budgeted={expenseCategories.reduce((sum, c) => sum + c.defaultLimit, 0)}
-                onEditIncome={() => setPlanIncomeOpen(true)}
-              />
+              <div className="grid min-w-0 gap-4 lg:grid-cols-2 lg:items-stretch lg:gap-6">
+                <DefaultBudgetSummary
+                  className="h-full"
+                  income={planIncome?.income ?? 0}
+                  budgeted={planBudgeted}
+                  onEditIncome={() => setPlanIncomeOpen(true)}
+                />
+                {planIncome && (
+                  <IncomeBudgetCard
+                    plan={planIncomeChart(planIncome, planBudgeted)}
+                    monthTitle={monthTitle}
+                    onConfigure={() => setPlanIncomeOpen(true)}
+                    hideSpent
+                    limits={expenseCategories
+                      .filter((c) => c.defaultLimit > 0)
+                      .map((c) => ({ id: c.id, name: c.name, value: c.defaultLimit, color: colorOf(c.id) }))}
+                  />
+                )}
+              </div>
               <section className="min-w-0 space-y-3">
                 <h2 className="text-base font-semibold text-slate-900 dark:text-white">
                   Despesas <span className="text-sm font-normal text-slate-400">· {sortedExpenses.length}</span>
                 </h2>
                 {sortedExpenses.length > 0 ? (
                   <>
-                    <DefaultBudgetLegend />
                     <DefaultBudgetGrid
                       items={sortedExpenses}
                       income={planIncome?.income ?? 0}
