@@ -142,3 +142,25 @@ export function useAddDefaultCategories() {
     onSuccess: () => invalidate(),
   });
 }
+
+/** Salva a ordem das categorias (arrastar e soltar): atualiza na hora e desfaz se a API falhar. */
+export function useReorderCategories() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (ids: string[]) => api.put<{ updated: number }>('/categories/order', { ids }),
+    onMutate: async (ids) => {
+      await queryClient.cancelQueries({ queryKey: CATEGORIES_QUERY_KEY });
+      const positions = new Map(ids.map((id, index) => [id, index]));
+      const snapshots = patchQueriesData<Category[]>(queryClient, CATEGORIES_QUERY_KEY, (list) =>
+        list.map((c) => (positions.has(c.id) ? { ...c, position: positions.get(c.id)! } : c)),
+      );
+      return { snapshots };
+    },
+    onError: (_err, _ids, ctx) => {
+      if (ctx?.snapshots) restoreQueriesData(queryClient, ctx.snapshots);
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: CATEGORIES_QUERY_KEY });
+    },
+  });
+}

@@ -212,6 +212,8 @@ export interface Category {
   spaceId?: string;
   defaultLimit: number;
   sortOrder: number;
+  /** Posição escolhida pelo usuário (arrastar e soltar); null/ausente = sem ordem salva. */
+  position?: number | null;
   isDefault: boolean;
   archived: boolean;
 }

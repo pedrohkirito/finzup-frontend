@@ -172,3 +172,19 @@ export function buildDonutSlices(
   }
   return slices;
 }
+
+/**
+ * Ordem das categorias na tela de categorias: primeiro as que têm posição salva (por posição),
+ * depois as sem posição em ordem alfabética (pt-BR, sem diferenciar acento/caixa).
+ */
+export function sortCategories<T extends { name: string; position?: number | null }>(items: T[]): T[] {
+  const byName = (a: T, b: T) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' });
+  return [...items].sort((a, b) => {
+    const pa = a.position ?? null;
+    const pb = b.position ?? null;
+    if (pa != null && pb != null) return pa - pb || byName(a, b);
+    if (pa != null) return -1;
+    if (pb != null) return 1;
+    return byName(a, b);
+  });
+}

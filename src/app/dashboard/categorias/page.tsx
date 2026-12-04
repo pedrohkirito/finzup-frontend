@@ -1,9 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { useQuery } from '@tanstack/react-query';
-import { Archive, ArchiveRestore, Check, ChevronDown, Loader2, MoreVertical, Pencil, Plus, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import { Archive, ArchiveRestore, Check, ChevronDown, GripVertical, Loader2, MoreVertical, Pencil, Plus, SlidersHorizontal, Sparkles, X } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,6 +16,7 @@ import { CategoryBudgetCard, CategoryShareLegend } from '@/components/categories
 import { CategoryIcon } from '@/components/categories/category-icon';
 import { IncomeBudgetCard } from '@/components/categories/income-budget-card';
 import { IncomeSourcesDialog } from '@/components/categories/income-sources-dialog';
+import { SortableCategories } from '@/components/categories/sortable-categories';
 import { SpendingOverview } from '@/components/categories/spending-overview';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -26,10 +29,11 @@ import {
   useCreateCategory,
   useDeleteCategory,
   useInvalidateCategories,
+  useReorderCategories,
   useUpdateCategory,
 } from '@/hooks/use-categories';
 import { ApiError, api } from '@/lib/api';
-import { categoryColorFromId, sortByRelevance } from '@/lib/category-visuals';
+import { categoryColorFromId, sortCategories } from '@/lib/category-visuals';
 import { cn, formatMonthTitle } from '@/lib/utils';
 import type { Category, CategoryKind, FinanceScope, MonthBudget } from '@/types';
 
@@ -49,6 +53,7 @@ function CategoryRow({
   color,
   spendShare,
   incomeShare,
+  canReorder,
 }: {
   category: Category;
   limitLabel: string;
@@ -58,7 +63,17 @@ function CategoryRow({
   color: string;
   spendShare?: number;
   incomeShare?: number;
+  canReorder: boolean;
 }) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+    id: category.id,
+    animateLayoutChanges: () => false,
+  });
+  const sortableStyle: CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition: isDragging ? transition : undefined,
+  };
+  const sortableClass = isDragging ? 'relative z-10 opacity-60' : undefined;
   const isExpense = category.kind === 'expense';
   const update = useUpdateCategory();
   const remove = useDeleteCategory();
@@ -114,7 +129,7 @@ function CategoryRow({
 
   if (editing) {
     return (
-      <li className={cn('space-y-2', isExpense ? CARD_CLASS : 'py-3')}>
+      <li ref={setNodeRef} style={sortableStyle} className={cn('space-y-2', isExpense ? CARD_CLASS : 'py-3', sortableClass)}>
         <div className="flex flex-wrap items-center gap-2">
           <Input
             autoFocus
@@ -203,6 +218,22 @@ function CategoryRow({
     </DropdownMenu>
   );
 
+  const dragHandle = canReorder ? (
+    <button
+      type="button"
+      ref={setActivatorNodeRef}
+      {...attributes}
+      {...listeners}
+      aria-label={`Reordenar ${category.name}`}
+      className={cn(
+        'flex h-11 w-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-slate-400 outline-none hover:text-slate-600 focus-visible:ring-2 focus-visible:ring-brand-500 active:cursor-grabbing dark:text-slate-500 dark:hover:text-slate-300',
+        !isExpense && 'mr-1',
+      )}
+    >
+      <GripVertical className="h-4 w-4" />
+    </button>
+  ) : null;
+
   const messages = (notice || error) && (
     <p className={cn('mt-2 text-xs', error ? 'text-red-600 dark:text-red-400' : 'text-slate-500')}>{error ?? notice}</p>
   );
@@ -245,7 +276,7 @@ function CategoryRow({
 
   if (!isExpense) {
     return (
-      <li className="py-2.5">
+      <li ref={setNodeRef} style={sortableStyle} className={cn('py-2.5', sortableClass)}>
         <div className="flex items-center gap-3">
           <Link
             href={`/dashboard/categorias/${category.id}`}
@@ -255,6 +286,7 @@ function CategoryRow({
             <p className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900 dark:text-white">{category.name}</p>
           </Link>
           {category.isDefault && <span className="sr-only">Categoria padrão</span>}
+          {dragHandle}
           {menu}
         </div>
         {messages}
@@ -266,7 +298,7 @@ function CategoryRow({
   const budgetLimit = budget?.limit ?? category.defaultLimit;
 
   return (
-    <li>
+    <li ref={setNodeRef} style={sortableStyle} className={sortableClass}>
       <CategoryBudgetCard
         name={category.name}
         spent={spent}
@@ -274,6 +306,7 @@ function CategoryRow({
         color={color}
         href={`/dashboard/categorias/${category.id}`}
         menu={menu}
+        dragHandle={dragHandle}
         spendShare={spendShare}
         incomeShare={incomeShare}
         footer={
@@ -373,6 +406,23 @@ function CategoryGroup({
   spendTotal?: number;
   income?: number;
 }) {
+  const reorder = useReorderCategories();
+  const [orderError, setOrderError] = useState<string | null>(null);
+  const canReorder = items.length > 1;
+  const handleReorder = (ids: string[]) => {
+    setOrderError(null);
+    reorder.mutate(ids, { onError: () => setOrderError('Não foi possível salvar a nova ordem. Tente de novo.') });
+  };
+  const sortable = (grid: boolean, list: ReactNode) => (
+    <SortableCategories
+      ids={items.map((c) => c.id)}
+      names={new Map(items.map((c) => [c.id, c.name]))}
+      grid={grid}
+      onReorder={handleReorder}
+    >
+      {list}
+    </SortableCategories>
+  );
   const rows = items.map((c) => {
     const budget = budgets.get(c.id);
     const spent = budget?.spent ?? 0;
@@ -385,6 +435,7 @@ function CategoryGroup({
         budget={budget}
         monthId={monthId}
         isMonthOpen={isMonthOpen}
+        canReorder={canReorder}
         color={colorOf(c.id)}
         spendShare={kind === 'expense' && spendTotal && spendTotal > 0 && spent > 0 ? (spent / spendTotal) * 100 : undefined}
         incomeShare={kind === 'expense' && income && income > 0 && limit > 0 ? (limit / income) * 100 : undefined}
@@ -405,8 +456,9 @@ function CategoryGroup({
             <p className="mt-1 text-xs text-slate-500">Crie a primeira abaixo ou adicione as categorias padrão no fim da página.</p>
           </Card>
         ) : (
-          <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{rows}</ul>
+          sortable(true, <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{rows}</ul>)
         )}
+        {orderError && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{orderError}</p>}
         <Card className="p-4">
           <AddCategory kind={kind} scope={scope} spaceId={spaceId} />
         </Card>
@@ -423,8 +475,9 @@ function CategoryGroup({
         {items.length === 0 ? (
           <p className="py-2 text-sm text-slate-500">Nenhuma categoria ainda.</p>
         ) : (
-          <ul className="divide-y divide-slate-100 dark:divide-white/[0.06]">{rows}</ul>
+          sortable(false, <ul className="divide-y divide-slate-100 dark:divide-white/[0.06]">{rows}</ul>)
         )}
+        {orderError && <p role="alert" className="pt-2 text-xs text-red-600 dark:text-red-400">{orderError}</p>}
         <AddCategory kind={kind} scope={scope} spaceId={spaceId} />
       </CardContent>
     </Card>
@@ -462,11 +515,8 @@ export default function CategoriasPage() {
   const active = (data ?? []).filter((c) => !c.archived);
   const expenseCategories = active.filter((c) => c.kind === 'expense');
   const colorOf = (id: string) => categoryColorFromId(id);
-  const sortedExpenses = sortByRelevance(
-    expenseCategories,
-    (c) => budgetById.get(c.id) ?? { spent: 0, limit: c.defaultLimit },
-    (c) => c.name,
-  );
+  const sortedExpenses = sortCategories(expenseCategories);
+  const sortedIncomes = sortCategories(active.filter((c) => c.kind === 'income'));
   const donutRows = expenseCategories.map((c) => ({
     id: c.id,
     name: c.name,
@@ -560,7 +610,7 @@ export default function CategoriasPage() {
               kind="income"
               scope={activeScope}
               spaceId={space?.id}
-              items={active.filter((c) => c.kind === 'income')}
+              items={sortedIncomes}
               limitLabel={limitLabel}
               budgets={budgetById}
               monthId={selectedMonthId ?? undefined}
