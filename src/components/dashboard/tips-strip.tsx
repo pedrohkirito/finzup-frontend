@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { OnboardingTipBody, useOnboardingTour } from '@/components/onboarding/tour';
 import { useAiSuggestionActions, useAiSuggestions } from '@/hooks/use-ai-suggestions';
 import { useBabySteps } from '@/hooks/use-baby-steps';
 import { useAssistant } from '@/providers/assistant-provider';
@@ -25,7 +24,6 @@ type TipItem = {
 };
 
 export function TipsStrip() {
-  const tour = useOnboardingTour();
   const babySteps = useBabySteps();
   const { data: suggestions, isLoading } = useAiSuggestions();
   const { dismiss, act } = useAiSuggestionActions();
@@ -43,14 +41,6 @@ export function TipsStrip() {
 
   const currentStep = babySteps.data?.steps.find((step) => step.status === 'current');
   const items: TipItem[] = [];
-
-  if (tour.visible && tour.current) {
-    items.push({
-      id: 'onboarding',
-      title: `Começar (${tour.step + 1}/${tour.total}): ${tour.current.title}`,
-      body: <OnboardingTipBody tour={tour} />,
-    });
-  }
 
   if (BABY_STEPS_ENABLED && babySteps.data) {
     items.push({

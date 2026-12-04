@@ -1434,3 +1434,13 @@ export interface WhatsAppLinkStart {
   waLink: string | null;
   link: WhatsAppLinkView | null;
 }
+
+export type OnboardingStepId = 'income' | 'expense' | 'budget' | 'cashflow' | 'assistant';
+
+export interface OnboardingState {
+  status: 'pending' | 'completed' | 'dismissed';
+  steps: { id: OnboardingStepId; done: boolean; source: 'auto' | 'manual' }[];
+  doneCount: number;
+  total: number;
+  allDone: boolean;
+}
