@@ -64,6 +64,7 @@ export function CategoryBudgetCard({
   color,
   href,
   menu,
+  dragHandle,
   footer,
   className,
   spendShare,
@@ -75,6 +76,8 @@ export function CategoryBudgetCard({
   color: string;
   href?: string;
   menu?: ReactNode;
+  /** Alça de arrastar (reordenar), ao lado do menu. */
+  dragHandle?: ReactNode;
   footer?: ReactNode;
   className?: string;
   /** Percentual do gasto desta categoria no total gasto do mês. Só exibido quando informado. */
@@ -160,7 +163,12 @@ export function CategoryBudgetCard({
             {progress}
           </div>
         )}
-        {menu ? <div className="shrink-0">{menu}</div> : null}
+        {menu || dragHandle ? (
+          <div className="flex shrink-0 items-center">
+            {dragHandle}
+            {menu}
+          </div>
+        ) : null}
       </div>
       {shares}
     </div>
