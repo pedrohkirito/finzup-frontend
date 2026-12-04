@@ -24,7 +24,7 @@ export function describePlan(plan: IncomePlan): View {
       message: 'Nenhuma receita entra na comparação neste mês. Lance uma receita ou escolha quais receitas contar.',
     };
   }
-  if (plan.budgeted <= 0) {
+  if (plan.budgeted + (plan.investmentBudgeted ?? 0) <= 0) {
     return {
       status: 'none',
       label: 'Sem limites',
@@ -95,7 +95,9 @@ export function IncomeBudgetCard({
         : `${included} de ${plan.sources.length} receitas`;
   const over = plan.income > 0 && plan.unbudgeted < 0;
   const spentOverIncome = plan.income > 0 && plan.spent > plan.income;
-  const { slices, scale } = buildLimitSlices(limits, plan.income, plan.budgeted);
+  // Despesas orçadas + investimentos: o que sobra é a fatia Livre.
+  const committed = plan.budgeted + (plan.investmentBudgeted ?? 0);
+  const { slices, scale } = buildLimitSlices(limits, plan.income, committed);
   const showDonut = plan.income > 0 && slices.length > 0;
 
   return (
@@ -170,6 +172,13 @@ export function IncomeBudgetCard({
           {' · '}
           Orçado:{' '}
           <span className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">{formatCurrency(plan.budgeted)}</span>
+          {(plan.investmentBudgeted ?? 0) > 0 && (
+            <>
+              {' · '}
+              Investimentos:{' '}
+              <span className="font-semibold tabular-nums text-violet-600 dark:text-violet-400">{formatCurrency(plan.investmentBudgeted ?? 0)}</span>
+            </>
+          )}
         </p>
         {!hideSpent && (
         <p>

@@ -201,7 +201,12 @@ export interface BudgetTemplate {
   archivedAt?: string | null;
 }
 
-export type CategoryKind = 'expense' | 'income';
+export type CategoryKind = 'expense' | 'income' | 'investment';
+
+/** Despesa e investimento têm limite (padrão e do mês); receita não. */
+export function kindHasLimit(kind: CategoryKind): boolean {
+  return kind === 'expense' || kind === 'investment';
+}
 
 /** Categoria independente (despesa ou receita, PF ou PJ). Despesa com limite > 0 é um orçamento. */
 export interface Category {
@@ -218,7 +223,7 @@ export interface Category {
   archived: boolean;
 }
 
-export type CategoryEntryKind = 'expense' | 'installment' | 'subscription' | 'donation' | 'income';
+export type CategoryEntryKind = 'expense' | 'installment' | 'subscription' | 'donation' | 'income' | 'investment';
 
 export interface CategoryEntry {
   id: string;
@@ -263,6 +268,8 @@ export interface CategoryMonthDetail {
 export interface MonthBudget {
   templateId: string;
   name: string;
+  /** Despesa ou investimento (no investimento, `spent` é o que já foi aportado). */
+  kind?: CategoryKind;
   scope?: FinanceScope;
   spaceId?: string;
   isDefault?: boolean;
@@ -299,7 +306,11 @@ export interface IncomePlan {
   income: number;
   budgeted: number;
   spent: number;
-  /** Receita menos a soma dos limites; negativo quando os limites passam da receita. */
+  /** Soma dos limites das categorias de investimento e o que já foi aportado nelas. */
+  investmentBudgeted?: number;
+  invested?: number;
+  investmentPercent?: number;
+  /** Receita menos despesas orçadas e investimentos (Livre); negativo quando passa da receita. */
   unbudgeted: number;
   commitmentPercent: number;
   spentPercent: number;
@@ -474,6 +485,8 @@ export interface InvestmentEntry extends EntryExtras {
   notes?: string | null;
   /** Aporte recorrente: repete no mês seguinte ao fechar o mês. */
   carryForward?: boolean;
+  /** Categoria de investimento do aporte. */
+  budgetTemplateId?: string | null;
 }
 
 export interface DonationEntry extends EntryExtras {

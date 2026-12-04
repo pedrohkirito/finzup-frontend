@@ -19,6 +19,9 @@ import { Progress } from '@/components/ui/progress';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Plus } from 'lucide-react';
+import Link from 'next/link';
+import { CategorySelect } from '@/components/finance/category-select';
+import { CATEGORIES_QUERY_KEY } from '@/hooks/use-categories';
 import { PageHeader } from '@/components/layout/page-header';
 import { InvestmentSimulatorTab } from '@/components/investimentos/investment-simulator-tab';
 import { InvestmentPageProvider, type InvestmentTab } from '@/providers/investment-page-provider';
@@ -50,8 +53,17 @@ const entrySchema = z.object({
   amount: z.coerce.number().positive(),
   notes: z.string().optional(),
   carryForward: z.boolean().optional(),
+  budgetTemplateId: z.string().nullable().optional(),
   ...entryExtrasFormShape,
 });
+
+/** Meta do mês = soma dos limites das categorias de investimento. */
+type InvestmentGoal = {
+  targetAmount: string | number;
+  /** Dá para editar aqui (uma categoria de investimento); com várias, ajusta-se na tela de categorias. */
+  editable?: boolean;
+  categories?: { id: string; name: string; limit: number }[];
+};
 
 function InvestmentAportesTab() {
   const { selectedMonthId } = useMonthStore();
@@ -68,7 +80,7 @@ function InvestmentAportesTab() {
 
   const { data: goal } = useQuery({
     queryKey: goalKey,
-    queryFn: () => api.get<{ targetAmount: string | number } | null>(`/months/${selectedMonthId}/investments/goal`),
+    queryFn: () => api.get<InvestmentGoal | null>(`/months/${selectedMonthId}/investments/goal`),
     enabled: !!selectedMonthId,
   });
 
@@ -88,6 +100,7 @@ function InvestmentAportesTab() {
       amount: Number(entry.amount),
       notes: entry.notes ?? undefined,
       carryForward: !!entry.carryForward,
+      budgetTemplateId: entry.budgetTemplateId ?? null,
       ...extrasFormValues(entry),
     });
     setEditTarget(entry);
@@ -103,6 +116,13 @@ function InvestmentAportesTab() {
         <Label>Valor</Label>
         <FormCurrencyInput control={form.control} name="amount" placeholder="0,00" />
       </div>
+      <CategorySelect
+        kind="investment"
+        scope={form.watch('scope') ?? 'personal'}
+        spaceId={form.watch('spaceId')}
+        value={form.watch('budgetTemplateId')}
+        onChange={(v) => form.setValue('budgetTemplateId', v)}
+      />
       <div className="space-y-2">
         <Label>Notas (opcional)</Label>
         <Input {...form.register('notes')} />
@@ -146,16 +166,23 @@ function InvestmentAportesTab() {
           </p>
         </div>
         {target > 0 && <Progress value={progress} className="h-1.5" />}
-          {isMonthOpen && (
+          {goal && goal.editable === false ? (
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              A meta é a soma das suas {goal.categories?.length ?? 0} categorias de investimento.{' '}
+              <Link href="/dashboard/categorias" className="font-semibold text-brand-600 hover:underline dark:text-brand-300">
+                Ajustar nas categorias
+              </Link>
+            </p>
+          ) : isMonthOpen && (
             <form
               onSubmit={goalForm.handleSubmit(async (data) => {
                 await runOptimisticQuery(
                   queryClient,
                   goalKey,
-                  (prev) => ({ targetAmount: data.targetAmount, ...(prev ?? {}) }),
+                  (prev) => ({ ...(prev ?? {}), targetAmount: data.targetAmount }),
                   async () => {
                     await api.put(`/months/${selectedMonthId}/investments/goal`, data);
-                    invalidateQueriesLater(queryClient, [['months']]);
+                    invalidateQueriesLater(queryClient, [['months'], ['budgets'], CATEGORIES_QUERY_KEY]);
                   },
                 );
               })}
@@ -199,8 +226,13 @@ function InvestmentAportesTab() {
                   scope: data.scope ?? 'personal',
                   spaceId: data.spaceId ?? '',
                   bankAccountId: data.bankAccountId ?? null,
+                  budgetTemplateId: data.budgetTemplateId ?? null,
                 };
-                await optimistic.add(draft, () => api.post<InvestmentEntry>(`/months/${selectedMonthId}/investments`, data));
+                // Sem categoria escolhida: o servidor usa a única categoria de investimento do espaço.
+                const { budgetTemplateId, ...rest } = data;
+                const payload = budgetTemplateId ? { ...rest, budgetTemplateId } : rest;
+                await optimistic.add(draft, () => api.post<InvestmentEntry>(`/months/${selectedMonthId}/investments`, payload));
+                invalidateQueriesLater(queryClient, [['budgets']]);
                 entryForm.reset();
                 setOpen(false);
               })}

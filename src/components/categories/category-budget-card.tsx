@@ -69,6 +69,7 @@ export function CategoryBudgetCard({
   className,
   spendShare,
   incomeShare,
+  variant = 'expense',
 }: {
   name: string;
   spent: number;
@@ -84,9 +85,15 @@ export function CategoryBudgetCard({
   spendShare?: number;
   /** Percentual do limite desta categoria na receita configurada. Só exibido quando informado. */
   incomeShare?: number;
+  /** Investimento: o "gasto" é o que já foi aportado e passar do limite é bom (meta atingida). */
+  variant?: 'expense' | 'investment';
 }) {
-  const status = budgetStatus(spent, limit);
-  const style = STATUS_STYLE[status];
+  const isInvestment = variant === 'investment';
+  const status = isInvestment ? (limit > 0 ? (spent >= limit ? 'ok' : 'warn') : 'none') : budgetStatus(spent, limit);
+  const baseStyle = STATUS_STYLE[status];
+  const style = isInvestment && status !== 'none'
+    ? { ...baseStyle, label: status === 'ok' ? 'Meta atingida' : 'Em andamento' }
+    : baseStyle;
   const percent = budgetPercent(spent, limit);
   const left = limit - spent;
   const showSpendShare = spendShare != null && spendShare > 0;
@@ -126,7 +133,7 @@ export function CategoryBudgetCard({
         )}
       </ProgressRing>
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Gasto</p>
+        <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">{isInvestment ? 'Aportado' : 'Gasto'}</p>
         <p className="truncate text-xl font-bold leading-tight tabular-nums text-slate-900 dark:text-white">
           {formatCurrency(spent)}
         </p>
@@ -134,7 +141,15 @@ export function CategoryBudgetCard({
           <>
             <p className="truncate text-xs tabular-nums text-slate-500 dark:text-slate-400">de {formatCurrency(limit)}</p>
             <p className={cn('mt-1 truncate text-xs font-semibold tabular-nums', style.text)}>
-              {left >= 0 ? `${formatCurrency(left)} disponíveis` : `${formatCurrency(Math.abs(left))} acima do limite`}
+              {isInvestment
+                ? left > 0
+                  ? `faltam ${formatCurrency(left)}`
+                  : left < 0
+                    ? `${formatCurrency(Math.abs(left))} além da meta`
+                    : 'meta do mês completa'
+                : left >= 0
+                  ? `${formatCurrency(left)} disponíveis`
+                  : `${formatCurrency(Math.abs(left))} acima do limite`}
             </p>
           </>
         )}

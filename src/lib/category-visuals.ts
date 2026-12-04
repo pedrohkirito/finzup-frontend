@@ -19,6 +19,7 @@ import {
   UtensilsCrossed,
   Users,
   type LucideIcon,
+  PiggyBank,
 } from 'lucide-react';
 import type { MonthBudget } from '@/types';
 
@@ -63,6 +64,7 @@ const ICON_RULES: [RegExp, LucideIcon][] = [
   [/lazer|entreten|viagem|cinema/, Popcorn],
   [/vestu|roupa/, Shirt],
   [/doac|dizimo|oferta/, HandHeart],
+  [/invest|aporte|reserva|poupanca|tesouro/, PiggyBank],
   [/assinatura|servico|streaming/, Repeat],
   [/\bpets?\b|animal/, PawPrint],
   [/fornecedor/, Truck],
