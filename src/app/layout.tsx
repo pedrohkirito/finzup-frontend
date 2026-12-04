@@ -41,6 +41,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             __html: `(function(){try{var t=localStorage.getItem('finzup-theme');var l=location.pathname==='/';document.documentElement.classList.toggle('dark',l||t!=='light')}catch(e){document.documentElement.classList.add('dark')}})();`,
           }}
         />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{if(localStorage.getItem('finzup-sidebar-collapsed')==='1')document.documentElement.classList.add('sidebar-collapsed')}catch(e){}})();`,
+          }}
+        />
       </head>
       <body className="min-h-full antialiased">
         <QueryProvider>
