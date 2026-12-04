@@ -132,7 +132,7 @@ export function SpendingOverview({
   const hasLimits = totalLimit > 0;
 
   return (
-    <Card className="p-4 sm:p-5">
+    <Card className="flex h-full flex-col p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-base font-semibold text-slate-900 dark:text-white">Para onde foi o dinheiro</h2>
@@ -147,7 +147,7 @@ export function SpendingOverview({
         )}
       </div>
 
-      <div className="mt-4 flex flex-col gap-5 sm:flex-row sm:items-center">
+      <div className="mt-4 flex min-h-0 flex-1 flex-col gap-5 sm:flex-row sm:items-center">
         {slices.length > 0 ? <Donut slices={slices} total={total} /> : <EmptyDonut />}
         <ul className="min-w-0 flex-1 space-y-2">
           {slices.map((slice) => (
@@ -169,7 +169,7 @@ export function SpendingOverview({
       </div>
 
       {hasLimits && (
-        <div className="mt-4 grid grid-cols-3 gap-2">
+        <div className="mt-auto grid grid-cols-3 gap-2 pt-4">
           <Stat label="Gasto" value={formatCurrency(limitedSpent)} />
           <Stat label="Limite total" value={formatCurrency(totalLimit)} />
           <Stat

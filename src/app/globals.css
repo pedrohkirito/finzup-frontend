@@ -9,6 +9,8 @@
   --mobile-nav-height: 4.25rem;
   --mobile-nav-extra: 1rem;
   --card-surface: #ffffff;
+  --scrollbar-thumb: rgb(203 213 225 / 0.85);
+  --scrollbar-thumb-hover: rgb(56 196 235 / 0.75);
 }
 
 .dark {
@@ -16,6 +18,8 @@
   --foreground: #f1f5f9;
   --card-surface: rgb(15 23 42 / 0.85); /* fill interno p/ brand-gradient-border em glass */
   --surface-overlay: rgb(15 23 42 / 0.72); /* dialogs, popovers, selects */
+  --scrollbar-thumb: rgb(71 85 105 / 0.85);
+  --scrollbar-thumb-hover: rgb(56 196 235 / 0.55);
 }
 
 @theme inline {
@@ -172,9 +176,40 @@ body {
   }
 }
 
+/* Barra de rolagem fina e discreta, no claro e no escuro, em todo o app. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+  margin-block: 4px;
+}
+
+*::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background-color: var(--scrollbar-thumb);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+
+@utility touch-callout-none {
+  -webkit-touch-callout: none;
+}
+
 @utility scrollbar-thin {
   scrollbar-width: thin;
-  scrollbar-color: rgb(203 213 225 / 0.7) transparent;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
 
   &::-webkit-scrollbar {
     width: 6px;
@@ -188,25 +223,13 @@ body {
 
   &::-webkit-scrollbar-thumb {
     border-radius: 9999px;
-    background-color: rgb(203 213 225 / 0.85);
+    background-color: var(--scrollbar-thumb);
     border: 2px solid transparent;
     background-clip: content-box;
   }
 
   &::-webkit-scrollbar-thumb:hover {
-    background-color: rgb(56 196 235 / 0.75);
-  }
-
-  @variant dark {
-    scrollbar-color: rgb(71 85 105 / 0.7) transparent;
-
-    &::-webkit-scrollbar-thumb {
-      background-color: rgb(71 85 105 / 0.85);
-    }
-
-    &::-webkit-scrollbar-thumb:hover {
-      background-color: rgb(56 196 235 / 0.55);
-    }
+    background-color: var(--scrollbar-thumb-hover);
   }
 }
 

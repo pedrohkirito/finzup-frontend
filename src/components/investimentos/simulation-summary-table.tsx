@@ -40,7 +40,7 @@ export function SimulationSummaryTable({ yearly }: { yearly: SimulationYearProje
           )}
         </Button>
       </CardHeader>
-      <CardContent className="overflow-x-auto">
+      <CardContent className="overflow-x-auto scrollbar-thin">
         <table className="w-full min-w-[560px] text-sm">
           <thead>
             <tr className="border-b border-slate-200 text-left text-slate-500 dark:border-white/[0.08] dark:text-slate-400">

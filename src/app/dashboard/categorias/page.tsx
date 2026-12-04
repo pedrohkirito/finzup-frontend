@@ -1,11 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useQuery } from '@tanstack/react-query';
-import { Archive, ArchiveRestore, Check, ChevronDown, GripVertical, Loader2, MoreVertical, Pencil, Plus, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import { Archive, ArchiveRestore, Check, ChevronDown, Loader2, MoreVertical, Pencil, Plus, SlidersHorizontal, Sparkles, X } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -65,20 +65,35 @@ function CategoryRow({
   incomeShare?: number;
   canReorder: boolean;
 }) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
-    id: category.id,
-    animateLayoutChanges: () => false,
-  });
-  const sortableStyle: CSSProperties = {
-    transform: CSS.Transform.toString(transform),
-    transition: isDragging ? transition : undefined,
-  };
-  const sortableClass = isDragging ? 'relative z-10 opacity-60' : undefined;
   const isExpense = category.kind === 'expense';
   const update = useUpdateCategory();
   const remove = useDeleteCategory();
   const invalidate = useInvalidateCategories();
   const [editing, setEditing] = useState(false);
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: category.id,
+    disabled: !canReorder || editing,
+    animateLayoutChanges: () => false,
+  });
+  const draggedRef = useRef(false);
+  useEffect(() => {
+    if (isDragging) draggedRef.current = true;
+  }, [isDragging]);
+  const suppressClickAfterDrag = (event: { preventDefault: () => void; stopPropagation: () => void }) => {
+    if (!draggedRef.current) return;
+    event.preventDefault();
+    event.stopPropagation();
+    draggedRef.current = false;
+  };
+  const sortableStyle: CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition: isDragging ? transition : undefined,
+  };
+  const sortableClass = cn(
+    isDragging && 'relative z-10 opacity-60',
+    canReorder && !editing && 'cursor-grab select-none touch-callout-none active:cursor-grabbing',
+  );
+  const dragBind = canReorder && !editing ? { ...attributes, ...listeners } : {};
   const [name, setName] = useState(category.name);
   const [limit, setLimit] = useState(category.defaultLimit);
   const [error, setError] = useState<string | null>(null);
@@ -218,22 +233,6 @@ function CategoryRow({
     </DropdownMenu>
   );
 
-  const dragHandle = canReorder ? (
-    <button
-      type="button"
-      ref={setActivatorNodeRef}
-      {...attributes}
-      {...listeners}
-      aria-label={`Reordenar ${category.name}`}
-      className={cn(
-        'flex h-11 w-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-slate-400 outline-none hover:text-slate-600 focus-visible:ring-2 focus-visible:ring-brand-500 active:cursor-grabbing dark:text-slate-500 dark:hover:text-slate-300',
-        !isExpense && 'mr-1',
-      )}
-    >
-      <GripVertical className="h-4 w-4" />
-    </button>
-  ) : null;
-
   const messages = (notice || error) && (
     <p className={cn('mt-2 text-xs', error ? 'text-red-600 dark:text-red-400' : 'text-slate-500')}>{error ?? notice}</p>
   );
@@ -276,7 +275,14 @@ function CategoryRow({
 
   if (!isExpense) {
     return (
-      <li ref={setNodeRef} style={sortableStyle} className={cn('py-2.5', sortableClass)}>
+      <li
+        ref={setNodeRef}
+        style={sortableStyle}
+        className={cn('py-2.5', sortableClass)}
+        onContextMenu={canReorder ? (event) => event.preventDefault() : undefined}
+        onClickCapture={suppressClickAfterDrag}
+        {...dragBind}
+      >
         <div className="flex items-center gap-3">
           <Link
             href={`/dashboard/categorias/${category.id}`}
@@ -286,7 +292,6 @@ function CategoryRow({
             <p className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900 dark:text-white">{category.name}</p>
           </Link>
           {category.isDefault && <span className="sr-only">Categoria padrão</span>}
-          {dragHandle}
           {menu}
         </div>
         {messages}
@@ -298,7 +303,14 @@ function CategoryRow({
   const budgetLimit = budget?.limit ?? category.defaultLimit;
 
   return (
-    <li ref={setNodeRef} style={sortableStyle} className={sortableClass}>
+    <li
+      ref={setNodeRef}
+      style={sortableStyle}
+      className={sortableClass}
+      onContextMenu={canReorder ? (event) => event.preventDefault() : undefined}
+      onClickCapture={suppressClickAfterDrag}
+      {...dragBind}
+    >
       <CategoryBudgetCard
         name={category.name}
         spent={spent}
@@ -306,7 +318,6 @@ function CategoryRow({
         color={color}
         href={`/dashboard/categorias/${category.id}`}
         menu={menu}
-        dragHandle={dragHandle}
         spendShare={spendShare}
         incomeShare={incomeShare}
         footer={
@@ -569,7 +580,7 @@ export default function CategoriasPage() {
         </div>
       ) : (
         <>
-          <div className="grid min-w-0 gap-4 lg:grid-cols-2 lg:items-start lg:gap-6">
+          <div className="grid min-w-0 gap-4 lg:grid-cols-2 lg:items-stretch lg:gap-6">
             {incomePlan && (
               <IncomeBudgetCard
                 plan={incomePlan}

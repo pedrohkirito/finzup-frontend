@@ -88,7 +88,7 @@ export function PlanComparison({ plans }: PlanComparisonProps) {
         </div>
 
         {selectedIds.length >= 2 && (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto scrollbar-thin">
             <table className="w-full min-w-[480px] text-sm">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-white/[0.08]">

@@ -134,7 +134,7 @@ export function MobileNav() {
           <DialogHeader>
             <DialogTitle>Mais opções</DialogTitle>
           </DialogHeader>
-          <div className="max-h-[60dvh] space-y-4 overflow-y-auto">
+          <div className="max-h-[60dvh] space-y-4 overflow-y-auto scrollbar-thin">
             {moreGroups.map((group) => (
               <div key={group.label}>
                 <p className="px-3 pb-1 text-[11px] font-medium text-slate-400">{group.label}</p>
