@@ -166,7 +166,7 @@ export function CategoryBudgetCard({
     <div className={cn(CATEGORY_CARD_CLASS, (href || onOpen) && 'transition-colors hover:bg-slate-50 dark:hover:bg-white/[0.07]', className)}>
       <div className="flex items-start gap-1">
         {clickable}
-        {menu ? <div className="shrink-0">{menu}</div> : null}
+        {menu ? <div data-no-dnd className="shrink-0">{menu}</div> : null}
       </div>
       {status === 'none' ? footer : null}
       {shares}
