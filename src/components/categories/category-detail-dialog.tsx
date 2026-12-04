@@ -41,7 +41,13 @@ export function CategoryDetailContent({
               de {formatCurrency(data.limit)}
               <span className={cn('font-medium', STATUS_STYLE[status].text)}>
                 {' · '}
-                {left >= 0 ? `${formatCurrency(left)} disponíveis` : `${formatCurrency(Math.abs(left))} acima`}
+                {data.kind === 'investment'
+                  ? left > 0
+                    ? `faltam ${formatCurrency(left)}`
+                    : 'meta do mês completa'
+                  : left >= 0
+                    ? `${formatCurrency(left)} disponíveis`
+                    : `${formatCurrency(Math.abs(left))} acima`}
               </span>
             </p>
           )}

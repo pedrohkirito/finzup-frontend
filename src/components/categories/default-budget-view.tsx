@@ -33,26 +33,37 @@ function formatRingPercent(value: number) {
   return value > 0 && value < 1 ? '<1%' : `${Math.round(value)}%`;
 }
 
-/** Resumo do topo: receita do mês escolhido, quanto já está orçado (limites padrão) e quanto sobra. */
+/** Resumo do topo: receita, despesas orçadas, investimentos separados e quanto sobra livre. */
 export function DefaultBudgetSummary({
   income,
   budgeted,
+  invested = 0,
   onEditIncome,
   className,
 }: {
   income: number;
+  /** Soma dos limites das categorias de despesa. */
   budgeted: number;
+  /** Soma dos limites das categorias de investimento. */
+  invested?: number;
   onEditIncome?: () => void;
   className?: string;
 }) {
-  const free = income - budgeted;
-  const pct = income > 0 ? (budgeted / income) * 100 : 0;
+  const committed = budgeted + invested;
+  const free = income - committed;
+  const pctOf = (value: number) => (income > 0 ? (value / income) * 100 : 0);
+  const pct = pctOf(committed);
+  const expensePct = Math.min(pctOf(budgeted), 100);
+  const investPct = Math.min(pctOf(invested), Math.max(0, 100 - expensePct));
+  const label = 'text-[11px] font-medium uppercase tracking-wide text-slate-400';
+  const value = 'truncate text-base font-bold tabular-nums text-slate-900 sm:text-2xl dark:text-white';
+  const hint = 'text-xs text-slate-500 dark:text-slate-400';
   return (
     <Card className={cn('p-4 sm:px-6 sm:py-5', className)}>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-x-2 gap-y-3 sm:grid-cols-4">
         <div className="min-w-0">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Receita</p>
-          <p className="truncate text-base font-bold tabular-nums text-slate-900 sm:text-2xl dark:text-white">{formatCurrency(income)}</p>
+          <p className={label}>Receita</p>
+          <p className={value}>{formatCurrency(income)}</p>
           {onEditIncome && (
             <button
               type="button"
@@ -64,12 +75,17 @@ export function DefaultBudgetSummary({
           )}
         </div>
         <div className="min-w-0">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Orçado</p>
-          <p className="truncate text-base font-bold tabular-nums text-slate-900 sm:text-2xl dark:text-white">{formatCurrency(budgeted)}</p>
-          <p className="text-xs text-slate-500 dark:text-slate-400">{income > 0 ? `${Math.round(pct)}% da receita` : 'Sem receita no mês'}</p>
+          <p className={label}>Despesas</p>
+          <p className={value}>{formatCurrency(budgeted)}</p>
+          <p className={hint}>{income > 0 ? `${Math.round(pctOf(budgeted))}% da receita` : 'Sem receita no mês'}</p>
         </div>
         <div className="min-w-0">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">{free < 0 ? 'Acima' : 'Livre'}</p>
+          <p className={label}>Investimentos</p>
+          <p className={cn(value, 'text-violet-600 dark:text-violet-400')}>{formatCurrency(invested)}</p>
+          <p className={hint}>{income > 0 ? `${Math.round(pctOf(invested))}% da receita` : 'Sem receita no mês'}</p>
+        </div>
+        <div className="min-w-0">
+          <p className={label}>{free < 0 ? 'Acima' : 'Livre'}</p>
           <p
             className={cn(
               'truncate text-base font-bold tabular-nums sm:text-2xl',
@@ -78,14 +94,19 @@ export function DefaultBudgetSummary({
           >
             {formatCurrency(Math.abs(free))}
           </p>
-          {income > 0 && <p className="text-xs text-slate-500 dark:text-slate-400">{free < 0 ? 'passa da receita' : `${Math.round(100 - pct)}% sem destino`}</p>}
+          {income > 0 && <p className={hint}>{free < 0 ? 'passa da receita' : `${Math.round(100 - pct)}% sem destino`}</p>}
         </div>
       </div>
-      <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10" role="progressbar" aria-valuenow={Math.round(Math.min(pct, 100))} aria-valuemin={0} aria-valuemax={100}>
-        <div
-          className={cn('h-full rounded-full', free < 0 ? 'bg-red-500' : 'bg-brand-500')}
-          style={{ width: `${Math.min(pct, 100)}%` }}
-        />
+      <div
+        className="mt-3 flex h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10"
+        role="progressbar"
+        aria-label="Receita comprometida com despesas e investimentos"
+        aria-valuenow={Math.round(Math.min(pct, 100))}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        <div className={cn('h-full', free < 0 ? 'bg-red-500' : 'bg-brand-500')} style={{ width: `${expensePct}%` }} />
+        <div className="h-full bg-violet-500" style={{ width: `${investPct}%` }} />
       </div>
     </Card>
   );
@@ -153,7 +174,7 @@ function DefaultBudgetCardBody({
           )}
         </ProgressRing>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Limite padrão</p>
+          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">{category.kind === 'investment' ? 'Para investir' : 'Limite padrão'}</p>
           <p
             className={cn(
               'truncate text-xl font-bold leading-tight tabular-nums',

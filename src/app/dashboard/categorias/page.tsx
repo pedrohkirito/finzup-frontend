@@ -37,7 +37,7 @@ import {
 import { ApiError, api } from '@/lib/api';
 import { categoryColorFromId, sortCategories } from '@/lib/category-visuals';
 import { cn, formatMonthTitle } from '@/lib/utils';
-import type { Category, CategoryKind, FinanceScope, IncomePlan, IncomePlanStatus, MonthBudget, PlanIncome } from '@/types';
+import { kindHasLimit, type Category, type CategoryKind, type FinanceScope, type IncomePlan, type IncomePlanStatus, type MonthBudget, type PlanIncome } from '@/types';
 import { CategoriesPageSkeleton } from '@/components/layout/page-skeletons';
 
 const CARD_CLASS =
@@ -94,7 +94,7 @@ function CategoryRow({
   canReorder: boolean;
   onOpen: () => void;
 }) {
-  const isExpense = category.kind === 'expense';
+  const isExpense = kindHasLimit(category.kind);
   const update = useUpdateCategory();
   const remove = useDeleteCategory();
   const invalidate = useInvalidateCategories();
@@ -145,14 +145,14 @@ function CategoryRow({
           {
             id: category.id,
             ...(name.trim() !== category.name && { name: name.trim() }),
-            ...(category.kind === 'expense' && limit !== category.defaultLimit && { defaultLimit: limit }),
+            ...(isExpense && limit !== category.defaultLimit && { defaultLimit: limit }),
           },
           { onSuccess: () => resolve(), onError: reject },
         );
       });
       const monthWasCustom = !!budget && budget.limit !== category.defaultLimit;
       if (
-        category.kind === 'expense' &&
+        isExpense &&
         monthId &&
         isMonthOpen &&
         !monthWasCustom &&
@@ -190,7 +190,7 @@ function CategoryRow({
             aria-label="Nome da categoria"
             className="min-w-0 flex-1 basis-full sm:basis-[min(100%,12rem)]"
           />
-          {category.kind === 'expense' && (
+          {isExpense && (
             <CurrencyInput
               value={limit}
               onChange={setLimit}
@@ -216,8 +216,12 @@ function CategoryRow({
             </Button>
           </div>
         </div>
-        {category.kind === 'expense' && (
-          <p className="text-xs text-slate-500">{limitLabel} mensal. Deixe em R$ 0,00 para só acompanhar o gasto.</p>
+        {isExpense && (
+          <p className="text-xs text-slate-500">
+            {category.kind === 'investment'
+              ? 'Quanto separar por mês para investir. Deixe em R$ 0,00 para só acompanhar os aportes.'
+              : `${limitLabel} mensal. Deixe em R$ 0,00 para só acompanhar o gasto.`}
+          </p>
         )}
         {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
       </li>
@@ -359,6 +363,7 @@ function CategoryRow({
         menu={menu}
         spendShare={spendShare}
         incomeShare={incomeShare}
+        variant={category.kind === 'investment' ? 'investment' : 'expense'}
         footer={
           <button
             type="button"
@@ -390,7 +395,7 @@ function AddCategory({ kind, scope, spaceId }: { kind: CategoryKind; scope: Fina
         name: name.trim(),
         kind,
         ...(spaceId ? { spaceId } : { scope }),
-        ...(kind === 'expense' && limit > 0 && { defaultLimit: limit }),
+        ...(kindHasLimit(kind) && limit > 0 && { defaultLimit: limit }),
       });
       setName('');
       setLimit(0);
@@ -403,14 +408,16 @@ function AddCategory({ kind, scope, spaceId }: { kind: CategoryKind; scope: Fina
     <div className="pt-3">
       <div className="flex flex-wrap gap-2">
         <Input
-          placeholder={kind === 'income' ? 'Nova categoria de receita' : 'Nova categoria de despesa'}
+          placeholder={
+            kind === 'income' ? 'Nova categoria de receita' : kind === 'investment' ? 'Nova categoria de investimento' : 'Nova categoria de despesa'
+          }
           value={name}
           maxLength={60}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && void submit()}
           className="min-w-0 flex-1 basis-full sm:basis-[min(100%,12rem)]"
         />
-        {kind === 'expense' && (
+        {kindHasLimit(kind) && (
           <CurrencyInput
             value={limit}
             onChange={setLimit}
@@ -467,7 +474,7 @@ function CategoryGroup({
   const overlayOf = (id: string) => {
     const c = items.find((item) => item.id === id);
     if (!c) return null;
-    if (c.kind === 'expense') {
+    if (kindHasLimit(c.kind)) {
       const budget = budgets.get(c.id);
       const spent = budget?.spent ?? 0;
       const limit = budget?.limit ?? c.defaultLimit;
@@ -477,8 +484,9 @@ function CategoryGroup({
           spent={spent}
           limit={limit}
           color={colorOf(c.id)}
-          spendShare={spendTotal && spendTotal > 0 && spent > 0 ? (spent / spendTotal) * 100 : undefined}
+          spendShare={c.kind === 'expense' && spendTotal && spendTotal > 0 && spent > 0 ? (spent / spendTotal) * 100 : undefined}
           incomeShare={income && income > 0 && limit > 0 ? (limit / income) * 100 : undefined}
+          variant={c.kind === 'investment' ? 'investment' : 'expense'}
         />
       );
     }
@@ -521,23 +529,29 @@ function CategoryGroup({
         canReorder={canReorder}
         color={colorOf(c.id)}
         spendShare={kind === 'expense' && spendTotal && spendTotal > 0 && spent > 0 ? (spent / spendTotal) * 100 : undefined}
-        incomeShare={kind === 'expense' && income && income > 0 && limit > 0 ? (limit / income) * 100 : undefined}
+        incomeShare={kindHasLimit(kind) && income && income > 0 && limit > 0 ? (limit / income) * 100 : undefined}
         onOpen={() => setOpenId(c.id)}
       />
     );
   });
 
-  if (kind === 'expense') {
+  if (kindHasLimit(kind)) {
     return (
       <section className="min-w-0 space-y-3">
         <h2 className="text-base font-semibold text-slate-900 dark:text-white">
           {title} <span className="text-sm font-normal text-slate-400">· {items.length}</span>
         </h2>
-        {items.length > 0 && <CategoryShareLegend />}
+        {items.length > 0 && kind === 'expense' && <CategoryShareLegend />}
         {items.length === 0 ? (
           <Card className="p-5 text-center">
-            <p className="text-sm font-medium text-slate-900 dark:text-white">Nenhuma categoria de despesa ainda</p>
-            <p className="mt-1 text-xs text-slate-500">Crie a primeira abaixo ou adicione as categorias padrão no fim da página.</p>
+            <p className="text-sm font-medium text-slate-900 dark:text-white">
+              {kind === 'investment' ? 'Nenhuma categoria de investimento ainda' : 'Nenhuma categoria de despesa ainda'}
+            </p>
+            <p className="mt-1 text-xs text-slate-500">
+              {kind === 'investment'
+                ? 'Crie uma abaixo (ex.: Reserva, Aposentadoria) para separar quanto da receita vai para investir.'
+                : 'Crie a primeira abaixo ou adicione as categorias padrão no fim da página.'}
+            </p>
           </Card>
         ) : (
           sortable(true, <ul className="grid auto-rows-fr items-stretch gap-3 md:grid-cols-2 xl:grid-cols-3">{rows}</ul>)
@@ -602,7 +616,8 @@ function CategoriasContent() {
   const [showArchived, setShowArchived] = useState(false);
   const [defaultsMessage, setDefaultsMessage] = useState<string | null>(null);
   const budgetById = new Map((budgets ?? []).map((b) => [b.templateId, b]));
-  const withLimit = (budgets ?? []).filter((b) => b.hasLimit !== false);
+  const expenseBudgets = (budgets ?? []).filter((b) => b.kind !== 'investment');
+  const withLimit = expenseBudgets.filter((b) => b.hasLimit !== false);
   const totalLimit = withLimit.reduce((sum, b) => sum + b.limit, 0);
   const totalSpent = withLimit.reduce((sum, b) => sum + b.spent, 0);
   const [suggestOpen, setSuggestOpen] = useState(false);
@@ -610,9 +625,15 @@ function CategoriasContent() {
   const monthTitle = selectedMonth ? formatMonthTitle(selectedMonth.year, selectedMonth.month) : '';
 
   const active = (data ?? []).filter((c) => !c.archived);
+  const colorOf = (id: string) => categoryColorFromId(id);
   const expenseCategories = active.filter((c) => c.kind === 'expense');
   const planBudgeted = expenseCategories.reduce((sum, c) => sum + c.defaultLimit, 0);
-  const colorOf = (id: string) => categoryColorFromId(id);
+  const investmentCategories = active.filter((c) => c.kind === 'investment');
+  const planInvested = investmentCategories.reduce((sum, c) => sum + c.defaultLimit, 0);
+  const sortedInvestments = sortCategories(investmentCategories);
+  const planLimits = [...expenseCategories, ...investmentCategories]
+    .filter((c) => c.defaultLimit > 0)
+    .map((c) => ({ id: c.id, name: c.name, value: c.defaultLimit, color: colorOf(c.id) }));
   const sortedExpenses = sortCategories(expenseCategories);
   const sortedIncomes = sortCategories(active.filter((c) => c.kind === 'income'));
   const donutRows = expenseCategories.map((c) => ({
@@ -697,17 +718,16 @@ function CategoriasContent() {
                   className="h-full"
                   income={planIncome?.income ?? 0}
                   budgeted={planBudgeted}
+                  invested={planInvested}
                   onEditIncome={() => setPlanIncomeOpen(true)}
                 />
                 {planIncome && (
                   <IncomeBudgetCard
-                    plan={planIncomeChart(planIncome, planBudgeted)}
+                    plan={planIncomeChart(planIncome, planBudgeted + planInvested)}
                     monthTitle={monthTitle}
                     onConfigure={() => setPlanIncomeOpen(true)}
                     hideSpent
-                    limits={expenseCategories
-                      .filter((c) => c.defaultLimit > 0)
-                      .map((c) => ({ id: c.id, name: c.name, value: c.defaultLimit, color: colorOf(c.id) }))}
+                    limits={planLimits}
                   />
                 )}
               </div>
@@ -733,9 +753,37 @@ function CategoriasContent() {
                   </Card>
                 )}
               </section>
+              <section className="min-w-0 space-y-3">
+                <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+                  Investimentos <span className="text-sm font-normal text-slate-400">· {sortedInvestments.length}</span>
+                </h2>
+                {sortedInvestments.length > 0 ? (
+                  <DefaultBudgetGrid
+                    items={sortedInvestments}
+                    income={planIncome?.income ?? 0}
+                    colorOf={colorOf}
+                    budgets={budgetById}
+                    monthId={selectedMonthId ?? undefined}
+                    isMonthOpen={!!isMonthOpen}
+                  />
+                ) : (
+                  <Card className="p-5 text-center">
+                    <p className="text-sm font-medium text-slate-900 dark:text-white">Nenhuma categoria de investimento ainda</p>
+                    <p className="mt-1 text-xs text-slate-500">Crie uma na visão “Mês atual” ou adicione as categorias padrão no fim da página.</p>
+                  </Card>
+                )}
+              </section>
             </div>
           ) : (
           <>
+          {incomePlan && (
+            <DefaultBudgetSummary
+              income={incomePlan.income}
+              budgeted={incomePlan.budgeted}
+              invested={incomePlan.investmentBudgeted ?? 0}
+              onEditIncome={() => setIncomeOpen(true)}
+            />
+          )}
           <div className="grid min-w-0 gap-4 lg:grid-cols-2 lg:items-stretch lg:gap-6">
             {incomePlan && (
               <IncomeBudgetCard
@@ -770,6 +818,19 @@ function CategoriasContent() {
               isMonthOpen={!!isMonthOpen}
               colorOf={colorOf}
               spendTotal={donutRows.reduce((sum, row) => sum + row.value, 0)}
+              income={incomePlan?.income ?? 0}
+            />
+            <CategoryGroup
+              title="Investimentos"
+              kind="investment"
+              scope={activeScope}
+              spaceId={space?.id}
+              items={sortedInvestments}
+              limitLabel="Para investir"
+              budgets={budgetById}
+              monthId={selectedMonthId ?? undefined}
+              isMonthOpen={!!isMonthOpen}
+              colorOf={colorOf}
               income={incomePlan?.income ?? 0}
             />
             <CategoryGroup
@@ -817,7 +878,7 @@ function CategoriasContent() {
                   {archived.map((c) => (
                     <li key={c.id} className="flex items-center justify-between gap-2 py-2.5">
                       <span className="text-sm text-slate-600 dark:text-slate-400">
-                        {c.name} <span className="text-xs">· {c.kind === 'income' ? 'receita' : 'despesa'}</span>
+                        {c.name} <span className="text-xs">· {c.kind === 'income' ? 'receita' : c.kind === 'investment' ? 'investimento' : 'despesa'}</span>
                       </span>
                       <Button
                         size="sm"

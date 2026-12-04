@@ -78,7 +78,7 @@ export function CategorySelect({
           <div className="flex gap-2">
             <Input
               autoFocus
-              placeholder={kind === 'income' ? 'Ex.: Comissões' : 'Ex.: Pets'}
+              placeholder={kind === 'income' ? 'Ex.: Comissões' : kind === 'investment' ? 'Ex.: Aposentadoria' : 'Ex.: Pets'}
               value={newName}
               maxLength={60}
               onChange={(e) => setNewName(e.target.value)}

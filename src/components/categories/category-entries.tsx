@@ -20,6 +20,7 @@ const KIND_LABEL: Record<CategoryEntryKind, string> = {
   subscription: 'Assinatura',
   donation: 'Doação',
   income: 'Receita',
+  investment: 'Aporte',
 };
 
 function entryHref(entry: CategoryEntry): string | null {
@@ -28,6 +29,8 @@ function entryHref(entry: CategoryEntry): string | null {
       return '/dashboard/doacoes';
     case 'income':
       return '/dashboard/receitas';
+    case 'investment':
+      return '/dashboard/investimentos?tab=aportes';
     case 'installment':
       return '/dashboard/despesas?tipo=parcelamentos';
     case 'subscription':
