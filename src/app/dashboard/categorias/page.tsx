@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -13,6 +12,7 @@ import { CurrencyInput } from '@/components/ui/currency-input';
 import { Input } from '@/components/ui/input';
 import { BudgetSuggestionDialog } from '@/components/categories/budget-suggestion-dialog';
 import { CategoryBudgetCard, CategoryShareLegend } from '@/components/categories/category-budget-card';
+import { CategoryDetailDialog } from '@/components/categories/category-detail-dialog';
 import { CategoryIcon } from '@/components/categories/category-icon';
 import { IncomeBudgetCard } from '@/components/categories/income-budget-card';
 import { IncomeSourcesDialog } from '@/components/categories/income-sources-dialog';
@@ -54,6 +54,7 @@ function CategoryRow({
   spendShare,
   incomeShare,
   canReorder,
+  onOpen,
 }: {
   category: Category;
   limitLabel: string;
@@ -64,6 +65,7 @@ function CategoryRow({
   spendShare?: number;
   incomeShare?: number;
   canReorder: boolean;
+  onOpen: () => void;
 }) {
   const isExpense = category.kind === 'expense';
   const update = useUpdateCategory();
@@ -289,13 +291,14 @@ function CategoryRow({
         {...dragBind}
       >
         <div className="flex items-center gap-3">
-          <Link
-            href={`/dashboard/categorias/${category.id}`}
-            className="-m-1 flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl p-1 outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+          <button
+            type="button"
+            onClick={onOpen}
+            className="-m-1 flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl p-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
           >
             {chip}
             <p className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900 dark:text-white">{category.name}</p>
-          </Link>
+          </button>
           {category.isDefault && <span className="sr-only">Categoria padrão</span>}
           {menu}
         </div>
@@ -322,7 +325,7 @@ function CategoryRow({
         spent={spent}
         limit={budgetLimit}
         color={color}
-        href={`/dashboard/categorias/${category.id}`}
+        onOpen={onOpen}
         menu={menu}
         spendShare={spendShare}
         incomeShare={incomeShare}
@@ -425,6 +428,7 @@ function CategoryGroup({
 }) {
   const reorder = useReorderCategories();
   const [orderError, setOrderError] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
   const canReorder = items.length > 1;
   const handleReorder = (ids: string[]) => {
     setOrderError(null);
@@ -488,6 +492,7 @@ function CategoryGroup({
         color={colorOf(c.id)}
         spendShare={kind === 'expense' && spendTotal && spendTotal > 0 && spent > 0 ? (spent / spendTotal) * 100 : undefined}
         incomeShare={kind === 'expense' && income && income > 0 && limit > 0 ? (limit / income) * 100 : undefined}
+        onOpen={() => setOpenId(c.id)}
       />
     );
   });
@@ -511,6 +516,7 @@ function CategoryGroup({
         <Card className="p-4">
           <AddCategory kind={kind} scope={scope} spaceId={spaceId} />
         </Card>
+        <CategoryDetailDialog categoryId={openId} open={openId != null} onOpenChange={(open) => !open && setOpenId(null)} />
       </section>
     );
   }
@@ -528,6 +534,7 @@ function CategoryGroup({
         )}
         {orderError && <p role="alert" className="pt-2 text-xs text-red-600 dark:text-red-400">{orderError}</p>}
         <AddCategory kind={kind} scope={scope} spaceId={spaceId} />
+        <CategoryDetailDialog categoryId={openId} open={openId != null} onOpenChange={(open) => !open && setOpenId(null)} />
       </CardContent>
     </Card>
   );
