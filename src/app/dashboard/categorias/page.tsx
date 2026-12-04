@@ -16,7 +16,7 @@ import { CategoryBudgetCard, CategoryShareLegend } from '@/components/categories
 import { CategoryIcon } from '@/components/categories/category-icon';
 import { IncomeBudgetCard } from '@/components/categories/income-budget-card';
 import { IncomeSourcesDialog } from '@/components/categories/income-sources-dialog';
-import { SortableCategories } from '@/components/categories/sortable-categories';
+import { SortableCategories, useCategorySortableTransition } from '@/components/categories/sortable-categories';
 import { SpendingOverview } from '@/components/categories/spending-overview';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -70,10 +70,12 @@ function CategoryRow({
   const remove = useDeleteCategory();
   const invalidate = useInvalidateCategories();
   const [editing, setEditing] = useState(false);
+  const sortableTransition = useCategorySortableTransition();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: category.id,
     disabled: !canReorder || editing,
     animateLayoutChanges: () => false,
+    transition: sortableTransition,
   });
   const draggedRef = useRef(false);
   useEffect(() => {
@@ -85,12 +87,14 @@ function CategoryRow({
     event.stopPropagation();
     draggedRef.current = false;
   };
+  // O item original fica no lugar (sem o transform do ponteiro); quem segue o cursor é o DragOverlay.
+  // Assim o drop não pinta um frame com o card de volta à posição antiga.
   const sortableStyle: CSSProperties = {
-    transform: CSS.Transform.toString(transform),
-    transition: isDragging ? transition : undefined,
+    transform: isDragging ? undefined : CSS.Transform.toString(transform),
+    transition,
   };
   const sortableClass = cn(
-    isDragging && 'relative z-10 opacity-60',
+    isDragging && 'opacity-40',
     canReorder && !editing && 'cursor-grab select-none touch-callout-none active:cursor-grabbing',
   );
   const dragBind = canReorder && !editing ? { ...attributes, ...listeners } : {};
@@ -424,12 +428,44 @@ function CategoryGroup({
     setOrderError(null);
     reorder.mutate(ids, { onError: () => setOrderError('Não foi possível salvar a nova ordem. Tente de novo.') });
   };
+  const overlayOf = (id: string) => {
+    const c = items.find((item) => item.id === id);
+    if (!c) return null;
+    if (c.kind === 'expense') {
+      const budget = budgets.get(c.id);
+      const spent = budget?.spent ?? 0;
+      const limit = budget?.limit ?? c.defaultLimit;
+      return (
+        <CategoryBudgetCard
+          name={c.name}
+          spent={spent}
+          limit={limit}
+          color={colorOf(c.id)}
+          spendShare={spendTotal && spendTotal > 0 && spent > 0 ? (spent / spendTotal) * 100 : undefined}
+          incomeShare={income && income > 0 && limit > 0 ? (limit / income) * 100 : undefined}
+        />
+      );
+    }
+    return (
+      <div className="flex items-center gap-3 rounded-xl bg-white px-3 py-2.5 shadow-sm dark:bg-slate-900">
+        <span
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+          style={{ backgroundColor: `${colorOf(c.id)}22`, color: colorOf(c.id) }}
+          aria-hidden
+        >
+          <CategoryIcon name={c.name} className="h-5 w-5" />
+        </span>
+        <p className="truncate text-sm font-medium text-slate-900 dark:text-white">{c.name}</p>
+      </div>
+    );
+  };
   const sortable = (grid: boolean, list: ReactNode) => (
     <SortableCategories
       ids={items.map((c) => c.id)}
       names={new Map(items.map((c) => [c.id, c.name]))}
       grid={grid}
       onReorder={handleReorder}
+      renderOverlay={overlayOf}
     >
       {list}
     </SortableCategories>
