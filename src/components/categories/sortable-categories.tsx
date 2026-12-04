@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import {
   DndContext,
   DragOverlay,
@@ -8,7 +9,6 @@ import {
   MouseSensor,
   TouchSensor,
   closestCenter,
-  defaultDropAnimationSideEffects,
   useSensor,
   useSensors,
   type DragEndEvent,
@@ -22,6 +22,7 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 
 const EASING = 'cubic-bezier(0.25, 1, 0.5, 1)';
 const DURATION = 250;
@@ -81,16 +82,53 @@ export function useCategorySortableTransition() {
   return { duration: motion.duration, easing: motion.easing };
 }
 
-const dropAnimationFor = (reduced: boolean): DropAnimation =>
-  reduced
-    ? { duration: 0, easing: 'linear' }
-    : {
-        duration: DURATION,
-        easing: EASING,
-        sideEffects: defaultDropAnimationSideEffects({
-          styles: { active: { opacity: '0.4' } },
-        }),
+type DestRect = { left: number; top: number; width: number; height: number };
+
+function measureCategoryRect(id: string): DestRect | null {
+  const dest = document.querySelector(`[data-category-id="${id}"]`);
+  if (!dest) return null;
+  const r = dest.getBoundingClientRect();
+  return { left: r.left, top: r.top, width: r.width, height: r.height };
+}
+
+function nextFrame() {
+  return new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+}
+
+/**
+ * O dropAnimation padrão (e a medição no onDragEnd) vê o item ainda no lugar antigo:
+ * o DndContext dispara a animação antes de o reorder aparecer no DOM, e o setQueryData
+ * do onMutate não entra no mesmo flushSync. Esperamos dois frames, medimos o slot
+ * final e só então animamos o overlay até lá — sem voltar à esquerda.
+ */
+function dropAnimationToFinalSlot(duration: number, easing: string): DropAnimation {
+  return async ({ active, dragOverlay, transform }) => {
+    if (!duration || !dragOverlay.node) return;
+    await nextFrame();
+    await nextFrame();
+    const destRect = measureCategoryRect(String(active.id));
+    if (!destRect) return;
+    const overlayRect = dragOverlay.node.getBoundingClientRect();
+    const delta = {
+      x: overlayRect.left - destRect.left,
+      y: overlayRect.top - destRect.top,
+    };
+    const initial = { x: transform.x, y: transform.y, scaleX: transform.scaleX, scaleY: transform.scaleY };
+    const final = { x: transform.x - delta.x, y: transform.y - delta.y, scaleX: 1, scaleY: 1 };
+    const from = { transform: CSS.Transform.toString(initial) };
+    const to = { transform: CSS.Transform.toString(final) };
+    if (from.transform === to.transform) return;
+    const previousOpacity = active.node.style.opacity;
+    active.node.style.opacity = '0.4';
+    const animation = dragOverlay.node.animate([from, to], { duration, easing, fill: 'forwards' });
+    await new Promise<void>((resolve) => {
+      animation.onfinish = () => {
+        active.node.style.opacity = previousOpacity;
+        resolve();
       };
+    });
+  };
+}
 
 /** Área de arrastar e soltar das categorias: o card inteiro (mouse, toque longo e teclado). */
 export function SortableCategories({
@@ -137,8 +175,11 @@ export function SortableCategories({
       const to = orderedIds.indexOf(String(over.id));
       if (from !== -1 && to !== -1) {
         const next = arrayMove(orderedIds, from, to);
-        setOrderedIds(next);
-        onReorder(next);
+        // Aplica a ordem local na hora; o dropAnimation espera o placeholder no slot final.
+        flushSync(() => {
+          setOrderedIds(next);
+          onReorder(next);
+        });
       }
     }
     setActiveId(null);
@@ -172,7 +213,7 @@ export function SortableCategories({
         <SortableContext items={orderedIds} strategy={grid ? rectSortingStrategy : verticalListSortingStrategy}>
           {children}
         </SortableContext>
-        <DragOverlay dropAnimation={dropAnimationFor(reducedMotion)}>
+        <DragOverlay dropAnimation={dropAnimationToFinalSlot(reducedMotion ? 0 : DURATION, EASING)}>
           {activeId && renderOverlay ? (
             <div
               className={

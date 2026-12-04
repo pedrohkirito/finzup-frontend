@@ -283,6 +283,7 @@ function CategoryRow({
     return (
       <li
         ref={setNodeRef}
+        data-category-id={category.id}
         style={sortableStyle}
         className={cn('flex min-h-14 items-center py-2.5', sortableClass)}
         onContextMenu={canReorder ? (event) => event.preventDefault() : undefined}
@@ -312,6 +313,7 @@ function CategoryRow({
   return (
     <li
       ref={setNodeRef}
+      data-category-id={category.id}
       style={sortableStyle}
       className={cn('h-full', sortableClass)}
       onContextMenu={canReorder ? (event) => event.preventDefault() : undefined}
