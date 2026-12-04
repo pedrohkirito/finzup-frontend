@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { invalidateQueriesLater, optimisticId, patchQueriesData, restoreQueriesData } from '@/lib/optimistic-cache';
-import type { Category, CategoryKind, FinanceScope } from '@/types';
+import type { Category, CategoryKind, CategoryMonthDetail, FinanceScope } from '@/types';
 
 export const CATEGORIES_QUERY_KEY = ['categories'] as const;
 
@@ -17,6 +17,7 @@ export const CATEGORY_RELATED_KEYS = [
   ['expenses'],
   ['donations'],
   ['reports'],
+  ['category-detail'],
 ];
 
 export function useCategories(
@@ -160,5 +161,14 @@ export function useReorderCategories() {
     onError: (_err, _ids, ctx) => {
       if (ctx?.snapshots) restoreQueriesData(queryClient, ctx.snapshots);
     },
+  });
+}
+
+/** Detalhe de uma categoria no mês: histórico, limite e lançamentos. */
+export function useCategoryMonthDetail(monthId: string | undefined, categoryId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: ['category-detail', monthId, categoryId],
+    queryFn: () => api.get<CategoryMonthDetail>(`/months/${monthId}/budgets/${categoryId}`),
+    enabled: enabled && !!monthId && !!categoryId,
   });
 }
