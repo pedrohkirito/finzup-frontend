@@ -27,7 +27,7 @@ export function DialogContent({ className, children, ...props }: React.Component
         {...props}
       >
         <div className="mx-auto mb-1 h-1 w-10 shrink-0 rounded-full bg-slate-300 sm:hidden dark:bg-white/20" />
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto has-[[data-dialog-form]]:overflow-hidden">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto scrollbar-thin has-[[data-dialog-form]]:overflow-hidden">
           {children}
         </div>
         <DialogPrimitive.Close className="absolute right-2 top-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full opacity-70 transition-opacity hover:bg-slate-100 hover:opacity-100 sm:right-4 sm:top-4 sm:h-8 sm:w-8 dark:hover:bg-white/[0.08]">

@@ -59,7 +59,7 @@ export function Sidebar() {
   return (
     <aside
       data-desktop-sidebar
-      className="hidden w-60 shrink-0 flex-col overflow-x-hidden border-r border-slate-200/80 bg-white transition-[width] duration-200 ease-out sidebar-collapsed:w-[72px] dark:border-white/[0.08] dark:bg-white/[0.03] md:sticky md:top-0 md:flex md:h-screen md:overflow-y-auto"
+      className="hidden w-60 shrink-0 flex-col overflow-x-hidden border-r border-slate-200/80 bg-white transition-[width] duration-200 ease-out sidebar-collapsed:w-[72px] dark:border-white/[0.08] dark:bg-white/[0.03] md:sticky md:top-0 md:flex md:h-screen md:overflow-y-auto md:scrollbar-thin"
     >
       <div className="flex min-h-full flex-col px-3 py-4 sidebar-collapsed:px-2">
         <div className="mb-6 flex h-8 shrink-0 items-center gap-2 px-2 sidebar-collapsed:mb-4 sidebar-collapsed:h-auto sidebar-collapsed:flex-col sidebar-collapsed:px-0">

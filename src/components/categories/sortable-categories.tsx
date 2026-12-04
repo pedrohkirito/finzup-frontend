@@ -4,7 +4,8 @@ import type { ReactNode } from 'react';
 import {
   DndContext,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   closestCenter,
   useSensor,
   useSensors,
@@ -20,7 +21,39 @@ import {
 
 const nameOf = (names: Map<string, string>, id: unknown) => names.get(String(id)) ?? 'categoria';
 
-/** Área de arrastar e soltar das categorias: mouse, toque (pela alça) e teclado. Chama onReorder com os ids na nova ordem. */
+const IGNORE_DRAG = 'button, input, textarea, select, option, [role="menuitem"], [data-no-dnd]';
+
+function isDragIgnored(target: EventTarget | null) {
+  return target instanceof Element && Boolean(target.closest(IGNORE_DRAG));
+}
+
+/** Mouse: arrasta depois de 8px, pra um clique no card ainda abrir a categoria. */
+class CategoryMouseSensor extends MouseSensor {
+  static activators = [
+    {
+      eventName: 'onMouseDown' as const,
+      handler: ({ nativeEvent }: { nativeEvent: MouseEvent }) => {
+        if (nativeEvent.button !== 0) return false;
+        return !isDragIgnored(nativeEvent.target);
+      },
+    },
+  ];
+}
+
+/** Toque: espera ~220ms com tolerância de 5px, pra não roubar o scroll nem o toque curto. */
+class CategoryTouchSensor extends TouchSensor {
+  static activators = [
+    {
+      eventName: 'onTouchStart' as const,
+      handler: ({ nativeEvent }: { nativeEvent: TouchEvent }) => {
+        if (nativeEvent.touches.length > 1) return false;
+        return !isDragIgnored(nativeEvent.target);
+      },
+    },
+  ];
+}
+
+/** Área de arrastar e soltar das categorias: o card inteiro (mouse, toque longo e teclado). */
 export function SortableCategories({
   ids,
   names,
@@ -36,7 +69,8 @@ export function SortableCategories({
   children: ReactNode;
 }) {
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(CategoryMouseSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(CategoryTouchSensor, { activationConstraint: { delay: 220, tolerance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
@@ -63,7 +97,9 @@ export function SortableCategories({
           onDragOver: ({ active, over }) =>
             over ? `${nameOf(names, active.id)} está sobre ${nameOf(names, over.id)}.` : undefined,
           onDragEnd: ({ active, over }) =>
-            over ? `${nameOf(names, active.id)} foi solta na posição de ${nameOf(names, over.id)}.` : `${nameOf(names, active.id)} foi solta.`,
+            over
+              ? `${nameOf(names, active.id)} foi solta na posição de ${nameOf(names, over.id)}.`
+              : `${nameOf(names, active.id)} foi solta.`,
           onDragCancel: ({ active }) => `Reordenação de ${nameOf(names, active.id)} cancelada.`,
         },
       }}

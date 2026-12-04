@@ -445,7 +445,7 @@ export function ReviewPanel({ data, onClose }: { data: StatementImport; onClose:
         </CardContent>
       </Card>
 
-      <div className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Filtrar linhas">
+      <div className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 scrollbar-thin" role="tablist" aria-label="Filtrar linhas">
         {(
           [
             ['attention', 'Pedem atenção'],

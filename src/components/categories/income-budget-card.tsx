@@ -98,7 +98,7 @@ export function IncomeBudgetCard({
   return (
     <section
       aria-label="Orçamento x Receitas"
-      className="rounded-2xl border border-slate-200/70 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-5 dark:border-white/10 dark:bg-white/[0.05] dark:shadow-none"
+      className="flex h-full flex-col rounded-2xl border border-slate-200/70 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-5 dark:border-white/10 dark:bg-white/[0.05] dark:shadow-none"
     >
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div className="flex min-w-0 items-center gap-3">
@@ -129,7 +129,7 @@ export function IncomeBudgetCard({
       )}
 
       {showDonut ? (
-        <div className="mt-4 flex flex-col gap-5 sm:flex-row sm:items-center">
+        <div className="mt-4 flex min-h-0 flex-1 flex-col gap-5 sm:flex-row sm:items-center">
           <CategoryDonut
             slices={slices}
             total={scale}
@@ -160,7 +160,7 @@ export function IncomeBudgetCard({
         <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">{view.message}</p>
       )}
 
-      <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+      <div className="mt-auto flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 pt-4 text-xs text-slate-500 dark:text-slate-400">
         <p>
           Receita:{' '}
           <span className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">{formatCurrency(plan.income)}</span>
