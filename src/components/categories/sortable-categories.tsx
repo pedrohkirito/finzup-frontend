@@ -29,7 +29,9 @@ const DURATION = 250;
 
 const nameOf = (names: Map<string, string>, id: unknown) => names.get(String(id)) ?? 'categoria';
 
-const IGNORE_DRAG = 'button, input, textarea, select, option, [role="menuitem"], [data-no-dnd]';
+// Só o menu (⋮) e campos de formulário ficam de fora: o card virou <button> no #28
+// para abrir o modal, e ignorar todo button impedia o arraste no topo (ícone, nome, anel).
+const IGNORE_DRAG = 'input, textarea, select, option, [role="menuitem"], [data-no-dnd]';
 
 function isDragIgnored(target: EventTarget | null) {
   return target instanceof Element && Boolean(target.closest(IGNORE_DRAG));
@@ -82,6 +84,16 @@ export function useCategorySortableTransition() {
   return { duration: motion.duration, easing: motion.easing };
 }
 
+const SortableDragContext = createContext<{ droppingId: string | null; settling: boolean }>({
+  droppingId: null,
+  settling: false,
+});
+
+/** Placeholder fica em 0.4 até o overlay sumir; settling evita transform residual no commit. */
+export function useCategorySortableDrag() {
+  return useContext(SortableDragContext);
+}
+
 type DestRect = { left: number; top: number; width: number; height: number };
 
 function measureCategoryRect(id: string): DestRect | null {
@@ -101,32 +113,40 @@ function nextFrame() {
  * do onMutate não entra no mesmo flushSync. Esperamos dois frames, medimos o slot
  * final e só então animamos o overlay até lá — sem voltar à esquerda.
  */
-function dropAnimationToFinalSlot(duration: number, easing: string): DropAnimation {
+function dropAnimationToFinalSlot(
+  duration: number,
+  easing: string,
+  onSettled: () => void,
+): DropAnimation {
   return async ({ active, dragOverlay, transform }) => {
-    if (!duration || !dragOverlay.node) return;
-    await nextFrame();
-    await nextFrame();
-    const destRect = measureCategoryRect(String(active.id));
-    if (!destRect) return;
-    const overlayRect = dragOverlay.node.getBoundingClientRect();
-    const delta = {
-      x: overlayRect.left - destRect.left,
-      y: overlayRect.top - destRect.top,
-    };
-    const initial = { x: transform.x, y: transform.y, scaleX: transform.scaleX, scaleY: transform.scaleY };
-    const final = { x: transform.x - delta.x, y: transform.y - delta.y, scaleX: 1, scaleY: 1 };
-    const from = { transform: CSS.Transform.toString(initial) };
-    const to = { transform: CSS.Transform.toString(final) };
-    if (from.transform === to.transform) return;
-    const previousOpacity = active.node.style.opacity;
-    active.node.style.opacity = '0.4';
-    const animation = dragOverlay.node.animate([from, to], { duration, easing, fill: 'forwards' });
-    await new Promise<void>((resolve) => {
-      animation.onfinish = () => {
-        active.node.style.opacity = previousOpacity;
-        resolve();
+    try {
+      if (!duration || !dragOverlay.node) return;
+      await nextFrame();
+      await nextFrame();
+      const destRect = measureCategoryRect(String(active.id));
+      if (!destRect) return;
+      const overlayRect = dragOverlay.node.getBoundingClientRect();
+      const delta = {
+        x: overlayRect.left - destRect.left,
+        y: overlayRect.top - destRect.top,
       };
-    });
+      const initial = { x: transform.x, y: transform.y, scaleX: transform.scaleX, scaleY: transform.scaleY };
+      const final = { x: transform.x - delta.x, y: transform.y - delta.y, scaleX: 1, scaleY: 1 };
+      const from = { transform: CSS.Transform.toString(initial) };
+      const to = { transform: CSS.Transform.toString(final) };
+      if (from.transform === to.transform) return;
+      const animation = dragOverlay.node.animate([from, to], { duration, easing, fill: 'forwards' });
+      await new Promise<void>((resolve) => {
+        animation.onfinish = () => {
+          // Esconde o overlay no mesmo frame em que o placeholder volta à opacidade 1.
+          dragOverlay.node.style.opacity = '0';
+          resolve();
+        };
+      });
+    } finally {
+      if (dragOverlay.node) dragOverlay.node.style.opacity = '0';
+      flushSync(() => onSettled());
+    }
   };
 }
 
@@ -158,6 +178,9 @@ export function SortableCategories({
   const orderedIds = ordered.key === idsKey ? ordered.ids : ids;
   const setOrderedIds = (next: string[]) => setOrdered({ key: next.join(','), ids: next });
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [droppingId, setDroppingId] = useState<string | null>(null);
+  const [settling, setSettling] = useState(false);
+
 
   const sensors = useSensors(
     useSensor(CategoryMouseSensor, { activationConstraint: { distance: 8 } }),
@@ -169,29 +192,43 @@ export function SortableCategories({
     setActiveId(String(active.id));
   };
 
+  const clearDropState = () => {
+    setDroppingId(null);
+    setSettling(false);
+  };
+
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    const id = String(active.id);
     if (over && active.id !== over.id) {
-      const from = orderedIds.indexOf(String(active.id));
+      const from = orderedIds.indexOf(id);
       const to = orderedIds.indexOf(String(over.id));
       if (from !== -1 && to !== -1) {
         const next = arrayMove(orderedIds, from, to);
-        // Aplica a ordem local na hora; o dropAnimation espera o placeholder no slot final.
+        // Aplica a ordem no DOM, segura o placeholder em 0.4 e corta transform residual.
         flushSync(() => {
+          setDroppingId(id);
+          setSettling(true);
           setOrderedIds(next);
           onReorder(next);
         });
+        requestAnimationFrame(() => requestAnimationFrame(() => setSettling(false)));
+      } else {
+        setDroppingId(id);
       }
+    } else {
+      setDroppingId(id);
     }
     setActiveId(null);
   };
 
   return (
     <SortableMotionContext.Provider value={motion}>
+      <SortableDragContext.Provider value={{ droppingId, settling }}>
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}
         onDragStart={handleDragStart}
-        onDragCancel={() => setActiveId(null)}
+        onDragCancel={() => { setActiveId(null); clearDropState(); }}
         onDragEnd={handleDragEnd}
         accessibility={{
           screenReaderInstructions: {
@@ -213,7 +250,7 @@ export function SortableCategories({
         <SortableContext items={orderedIds} strategy={grid ? rectSortingStrategy : verticalListSortingStrategy}>
           {children}
         </SortableContext>
-        <DragOverlay dropAnimation={dropAnimationToFinalSlot(reducedMotion ? 0 : DURATION, EASING)}>
+        <DragOverlay dropAnimation={dropAnimationToFinalSlot(reducedMotion ? 0 : DURATION, EASING, clearDropState)}>
           {activeId && renderOverlay ? (
             <div
               className={
@@ -227,6 +264,7 @@ export function SortableCategories({
           ) : null}
         </DragOverlay>
       </DndContext>
+      </SortableDragContext.Provider>
     </SortableMotionContext.Provider>
   );
 }

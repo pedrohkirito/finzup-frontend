@@ -16,7 +16,7 @@ import { CategoryDetailDialog } from '@/components/categories/category-detail-di
 import { CategoryIcon } from '@/components/categories/category-icon';
 import { IncomeBudgetCard } from '@/components/categories/income-budget-card';
 import { IncomeSourcesDialog } from '@/components/categories/income-sources-dialog';
-import { SortableCategories, useCategorySortableTransition } from '@/components/categories/sortable-categories';
+import { SortableCategories, useCategorySortableDrag, useCategorySortableTransition } from '@/components/categories/sortable-categories';
 import { SpendingOverview } from '@/components/categories/spending-overview';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -73,6 +73,7 @@ function CategoryRow({
   const invalidate = useInvalidateCategories();
   const [editing, setEditing] = useState(false);
   const sortableTransition = useCategorySortableTransition();
+  const { droppingId, settling } = useCategorySortableDrag();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: category.id,
     disabled: !canReorder || editing,
@@ -91,12 +92,13 @@ function CategoryRow({
   };
   // O item original fica no lugar (sem o transform do ponteiro); quem segue o cursor é o DragOverlay.
   // Assim o drop não pinta um frame com o card de volta à posição antiga.
+  const isPlaceholder = isDragging || droppingId === category.id;
   const sortableStyle: CSSProperties = {
-    transform: isDragging ? undefined : CSS.Transform.toString(transform),
-    transition,
+    transform: isPlaceholder || settling ? undefined : CSS.Transform.toString(transform),
+    transition: settling ? undefined : transition,
   };
   const sortableClass = cn(
-    isDragging && 'opacity-40',
+    isPlaceholder && 'opacity-40',
     canReorder && !editing && 'cursor-grab select-none touch-callout-none active:cursor-grabbing',
   );
   const dragBind = canReorder && !editing ? { ...attributes, ...listeners } : {};
@@ -211,6 +213,7 @@ function CategoryRow({
         <Button
           size="icon"
           variant="ghost"
+          data-no-dnd
           className="-mr-2 h-11 w-11 shrink-0 text-slate-500"
           aria-label={`Opções de ${category.name}`}
         >
@@ -244,7 +247,7 @@ function CategoryRow({
   );
 
   const monthEditor = isExpense && isMonthOpen && monthId && showMonth && (
-    <div className="mt-3 rounded-xl bg-slate-50 p-3 dark:bg-white/[0.04]">
+    <div data-no-dnd className="mt-3 rounded-xl bg-slate-50 p-3 dark:bg-white/[0.04]">
       <p className="mb-2 text-xs font-medium text-slate-500 dark:text-slate-400">Limite só deste mês</p>
       <div className="flex flex-wrap items-center gap-2">
         <CurrencyInput
@@ -300,7 +303,7 @@ function CategoryRow({
             <p className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900 dark:text-white">{category.name}</p>
           </button>
           {category.isDefault && <span className="sr-only">Categoria padrão</span>}
-          {menu}
+          <div data-no-dnd className="shrink-0">{menu}</div>
         </div>
         {messages}
       </li>
