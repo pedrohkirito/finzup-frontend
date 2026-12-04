@@ -63,6 +63,7 @@ export function CategoryBudgetCard({
   limit,
   color,
   href,
+  onOpen,
   menu,
   footer,
   className,
@@ -74,6 +75,8 @@ export function CategoryBudgetCard({
   limit: number;
   color: string;
   href?: string;
+  /** Abre o detalhe (modal). Tem prioridade sobre href. */
+  onOpen?: () => void;
   menu?: ReactNode;
   footer?: ReactNode;
   className?: string;
@@ -127,9 +130,7 @@ export function CategoryBudgetCard({
         <p className="truncate text-xl font-bold leading-tight tabular-nums text-slate-900 dark:text-white">
           {formatCurrency(spent)}
         </p>
-        {status === 'none' ? (
-          footer
-        ) : (
+        {status !== 'none' && (
           <>
             <p className="truncate text-xs tabular-nums text-slate-500 dark:text-slate-400">de {formatCurrency(limit)}</p>
             <p className={cn('mt-1 truncate text-xs font-semibold tabular-nums', style.text)}>
@@ -141,26 +142,33 @@ export function CategoryBudgetCard({
     </div>
   );
 
+  const body = (
+    <>
+      {title}
+      {progress}
+    </>
+  );
+  const clickableClass =
+    '-m-1 min-w-0 flex-1 rounded-xl p-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-brand-500';
+  const clickable = onOpen ? (
+    <button type="button" onClick={onOpen} className={clickableClass} aria-label={`Abrir ${name}`}>
+      {body}
+    </button>
+  ) : href ? (
+    <Link href={href} className={clickableClass} aria-label={`Abrir ${name}`}>
+      {body}
+    </Link>
+  ) : (
+    <div className="min-w-0 flex-1">{body}</div>
+  );
+
   return (
-    <div className={cn(CATEGORY_CARD_CLASS, href && 'transition-colors hover:bg-slate-50 dark:hover:bg-white/[0.07]', className)}>
+    <div className={cn(CATEGORY_CARD_CLASS, (href || onOpen) && 'transition-colors hover:bg-slate-50 dark:hover:bg-white/[0.07]', className)}>
       <div className="flex items-start gap-1">
-        {href ? (
-          <Link
-            href={href}
-            className="-m-1 min-w-0 flex-1 rounded-xl p-1 outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
-            aria-label={`Abrir ${name}`}
-          >
-            {title}
-            {progress}
-          </Link>
-        ) : (
-          <div className="min-w-0 flex-1">
-            {title}
-            {progress}
-          </div>
-        )}
+        {clickable}
         {menu ? <div className="shrink-0">{menu}</div> : null}
       </div>
+      {status === 'none' ? footer : null}
       {shares}
     </div>
   );
