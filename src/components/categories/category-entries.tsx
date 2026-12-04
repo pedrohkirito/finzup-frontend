@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Loader2 } from 'lucide-react';
 import { OneOffExpenseForm, oneOffExpenseSchema, type OneOffExpenseInput, type OneOffExpenseValues } from '@/components/despesas/one-off-expense-form';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CATEGORY_RELATED_KEYS } from '@/hooks/use-categories';
@@ -13,6 +12,7 @@ import { ApiError, api } from '@/lib/api';
 import { invalidateQueriesLater } from '@/lib/optimistic-cache';
 import { cn, formatCurrency } from '@/lib/utils';
 import type { CategoryEntry, CategoryEntryKind, ExpenseEntry, PaymentMethod } from '@/types';
+import { DialogBodySkeleton } from '@/components/layout/page-skeletons';
 
 const KIND_LABEL: Record<CategoryEntryKind, string> = {
   expense: 'Despesa',
@@ -151,9 +151,7 @@ function ExpenseEditDialog({
           <DialogTitle>Editar despesa</DialogTitle>
         </DialogHeader>
         {!methods ? (
-          <div className="flex h-32 items-center justify-center">
-            <Loader2 className="h-6 w-6 animate-spin text-brand-500" />
-          </div>
+          <DialogBodySkeleton rows={4} />
         ) : (
           <>
             <OneOffExpenseForm

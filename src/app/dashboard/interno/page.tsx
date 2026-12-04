@@ -14,6 +14,7 @@ import { PLAN_TIER_LABELS } from '@/hooks/use-plan';
 import { api, ApiError } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import type { AdminCreatedUser, AdminMetrics, AdminUser, PlanTier, ValidationSignal } from '@/types';
+import { InternoPageSkeleton } from '@/components/layout/page-skeletons';
 
 function fmt(value: number | null, unit: 'count' | 'percent' = 'count') {
   if (value === null || value === undefined) return '—';
@@ -303,11 +304,7 @@ export default function InternoPage() {
         }
       />
 
-      {isPending && (
-        <div className="flex h-40 items-center justify-center">
-          <Loader2 className="h-6 w-6 animate-spin text-brand-500" />
-        </div>
-      )}
+      {isPending && <InternoPageSkeleton />}
       {error && <p className="text-sm text-red-500">{error instanceof ApiError ? error.message : 'Erro ao carregar.'}</p>}
 
       {data && (

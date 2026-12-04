@@ -16,14 +16,7 @@ import { AssistantHeaderButton } from '@/components/assistant/assistant-header-b
 import { AssistantProvider } from '@/providers/assistant-provider';
 import { QuickAddProvider } from '@/components/despesas/quick-expense-dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
-
-function ScreenSpinner() {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-white dark:bg-[#020618]">
-      <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
-    </div>
-  );
-}
+import { AppShellSkeleton } from '@/components/layout/page-skeletons';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { data: user, isPending, error, refetch } = useAuth();
@@ -39,7 +32,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   if (!user) {
     const unauthorized = error instanceof ApiError && error.status === 401;
-    if (isPending || unauthorized) return <ScreenSpinner />;
+    if (isPending || unauthorized) return <AppShellSkeleton />;
 
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-white px-4 text-center dark:bg-[#020618]">

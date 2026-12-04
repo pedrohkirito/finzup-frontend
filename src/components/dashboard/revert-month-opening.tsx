@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useMonthStore } from '@/hooks/use-month';
 import type { FinancialMonth, RevertOpeningPreview, RevertOpeningResult } from '@/types';
+import { DialogBodySkeleton } from '@/components/layout/page-skeletons';
 
 function isLatestMonth(months: FinancialMonth[], month: FinancialMonth) {
   return !months.some((item) => item.year > month.year || (item.year === month.year && item.month > month.month));
@@ -98,7 +99,7 @@ export function RevertMonthOpeningButton({
           <DialogTitle>Desfazer abertura{label ? ` de ${label}` : ''}?</DialogTitle>
         </DialogHeader>
         {loadingPreview || !preview ? (
-          <p className="text-sm text-slate-500">Carregando o que será apagado...</p>
+          <DialogBodySkeleton rows={2} />
         ) : !preview.canRevert ? (
           <p className="text-sm text-slate-500">{preview.message ?? 'Não é possível desfazer a abertura deste mês.'}</p>
         ) : (

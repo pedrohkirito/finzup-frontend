@@ -25,6 +25,7 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CltForm } from '@/components/clt/clt-form';
 import { CltBreakdown } from '@/components/clt/clt-breakdown';
+import { CltSavedListSkeleton } from '@/components/layout/page-skeletons';
 
 const KINDS: CltKind[] = ['salary', 'vacation', 'thirteenth', 'plr'];
 const errMsg = (e: unknown) => (e instanceof ApiError ? e.message : 'Não deu certo. Tente de novo.');
@@ -182,7 +183,7 @@ export default function SimulacoesCltPage() {
         </CardHeader>
         <CardContent>
           {saved.isLoading ? (
-            <p className="text-sm text-slate-500">Carregando…</p>
+            <CltSavedListSkeleton />
           ) : !saved.data?.length ? (
             <p className="text-sm text-slate-500">Nenhuma simulação salva ainda. Depois de salvar, você pode marcá-la como padrão para pré-preencher os campos.</p>
           ) : (

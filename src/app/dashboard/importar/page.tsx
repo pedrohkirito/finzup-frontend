@@ -32,6 +32,7 @@ import { ReviewPanel } from '@/components/imports/review-panel';
 import { ReconciliationPanel } from '@/components/imports/reconciliation-panel';
 import { LINE_KIND_LABEL, formatShortDate } from '@/components/imports/import-labels';
 import type { StatementImportListItem } from '@/types';
+import { ImportHistorySkeleton } from '@/components/layout/page-skeletons';
 
 const NO_ACCOUNT = 'none';
 const STATUS_LABEL: Record<StatementImportListItem['status'], string> = { review: 'Em revisão', committed: 'Importado', discarded: 'Descartado' };
@@ -432,7 +433,7 @@ function RecentActivity({
   const hasBatches = (batches?.filter((batch) => batch.status !== 'discarded').length ?? 0) > 0;
   const hasImports = (imports?.length ?? 0) > 0;
 
-  if (batchesLoading || importsLoading) return null;
+  if (batchesLoading || importsLoading) return <ImportHistorySkeleton />;
 
   if (!hasBatches && !hasImports) {
     return (

@@ -27,6 +27,7 @@ import { EntryExtrasFields, entryExtrasFormShape, extrasFormValues } from '@/com
 import { EntrySuggestionSync } from '@/components/finance/entry-suggestion-sync';
 import { CategorySelect } from '@/components/finance/category-select';
 import { EntryExtrasMeta } from '@/components/finance/entry-extras-meta';
+import { EntriesPageSkeleton } from '@/components/layout/page-skeletons';
 
 const schema = z.object({
   name: z.string().min(1, 'Nome obrigatório'),
@@ -132,11 +133,7 @@ export default function ReceitasPage() {
   const remove = (id: string) => optimistic.remove(id, () => api.delete(`/months/${selectedMonthId}/incomes/${id}`));
 
   if (!selectedMonthId || isLoading) {
-    return (
-      <div className="flex h-48 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
-      </div>
-    );
+    return <EntriesPageSkeleton />;
   }
 
   return (

@@ -7,6 +7,7 @@ import { api, ApiError } from '@/lib/api';
 import { formatCurrency } from '@/lib/utils';
 import { useOpenFinance } from '@/hooks/use-auth';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ListRowsSkeleton } from '@/components/layout/page-skeletons';
 
 export type OpenFinanceHolding = {
   id: string;
@@ -36,7 +37,19 @@ export function ConnectedHoldingsCard() {
 
   if (!canUse) return null;
   if (error instanceof ApiError && (error.code === 'PLUGGY_NOT_CONFIGURED' || error.code === 'NOT_FOUND' || error.status === 402 || error.status === 404)) return null;
-  if (isLoading || !data) return null;
+  if (isLoading) {
+    return (
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base">Custódia conectada</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ListRowsSkeleton rows={3} className="border-0 shadow-none" />
+        </CardContent>
+      </Card>
+    );
+  }
+  if (!data) return null;
   if (!data.length) {
     return (
       <Card>

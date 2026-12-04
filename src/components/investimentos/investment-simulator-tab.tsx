@@ -7,6 +7,7 @@ import { SimulationSelector } from '@/components/investimentos/simulation-select
 import { SimulationEditor } from '@/components/investimentos/simulation-editor';
 import type { InvestmentSimulation, SimulationSuggestions } from '@/types';
 import { LineChart } from 'lucide-react';
+import { ChartCardSkeleton, ListRowsSkeleton } from '@/components/layout/page-skeletons';
 
 export function InvestmentSimulatorTab({
   selectedSimulationId,
@@ -38,7 +39,12 @@ export function InvestmentSimulatorTab({
   const selectedSimulation = simulations?.find((s) => s.id === selectedSimulationId);
 
   if (isLoading) {
-    return <p className="text-sm text-slate-500">Carregando simulações…</p>;
+    return (
+      <div className="space-y-4">
+        <ListRowsSkeleton rows={3} />
+        <ChartCardSkeleton height="h-48" />
+      </div>
+    );
   }
 
   if (!simulations?.length) {

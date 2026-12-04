@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import DespesasPage from '@/app/dashboard/despesas/page';
 import ReceitasPage from '@/app/dashboard/receitas/page';
+import { EntriesPageSkeleton } from '@/components/layout/page-skeletons';
 
 const TIPOS = [
   { value: 'despesas', label: 'Despesas' },
@@ -59,7 +60,7 @@ function LancamentosContent() {
 
 export default function LancamentosPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<EntriesPageSkeleton withTabs />}>
       <LancamentosContent />
     </Suspense>
   );

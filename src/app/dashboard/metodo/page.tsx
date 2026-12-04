@@ -17,6 +17,7 @@ import { Progress } from '@/components/ui/progress';
 import { useBabySteps } from '@/hooks/use-baby-steps';
 import { cn } from '@/lib/utils';
 import { BABY_STEPS_ENABLED } from '@/lib/feature-flags';
+import { MethodPageSkeleton } from '@/components/layout/page-skeletons';
 
 export default function MetodoPage() {
   const { data: state, isLoading } = useBabySteps();
@@ -26,11 +27,7 @@ export default function MetodoPage() {
   }
 
   if (isLoading || !state) {
-    return (
-      <div className="flex h-48 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
-      </div>
-    );
+    return <MethodPageSkeleton />;
   }
 
   const current = state.steps.find((s) => s.status === 'current');

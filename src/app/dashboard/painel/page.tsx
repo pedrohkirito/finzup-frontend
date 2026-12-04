@@ -2,7 +2,7 @@
 
 import { ExportButton } from '@/components/export/export-button';
 import Link from 'next/link';
-import { AlertTriangle, Building2, ChevronRight, Gauge, HandCoins, Info, Landmark, Loader2, OctagonAlert, PiggyBank, TrendingDown, User, Wallet } from 'lucide-react';
+import { AlertTriangle, Building2, ChevronRight, Gauge, HandCoins, Info, Landmark, OctagonAlert, PiggyBank, TrendingDown, User, Wallet } from 'lucide-react';
 import { cn, formatCurrency, formatMonth } from '@/lib/utils';
 import { useMonthStore } from '@/hooks/use-month';
 import { useHasFeature } from '@/hooks/use-plan';
@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { UpgradePrompt } from '@/components/billing/upgrade-prompt';
 import { PageHeader } from '@/components/layout/page-header';
 import type { OwnerDashboard, OwnerDashboardAlert, OwnerDashboardCompany } from '@/types';
+import { OwnerPanelSkeleton } from '@/components/layout/page-skeletons';
 
 const ALERT_STYLE = {
   danger: { icon: OctagonAlert, cls: 'text-red-600 dark:text-red-400', dot: 'bg-red-500' },
@@ -214,9 +215,7 @@ export default function PainelDonoPage() {
       {!canUse ? (
         <UpgradePrompt title="Painel do dono faz parte do Dono App" description="Caixa da empresa, pró-labore, dívidas e reserva pessoais e alertas numa tela só." />
       ) : isLoading || !data ? (
-        <div className="flex justify-center py-16">
-          <Loader2 className="h-6 w-6 animate-spin text-brand-500" />
-        </div>
+        <OwnerPanelSkeleton />
       ) : (
         <>
           <div className="rounded-[1.25rem] border border-brand-100 bg-gradient-to-br from-brand-50 to-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_rgba(15,23,42,0.05)] sm:p-6 dark:border-white/10 dark:from-brand-500/15 dark:to-white/[0.04] dark:shadow-none">

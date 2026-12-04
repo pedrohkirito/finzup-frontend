@@ -19,6 +19,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { PaymentMethod } from '@/types';
 import type { PluggyConnectProps } from 'react-pluggy-connect';
+import { OpenFinanceListSkeleton } from '@/components/layout/page-skeletons';
 
 const PluggyWidget = dynamic(
   () => import('@/components/open-finance/pluggy-widget').then((mod) => mod.PluggyWidget),
@@ -283,9 +284,7 @@ export default function OpenFinancePage() {
           )}
 
           {items.isLoading ? (
-            <div className="flex h-24 items-center justify-center">
-              <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
-            </div>
+            <OpenFinanceListSkeleton />
           ) : (
             <ul className="space-y-4">
               {(items.data ?? []).map((item) => {

@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { OneOffExpenseForm, oneOffExpenseSchema, type OneOffExpenseInput, type OneOffExpenseValues } from '@/components/despesas/one-off-expense-form';
 import type { PaymentMethod } from '@/types';
+import { DialogBodySkeleton } from '@/components/layout/page-skeletons';
 
 type QuickAddContextValue = { openQuickExpense: () => void };
 
@@ -67,7 +68,7 @@ function QuickExpenseDialog({ open, onOpenChange }: { open: boolean; onOpenChang
           <DialogTitle>Nova despesa avulsa</DialogTitle>
         </DialogHeader>
         {!month ? (
-          <p className="text-sm text-slate-500">Carregando o mês…</p>
+          <DialogBodySkeleton rows={3} />
         ) : !isMonthOpen ? (
           <div className="space-y-3 text-sm text-slate-500">
             <p>Este mês está fechado. Reabra o mês no Resumo (menu ⋯) ou escolha outro mês no topo para lançar.</p>

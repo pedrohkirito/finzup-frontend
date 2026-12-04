@@ -3,9 +3,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { Loader2 } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
-import { Card, CardContent } from '@/components/ui/card';
 import { PlanCatalogGrid } from '@/components/billing/plan-catalog';
 import { UpgradeDialog } from '@/components/billing/upgrade-dialog';
 import { BillingHistoryCard } from '@/components/billing/billing-history';
@@ -13,6 +11,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { PLAN_QUERY_KEYS, useMyPlan, usePlanCatalog } from '@/hooks/use-plan';
 import { api } from '@/lib/api';
 import type { PlanCatalogEntry, PlanCycle, UpgradeStatus } from '@/types';
+import { PlansCatalogSkeleton, PlansPageSkeleton } from '@/components/layout/page-skeletons';
 
 function PlanosContent() {
   const router = useRouter();
@@ -82,11 +81,7 @@ function PlanosContent() {
       )}
 
       {isPending || !catalog ? (
-        <Card>
-          <CardContent className="flex items-center gap-2 p-6 text-sm text-slate-500">
-            <Loader2 className="h-4 w-4 animate-spin" /> Carregando planos…
-          </CardContent>
-        </Card>
+        <PlansCatalogSkeleton />
       ) : (
         <PlanCatalogGrid
           catalog={catalog}
@@ -112,7 +107,7 @@ function PlanosContent() {
 
 export default function PlanosPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PlansPageSkeleton />}>
       <PlanosContent />
     </Suspense>
   );

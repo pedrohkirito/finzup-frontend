@@ -37,6 +37,8 @@ import type {
 } from '@/types';
 import { Plus } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
+import { ListRowsSkeleton } from '@/components/layout/page-skeletons';
+import { Skeleton } from '@/components/ui/skeleton';
 import { SnowballDebtsCard } from '@/components/baby-steps/snowball-debts-card';
 import { useBabySteps } from '@/hooks/use-baby-steps';
 import { EntrySuggestionSync } from '@/components/finance/entry-suggestion-sync';
@@ -257,9 +259,13 @@ export default function DespesasPage() {
         description={
           <>
             Total do mês{' '}
-            <span className={cn('font-semibold', financeTones.expense.amount)}>
-              {formatCurrency(summary?.totalExpenses ?? 0)}
-            </span>
+            {summary === undefined ? (
+              <Skeleton className="inline-block h-4 w-24 align-middle" />
+            ) : (
+              <span className={cn('font-semibold', financeTones.expense.amount)}>
+                {formatCurrency(summary.totalExpenses ?? 0)}
+              </span>
+            )}
           </>
         }
       />
@@ -309,6 +315,7 @@ export default function DespesasPage() {
           </Dialog>
           )}
 
+          {oneOff === undefined && <ListRowsSkeleton rows={6} />}
           {oneOff?.length === 0 && (
             <EmptyEntries
               message="Nenhuma despesa avulsa neste mês."
@@ -432,6 +439,7 @@ export default function DespesasPage() {
               </DialogForm>
               </DialogContent>
             </Dialog>
+          {fixed === undefined && <ListRowsSkeleton rows={6} />}
           {fixed?.length === 0 && (
             <EmptyEntries
               message="Nenhuma despesa fixa."
@@ -565,6 +573,7 @@ export default function DespesasPage() {
           </Dialog>
           )}
 
+          {installments === undefined && <ListRowsSkeleton rows={6} />}
           {installments?.length === 0 && (
             <EmptyEntries
               message="Nenhum parcelamento."
@@ -702,6 +711,7 @@ export default function DespesasPage() {
             </DialogContent>
           </Dialog>
 
+          {subscriptions === undefined && <ListRowsSkeleton rows={6} />}
           {subscriptions?.length === 0 && (
             <EmptyEntries
               message="Nenhuma assinatura."
@@ -826,6 +836,7 @@ export default function DespesasPage() {
             </DialogContent>
           </Dialog>
 
+          {financings === undefined && <ListRowsSkeleton rows={6} />}
           {financings?.length === 0 && (
             <EmptyEntries
               message="Nenhum financiamento."

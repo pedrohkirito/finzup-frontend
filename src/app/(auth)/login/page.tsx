@@ -13,6 +13,7 @@ import { setKnownUserId } from '@/lib/mixpanel';
 import { getPostAuthRedirect } from '@/lib/post-auth';
 import { useQueryClient } from '@tanstack/react-query';
 import type { User } from '@/types';
+import { AuthScreenSkeleton } from '@/components/layout/page-skeletons';
 
 function AuthDivider() {
   return (
@@ -37,11 +38,7 @@ function LoginContent() {
   const [googleError, setGoogleError] = useState('');
 
   if (isLoading || isAuthenticated) {
-    return (
-      <div className="flex justify-center py-8">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-emerald-600 border-t-transparent" />
-      </div>
-    );
+    return <AuthScreenSkeleton />;
   }
 
   return (

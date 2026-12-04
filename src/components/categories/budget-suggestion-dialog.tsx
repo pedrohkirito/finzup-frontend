@@ -11,6 +11,7 @@ import { categoryColor } from '@/lib/category-visuals';
 import { ApiError } from '@/lib/api';
 import { cn, formatCurrency } from '@/lib/utils';
 import type { BudgetSuggestionItem, BudgetSuggestions } from '@/types';
+import { ListRowsSkeleton } from '@/components/layout/page-skeletons';
 
 /** Já vem marcada a sugestão que muda algo e tem base no histórico. As de referência pela renda o usuário escolhe. */
 function defaultSelected(item: BudgetSuggestionItem) {
@@ -319,9 +320,7 @@ export function BudgetSuggestionDialog({
         </DialogHeader>
 
         {isPending ? (
-          <div className="flex h-40 items-center justify-center">
-            <Loader2 className="h-6 w-6 animate-spin text-brand-500" />
-          </div>
+          <ListRowsSkeleton rows={5} className="border-0 shadow-none" />
         ) : isError || !data ? (
           <div className="space-y-3 py-6 text-center">
             <p className="text-sm text-slate-600 dark:text-slate-300">Não consegui calcular a sugestão agora.</p>

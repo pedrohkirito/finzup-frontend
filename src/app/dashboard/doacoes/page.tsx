@@ -27,6 +27,7 @@ import { PageHeader } from '@/components/layout/page-header';
 import { CategorySelect } from '@/components/finance/category-select';
 import { EntryExtrasFields, entryExtrasFormShape, extrasFormValues } from '@/components/finance/entry-extras-fields';
 import { EntryExtrasMeta } from '@/components/finance/entry-extras-meta';
+import { EntriesPageSkeleton } from '@/components/layout/page-skeletons';
 
 const entrySchema = z.object({
   name: z.string().min(1),
@@ -107,7 +108,7 @@ export default function DoacoesPage() {
   const listKey = ['donations', selectedMonthId] as const;
   const optimistic = useOptimisticList<DonationEntry>(listKey);
 
-  const { data: entries } = useQuery({
+  const { data: entries, isLoading } = useQuery({
     queryKey: ['donations', selectedMonthId],
     queryFn: () => api.get<DonationEntry[]>(`/months/${selectedMonthId}/donations`),
     enabled: !!selectedMonthId,
@@ -130,6 +131,10 @@ export default function DoacoesPage() {
   });
 
   const totalDonated = entries?.reduce((sum, e) => sum + Number(e.amount), 0) ?? 0;
+
+  if (!selectedMonthId || isLoading) {
+    return <EntriesPageSkeleton />;
+  }
 
   const openEdit = (entry: DonationEntry) => {
     editForm.reset({

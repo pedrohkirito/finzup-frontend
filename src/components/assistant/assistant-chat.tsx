@@ -45,6 +45,7 @@ import {
   type ChatMessage,
 } from '@/lib/assistant-chat-session';
 import { cn } from '@/lib/utils';
+import { ListRowsSkeleton } from '@/components/layout/page-skeletons';
 
 export type { ChatMessage };
 
@@ -350,9 +351,7 @@ export function AssistantChat({
         <ScrollArea className={cn('flex-1', compact ? 'p-4' : 'p-4 sm:p-6')}>
           <div className="space-y-4 sm:space-y-5">
             {summaryLoading && messages.length === 0 && pageKey !== 'generic' && (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 className="h-5 w-5 animate-spin text-brand-400" />
-              </div>
+              <ListRowsSkeleton rows={3} className="border-0 bg-transparent shadow-none dark:bg-transparent" />
             )}
 
             {showOpening && pageFlow && (

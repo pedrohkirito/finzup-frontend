@@ -13,6 +13,7 @@ import { ReportMonthlyTrendChart } from '@/components/reports/report-monthly-tre
 import { useBusinessEnabled, useBusinessView, useScopeFilter, useScopeLabel } from '@/hooks/use-finance-scope';
 import { AccountantNotice } from '@/components/legal/regulatory-notice';
 import { PageHeader } from '@/components/layout/page-header';
+import { ReportsPageSkeleton } from '@/components/layout/page-skeletons';
 
 export default function RelatoriosPage() {
   const { selectedMonthId } = useMonthStore();
@@ -23,11 +24,7 @@ export default function RelatoriosPage() {
   const { data: report, isLoading } = useMonthReport(selectedMonthId, scope);
 
   if (!selectedMonthId || isLoading) {
-    return (
-      <div className="flex h-48 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
-      </div>
-    );
+    return <ReportsPageSkeleton />;
   }
 
   if (!report) return null;
