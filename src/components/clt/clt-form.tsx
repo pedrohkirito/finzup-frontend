@@ -101,8 +101,8 @@ function FgtsFields({ value, set }: { value: CltInputs; set: (patch: Partial<Clt
   return (
     <>
       <div className="border-t border-slate-100 pt-3 sm:col-span-2 dark:border-white/[0.06]">
-        <p className="text-sm font-semibold text-slate-900 dark:text-white">FGTS</p>
-        <p className="text-xs text-slate-500 dark:text-slate-400">Projeção do saldo a partir do salário acima (8% ao mês, mais 13º em dezembro).</p>
+        <p className="text-sm font-semibold text-slate-900 dark:text-white">Projeção do saldo</p>
+        <p className="text-xs text-slate-500 dark:text-slate-400">8% do salário + adicionais por mês, mais o 13º em dezembro.</p>
       </div>
       <Money id="clt-fgts-balance" label="Saldo atual do FGTS" hint="Opcional. Veja no app FGTS." value={value.fgtsInitialBalance} onChange={(v) => set({ fgtsInitialBalance: v })} />
       <MonthSelect id="clt-fgts-start" label="Início da projeção" value={value.fgtsStartMonth} onChange={(v) => set({ fgtsStartMonth: v ?? 1 })} />
@@ -150,7 +150,6 @@ export function CltForm({ value, onChange }: Props) {
   const common = (
     <>
       <IntField id="clt-dependents" label="Dependentes para o IR" value={value.dependents} min={0} max={20} onChange={(v) => set({ dependents: v })} />
-      <Money id="clt-alimony" label="Pensão alimentícia" value={value.alimony} onChange={(v) => set({ alimony: v })} />
       <Money id="clt-other" label="Outros descontos" hint="Plano de saúde, vale-transporte etc. Não reduzem o IR." value={value.otherDiscounts} onChange={(v) => set({ otherDiscounts: v })} />
     </>
   );
@@ -160,8 +159,17 @@ export function CltForm({ value, onChange }: Props) {
       {value.kind === 'salary' && (
         <>
           <Money id="clt-salary" label="Salário bruto" value={value.grossSalary} onChange={(v) => set({ grossSalary: v })} />
-          <Money id="clt-extras" label="Horas extras e adicionais do mês" value={value.extras} onChange={(v) => set({ extras: v })} />
+          <Money id="clt-extras" label="Horas extras e adicionais do mês" hint="Com INSS, IR e FGTS." value={value.extras} onChange={(v) => set({ extras: v })} />
+          <Money id="clt-untaxed" label="Adicionais sem desconto" hint="Somam direto no líquido, sem INSS, IR e FGTS." value={value.untaxedExtras} onChange={(v) => set({ untaxedExtras: v })} />
+          <Money id="clt-meal" label="Vale-alimentação" hint="Benefício à parte: não entra no líquido nem nos descontos." value={value.mealAllowance} onChange={(v) => set({ mealAllowance: v })} />
           {common}
+        </>
+      )}
+
+      {value.kind === 'fgts' && (
+        <>
+          <Money id="clt-salary" label="Salário bruto" value={value.grossSalary} onChange={(v) => set({ grossSalary: v })} />
+          <Money id="clt-extras" label="Horas extras e adicionais" hint="Entram na base do FGTS." value={value.extras} onChange={(v) => set({ extras: v })} />
           <FgtsFields value={value} set={set} />
         </>
       )}
@@ -205,7 +213,6 @@ export function CltForm({ value, onChange }: Props) {
           <Money id="clt-plr" label="Valor da PLR" value={value.amount} onChange={(v) => set({ amount: v })} />
           <Money id="clt-plr-prev" label="PLR já recebida neste ano" hint="A tabela da PLR é anual e soma os pagamentos." value={value.previousPlrInYear} onChange={(v) => set({ previousPlrInYear: v })} />
           <Money id="clt-plr-prev-tax" label="IR já retido nessas PLRs" value={value.previousTaxWithheld} onChange={(v) => set({ previousTaxWithheld: v })} />
-          <Money id="clt-alimony" label="Pensão alimentícia" value={value.alimony} onChange={(v) => set({ alimony: v })} />
         </>
       )}
     </div>
