@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/layout/page-header';
 import { useMonthStore } from '@/hooks/use-month';
 import { useMonthSummary } from '@/hooks/use-month-summary';
 import { SummaryCards } from '@/components/dashboard/summary-cards';
+import { OnboardingChecklist } from '@/components/onboarding/onboarding-checklist';
 import { TipsStrip } from '@/components/dashboard/tips-strip';
 import { SettlementSessionCard } from '@/components/baby-steps/settlement-session';
 import { ScopeBreakdownCard } from '@/components/dashboard/scope-breakdown-card';
@@ -45,6 +46,7 @@ export default function DashboardPage() {
           </>
         }
       />
+      <OnboardingChecklist />
       <SettlementSessionCard monthId={selectedMonthId} />
       <SummaryCards summary={summary} />
       {businessEnabled && scope === 'all' && summary.scopeBreakdown && (

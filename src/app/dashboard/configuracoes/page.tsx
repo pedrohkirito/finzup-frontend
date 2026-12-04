@@ -29,6 +29,7 @@ import { PageHeader } from '@/components/layout/page-header';
 import { CashFlowModeSelect, DueDaySelect } from '@/components/payment-methods/due-day-select';
 import { BankAccountsCard } from '@/components/settings/bank-accounts-card';
 import { BusinessScopeCard } from '@/components/settings/business-scope-card';
+import { OnboardingResetCard } from '@/components/settings/onboarding-reset-card';
 import { WhatsAppCard } from '@/components/settings/whatsapp-card';
 import type { PaymentMethod, User as UserProfile } from '@/types';
 import {
@@ -582,6 +583,7 @@ export default function ConfiguracoesPage() {
       <BankAccountsCard />
       <BusinessScopeCard />
       <WhatsAppCard />
+      <OnboardingResetCard />
       </div>
 
       <Dialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
