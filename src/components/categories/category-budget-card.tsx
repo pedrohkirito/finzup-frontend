@@ -9,7 +9,7 @@ import { STATUS_STYLE, budgetPercent, budgetStatus } from '@/lib/category-visual
 import { cn, formatCurrency } from '@/lib/utils';
 
 export const CATEGORY_CARD_CLASS =
-  'rounded-2xl border border-slate-200/70 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-white/10 dark:bg-white/[0.05] dark:shadow-none';
+  'flex h-full flex-col rounded-2xl border border-slate-200/70 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-white/10 dark:bg-white/[0.05] dark:shadow-none';
 
 const SPEND_HINT = 'Fatia desta categoria no total que você gastou no mês';
 const INCOME_HINT = 'Quanto o limite desta categoria representa da sua receita';
@@ -88,13 +88,12 @@ export function CategoryBudgetCard({
   const left = limit - spent;
   const showSpendShare = spendShare != null && spendShare > 0;
   const showIncomeShare = incomeShare != null && incomeShare > 0;
-  const shares =
-    showSpendShare || showIncomeShare ? (
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        {showSpendShare ? <ShareIndicator kind="spend" value={spendShare} /> : null}
-        {showIncomeShare ? <ShareIndicator kind="income" value={incomeShare} /> : null}
-      </div>
-    ) : null;
+  const shares = (
+    <div className="mt-auto flex min-h-7 flex-wrap content-end gap-1.5 pt-3">
+      {showSpendShare ? <ShareIndicator kind="spend" value={spendShare} /> : null}
+      {showIncomeShare ? <ShareIndicator kind="income" value={incomeShare} /> : null}
+    </div>
+  );
 
   const title = (
     <div className="flex min-w-0 flex-1 items-center gap-3">

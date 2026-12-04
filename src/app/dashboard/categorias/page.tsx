@@ -278,7 +278,7 @@ function CategoryRow({
       <li
         ref={setNodeRef}
         style={sortableStyle}
-        className={cn('py-2.5', sortableClass)}
+        className={cn('flex min-h-14 items-center py-2.5', sortableClass)}
         onContextMenu={canReorder ? (event) => event.preventDefault() : undefined}
         onClickCapture={suppressClickAfterDrag}
         {...dragBind}
@@ -306,7 +306,7 @@ function CategoryRow({
     <li
       ref={setNodeRef}
       style={sortableStyle}
-      className={sortableClass}
+      className={cn('h-full', sortableClass)}
       onContextMenu={canReorder ? (event) => event.preventDefault() : undefined}
       onClickCapture={suppressClickAfterDrag}
       {...dragBind}
@@ -467,7 +467,7 @@ function CategoryGroup({
             <p className="mt-1 text-xs text-slate-500">Crie a primeira abaixo ou adicione as categorias padrão no fim da página.</p>
           </Card>
         ) : (
-          sortable(true, <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{rows}</ul>)
+          sortable(true, <ul className="grid auto-rows-fr items-stretch gap-3 md:grid-cols-2 xl:grid-cols-3">{rows}</ul>)
         )}
         {orderError && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{orderError}</p>}
         <Card className="p-4">

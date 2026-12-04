@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   DndContext,
   KeyboardSensor,
@@ -68,6 +68,14 @@ export function SortableCategories({
   onReorder: (ids: string[]) => void;
   children: ReactNode;
 }) {
+  const idsKey = ids.join(',');
+  const [ordered, setOrdered] = useState({ key: idsKey, ids });
+  if (ordered.key !== idsKey) {
+    setOrdered({ key: idsKey, ids });
+  }
+  const orderedIds = ordered.key === idsKey ? ordered.ids : ids;
+  const setOrderedIds = (next: string[]) => setOrdered({ key: next.join(','), ids: next });
+
   const sensors = useSensors(
     useSensor(CategoryMouseSensor, { activationConstraint: { distance: 8 } }),
     useSensor(CategoryTouchSensor, { activationConstraint: { delay: 220, tolerance: 5 } }),
@@ -76,10 +84,12 @@ export function SortableCategories({
 
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;
-    const from = ids.indexOf(String(active.id));
-    const to = ids.indexOf(String(over.id));
+    const from = orderedIds.indexOf(String(active.id));
+    const to = orderedIds.indexOf(String(over.id));
     if (from === -1 || to === -1) return;
-    onReorder(arrayMove(ids, from, to));
+    const next = arrayMove(orderedIds, from, to);
+    setOrderedIds(next);
+    onReorder(next);
   };
 
   return (
@@ -104,7 +114,7 @@ export function SortableCategories({
         },
       }}
     >
-      <SortableContext items={ids} strategy={grid ? rectSortingStrategy : verticalListSortingStrategy}>
+      <SortableContext items={orderedIds} strategy={grid ? rectSortingStrategy : verticalListSortingStrategy}>
         {children}
       </SortableContext>
     </DndContext>
