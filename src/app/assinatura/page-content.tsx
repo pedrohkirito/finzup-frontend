@@ -11,6 +11,7 @@ import { useAuth, useLogout } from '@/hooks/use-auth';
 import { usePlanCatalog } from '@/hooks/use-plan';
 import { api, ApiError } from '@/lib/api';
 import type { PlanCatalogEntry, PlanCycle, UpgradeStatus } from '@/types';
+import { CheckoutPageSkeleton, PlansCatalogSkeleton } from '@/components/layout/page-skeletons';
 
 type CheckoutStep = 'plans' | 'processing';
 
@@ -161,11 +162,7 @@ export default function AssinaturaPageContent() {
       );
     }
 
-    return (
-      <div className="flex min-h-[50vh] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
-      </div>
-    );
+    return <CheckoutPageSkeleton />;
   }
 
   const billing = user.billing;
@@ -218,9 +215,7 @@ export default function AssinaturaPageContent() {
           onChoose={(plan, cycle) => setChoice({ plan, cycle })}
         />
       ) : (
-        <div className="flex justify-center py-10">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
-        </div>
+        <PlansCatalogSkeleton />
       )}
 
       <UpgradeDialog

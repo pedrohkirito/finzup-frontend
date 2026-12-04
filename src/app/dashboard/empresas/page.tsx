@@ -13,6 +13,7 @@ import { UpgradePrompt } from '@/components/billing/upgrade-prompt';
 import { AccountantNotice } from '@/components/legal/regulatory-notice';
 import { PageHeader } from '@/components/layout/page-header';
 import type { Space } from '@/types';
+import { EmpresasPageSkeleton } from '@/components/layout/page-skeletons';
 
 function errorMessage(err: unknown) {
   return err instanceof ApiError ? err.message : 'Não foi possível salvar. Tente de novo.';
@@ -181,9 +182,7 @@ export default function EmpresasPage() {
       />
 
       {isPending ? (
-        <div className="flex h-32 items-center justify-center">
-          <Loader2 className="h-6 w-6 animate-spin text-brand-500" />
-        </div>
+        <EmpresasPageSkeleton />
       ) : (
         <>
           <Card>

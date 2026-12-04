@@ -42,6 +42,7 @@ import { HouseDownPaymentCard } from '@/components/baby-steps/house-down-payment
 import { useBabySteps } from '@/hooks/use-baby-steps';
 import { BABY_STEPS_ENABLED } from '@/lib/feature-flags';
 import { ConnectedHoldingsCard } from '@/components/open-finance/connected-holdings';
+import { ChartCardSkeleton, ListRowsSkeleton } from '@/components/layout/page-skeletons';
 
 const goalSchema = z.object({ targetAmount: z.coerce.number().nonnegative() });
 const entrySchema = z.object({
@@ -214,6 +215,7 @@ function InvestmentAportesTab() {
         </Dialog>
       </div>
 
+      {entries === undefined && <ListRowsSkeleton rows={5} />}
       {entries?.length === 0 && (
         <EmptyEntries
           message="Nenhum aporte neste mês."
@@ -392,9 +394,7 @@ export default function InvestimentosPage() {
               {babySteps ? (
                 <EmergencyFundCard state={babySteps} />
               ) : (
-                <div className="flex h-32 items-center justify-center">
-                  <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
-                </div>
+                <ChartCardSkeleton height="h-32" />
               )}
             </TabsContent>
           )}
@@ -406,9 +406,7 @@ export default function InvestimentosPage() {
               {babySteps ? (
                 <HouseDownPaymentCard state={babySteps} />
               ) : (
-                <div className="flex h-32 items-center justify-center">
-                  <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
-                </div>
+                <ChartCardSkeleton height="h-32" />
               )}
             </TabsContent>
           )}

@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { maskPhoneInput, normalizePhoneDigits } from '@/lib/phone';
 import type { WhatsAppLinkStart } from '@/types';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const EXAMPLES = ['gastei 45,90 no mercado', 'posso fazer uma retirada de 3 mil?', 'resumo', '🎙️ ou mande um áudio'];
@@ -67,7 +68,12 @@ export function WhatsAppCard() {
       </CardHeader>
       <CardContent className="space-y-4">
         {!data ? (
-          <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
+          <div className="space-y-2" role="status" aria-live="polite" aria-busy="true">
+            <span className="sr-only">Carregando</span>
+            <Skeleton className="h-4 w-3/4" />
+            <Skeleton className="h-4 w-1/2" />
+            <Skeleton className="h-9 w-28 rounded-lg" />
+          </div>
         ) : !data.featureEnabled ? (
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-slate-500 dark:text-slate-400">A IA no WhatsApp faz parte do Dono App.</p>

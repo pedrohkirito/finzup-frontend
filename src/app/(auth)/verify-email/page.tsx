@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { api, ApiError } from '@/lib/api';
 import { setKnownUserId } from '@/lib/mixpanel';
 import type { User } from '@/types';
+import { AuthScreenSkeleton } from '@/components/layout/page-skeletons';
 import {
   trackEmailVerified,
   trackVerifyEmailPageViewed,
@@ -66,9 +67,7 @@ export default function VerifyEmailPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex justify-center py-8">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
-        </div>
+        <AuthScreenSkeleton />
       }
     >
       <VerifyEmailContent />

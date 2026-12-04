@@ -20,6 +20,7 @@ import { PageHeader } from '@/components/layout/page-header';
 import { ProLaboreAlerts } from '@/components/pro-labore/pro-labore-alerts';
 import { WithdrawalHero } from '@/components/pro-labore/withdrawal-hero';
 import type { OwnerWithdrawalKind, ProLaboreStatus, WithdrawalCheck } from '@/types';
+import { ProLaborePageSkeleton } from '@/components/layout/page-skeletons';
 
 const KIND_LABEL: Record<OwnerWithdrawalKind, string> = {
   pro_labore: 'Pró-labore',
@@ -392,9 +393,7 @@ export default function ProLaborePage() {
       {!canUse ? (
         <UpgradePrompt title="Pró-labore faz parte do Dono App" description="Saiba quanto dá para retirar da empresa todo mês sem apertar o caixa." />
       ) : isLoading ? (
-        <div className="flex justify-center py-16">
-          <Loader2 className="h-6 w-6 animate-spin text-brand-500" />
-        </div>
+        <ProLaborePageSkeleton />
       ) : !status ? (
         <Card>
           <CardContent className="space-y-3 p-6 text-center">

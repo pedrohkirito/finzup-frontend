@@ -1,6 +1,5 @@
 'use client';
 
-import { Loader2 } from 'lucide-react';
 import { CategoryEntries } from '@/components/categories/category-entries';
 import { CategoryHistoryChart } from '@/components/categories/category-history-chart';
 import { CategoryIcon } from '@/components/categories/category-icon';
@@ -11,6 +10,7 @@ import { useMonths, useMonthStore } from '@/hooks/use-month';
 import { STATUS_STYLE, budgetStatus, categoryColorFromId } from '@/lib/category-visuals';
 import { cn, formatCurrency, formatMonthTitle } from '@/lib/utils';
 import type { CategoryMonthDetail } from '@/types';
+import { CategoryDetailSkeleton } from '@/components/layout/page-skeletons';
 
 /** Resumo, gráfico dos últimos meses e lançamentos. Usado no modal e na página de detalhe. */
 export function CategoryDetailContent({
@@ -99,9 +99,7 @@ export function CategoryDetailDialog({
         </DialogHeader>
 
         {!categoryId || isPending ? (
-          <div className="flex h-32 items-center justify-center">
-            <Loader2 className="h-6 w-6 animate-spin text-brand-500" />
-          </div>
+          <CategoryDetailSkeleton />
         ) : isError || !data || !selectedMonthId ? (
           <div className="space-y-3 py-6 text-center">
             <p className="text-sm text-slate-600 dark:text-slate-300">Não encontrei essa categoria neste mês.</p>

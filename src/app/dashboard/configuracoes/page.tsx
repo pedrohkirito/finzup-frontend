@@ -50,6 +50,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import type { z } from 'zod';
+import { ListRowsSkeleton } from '@/components/layout/page-skeletons';
 
 const planLabels: Record<string, string> = {
   monthly: 'Mensal',
@@ -451,6 +452,11 @@ export default function ConfiguracoesPage() {
           </Button>
         </CardHeader>
         <CardContent className="space-y-0 px-0 pb-0">
+          {methods === undefined && (
+            <div className="px-5 pb-5">
+              <ListRowsSkeleton rows={3} />
+            </div>
+          )}
           {methods?.length === 0 && (
             <div className="flex flex-col items-center justify-center px-6 py-10 text-center">
               <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 dark:bg-white/[0.06]">

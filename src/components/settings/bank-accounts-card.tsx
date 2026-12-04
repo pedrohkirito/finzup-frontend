@@ -27,6 +27,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import type { AccountKind, BankAccount } from '@/types';
+import { ListRowsSkeleton } from '@/components/layout/page-skeletons';
 
 export const ACCOUNT_KIND_OPTIONS: { value: AccountKind; label: string; icon: typeof Landmark }[] = [
   { value: 'bank', label: 'Banco', icon: Landmark },
@@ -227,7 +228,9 @@ export function BankAccountsCard() {
         </form>
         {addError && <p className="text-xs text-red-500">{addError}</p>}
 
-        {isLoading ? null : accounts && accounts.length > 0 ? (
+        {isLoading ? (
+          <ListRowsSkeleton rows={3} />
+        ) : accounts && accounts.length > 0 ? (
           <>
             <ul className="divide-y divide-slate-100 rounded-xl border border-slate-100 dark:divide-white/[0.06] dark:border-white/[0.06]">
               {accounts.map((account) => {

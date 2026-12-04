@@ -12,6 +12,7 @@ import { CheckoutPlanSummary } from '@/components/billing/checkout-plan-summary'
 import { SupportLink } from '@/components/layout/support-link';
 import { type BillingPlanId } from '@/constants/billing-plans';
 import { stripePromise } from '@/lib/stripe';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const checkoutAppearance = {
   theme: 'stripe' as const,
@@ -61,8 +62,12 @@ function SubscriptionCheckoutForm({
 
   if (checkoutState.type === 'loading') {
     return (
-      <div className="flex min-h-[320px] flex-col items-center justify-center gap-3">
-        <Loader2 className="h-8 w-8 animate-spin text-brand-500" />
+      <div className="flex min-h-[320px] flex-col justify-center gap-4" role="status" aria-live="polite" aria-busy="true">
+        <span className="sr-only">Preparando checkout seguro</span>
+        <Skeleton className="h-11 w-full rounded-xl" />
+        <Skeleton className="h-11 w-full rounded-xl" />
+        <Skeleton className="h-11 w-full rounded-xl" />
+        <Skeleton className="h-11 w-full rounded-xl" />
         <p className="text-sm text-slate-600 dark:text-slate-400">Preparando checkout seguro...</p>
       </div>
     );

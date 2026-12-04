@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { CategoryDetailContent } from '@/components/categories/category-detail-dialog';
 import { Button } from '@/components/ui/button';
 import { useCategoryMonthDetail } from '@/hooks/use-categories';
 import { useMonths, useMonthStore } from '@/hooks/use-month';
 import { formatMonthTitle } from '@/lib/utils';
+import { CategoryDetailSkeleton } from '@/components/layout/page-skeletons';
 
 export function CategoryDetail({ categoryId }: { categoryId: string }) {
   const { selectedMonthId } = useMonthStore();
@@ -15,11 +16,7 @@ export function CategoryDetail({ categoryId }: { categoryId: string }) {
   const { data, isPending, isError, refetch } = useCategoryMonthDetail(selectedMonthId ?? undefined, categoryId);
 
   if (isPending || !selectedMonthId) {
-    return (
-      <div className="flex h-40 items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-brand-500" />
-      </div>
-    );
+    return <CategoryDetailSkeleton />;
   }
 
   if (isError || !data) {

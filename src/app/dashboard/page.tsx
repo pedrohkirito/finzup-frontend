@@ -12,6 +12,7 @@ import { MonthActionsMenu } from '@/components/dashboard/month-actions-menu';
 import { TrialBanner } from '@/components/billing/trial-banner';
 import { useAuth } from '@/hooks/use-auth';
 import { useBusinessEnabled, useScopeFilter, useScopeLabel } from '@/hooks/use-finance-scope';
+import { DashboardHomeSkeleton } from '@/components/layout/page-skeletons';
 
 export default function DashboardPage() {
   const { selectedMonthId } = useMonthStore();
@@ -22,11 +23,7 @@ export default function DashboardPage() {
   const { data: summary, isLoading } = useMonthSummary(selectedMonthId, scope);
 
   if (!selectedMonthId || isLoading) {
-    return (
-      <div className="flex h-48 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
-      </div>
-    );
+    return <DashboardHomeSkeleton />;
   }
 
   if (!summary) return null;

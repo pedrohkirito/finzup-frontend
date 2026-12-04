@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { AuthScreenSkeleton } from '@/components/layout/page-skeletons';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -11,8 +12,6 @@ export default function RegisterPage() {
   }, [router]);
 
   return (
-    <div className="flex justify-center py-8">
-      <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
-    </div>
+    <AuthScreenSkeleton />
   );
 }

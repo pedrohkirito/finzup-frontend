@@ -18,6 +18,7 @@ import { TransfersCard } from '@/components/transfers/transfers-card';
 import { PageHeader } from '@/components/layout/page-header';
 import { formatFlowDate, todayInMonth } from '@/components/fluxo/cash-flow-labels';
 import type { CashFlow, CashFlowMovement } from '@/types';
+import { CashFlowPageSkeleton } from '@/components/layout/page-skeletons';
 
 function balanceColor(value: number) {
   return value < 0 ? 'text-red-600 dark:text-red-400' : 'text-slate-900 dark:text-white';
@@ -93,11 +94,7 @@ export default function FluxoDeCaixaPage() {
   const accountNames = new Map((accounts ?? []).map((a) => [a.id, a.name]));
 
   if (!selectedMonthId || isLoading) {
-    return (
-      <div className="flex h-48 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-emerald-600 border-t-transparent" />
-      </div>
-    );
+    return <CashFlowPageSkeleton />;
   }
 
   if (isError || !flow) {

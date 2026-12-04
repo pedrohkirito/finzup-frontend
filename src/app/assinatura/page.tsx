@@ -1,13 +1,12 @@
 import { Suspense } from 'react';
 import AssinaturaPageContent from './page-content';
+import { CheckoutPageSkeleton } from '@/components/layout/page-skeletons';
 
 export default function AssinaturaPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-[50vh] items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
-        </div>
+        <CheckoutPageSkeleton />
       }
     >
       <AssinaturaPageContent />

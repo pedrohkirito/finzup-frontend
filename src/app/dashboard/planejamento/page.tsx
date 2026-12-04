@@ -21,6 +21,7 @@ import {
   getPendingPlanningPlanId,
   subscribePendingPlanningPlan,
 } from '@/lib/planning-page-bridge';
+import { PlanningPageSkeleton } from '@/components/layout/page-skeletons';
 import type {
   FinancialPlan,
   PlanDonationItem,
@@ -121,11 +122,7 @@ export default function PlanejamentoPage() {
   const donutSegments = buildSegments(expenses, donations, investments);
 
   if (isLoading) {
-    return (
-      <div className="flex h-48 items-center justify-center">
-        <div className="h-7 w-7 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
-      </div>
-    );
+    return <PlanningPageSkeleton />;
   }
 
   return (

@@ -38,6 +38,7 @@ import { ApiError, api } from '@/lib/api';
 import { categoryColorFromId, sortCategories } from '@/lib/category-visuals';
 import { cn, formatMonthTitle } from '@/lib/utils';
 import type { Category, CategoryKind, FinanceScope, IncomePlan, IncomePlanStatus, MonthBudget, PlanIncome } from '@/types';
+import { CategoriesPageSkeleton } from '@/components/layout/page-skeletons';
 
 const CARD_CLASS =
   'rounded-2xl border border-slate-200/70 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-white/10 dark:bg-white/[0.05] dark:shadow-none';
@@ -686,9 +687,7 @@ function CategoriasContent() {
       </div>
 
       {isPending ? (
-        <div className="flex h-40 items-center justify-center">
-          <Loader2 className="h-6 w-6 animate-spin text-brand-500" />
-        </div>
+        <CategoriesPageSkeleton />
       ) : (
         <>
           {planView ? (

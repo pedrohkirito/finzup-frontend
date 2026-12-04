@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useBillingHistory } from '@/hooks/use-plan';
 import { cn, formatCurrency } from '@/lib/utils';
 import type { BillingHistoryItem } from '@/types';
+import { ListRowsSkeleton } from '@/components/layout/page-skeletons';
 
 const STATUS: Record<BillingHistoryItem['status'], { label: string; className: string }> = {
   paid: { label: 'Paga', className: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' },
@@ -31,7 +32,7 @@ export function BillingHistoryCard() {
       </CardHeader>
       <CardContent>
         {isPending ? (
-          <p className="text-sm text-slate-500">Carregando…</p>
+          <ListRowsSkeleton rows={4} className="border-0 shadow-none" />
         ) : !data?.length ? (
           <p className="text-sm text-slate-500">Nenhuma cobrança registrada ainda.</p>
         ) : (
