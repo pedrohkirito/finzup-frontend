@@ -29,6 +29,12 @@ export type CltInputs = {
   amount?: number;
   previousPlrInYear?: number;
   previousTaxWithheld?: number;
+  fgtsInitialBalance?: number;
+  fgtsStartMonth?: number;
+  fgtsMonths?: number;
+  fgtsBirthMonth?: number | null;
+  fgtsBirthdayWithdrawal?: boolean;
+  fgtsVacationMonth?: number | null;
 };
 
 export type CltLine = {
@@ -42,6 +48,30 @@ export type CltLine = {
 };
 
 export type CltParcel = { key: string; label: string; gross: number; deductions: number; net: number; note?: string };
+
+export type CltFgtsRow = { month: string; deposit: number; yield: number; withdrawal: number; balance: number };
+
+export type CltFgtsProjection = {
+  startMonth: number;
+  months: number;
+  monthlyDeposit: number;
+  monthlyYieldPercent: number;
+  annualInterestPercent: number;
+  trMonthlyPercent: number;
+  initialBalance: number;
+  rows: CltFgtsRow[];
+  totalDeposits: number;
+  totalYield: number;
+  totalWithdrawn: number;
+  finalBalance: number;
+  birthday: {
+    enabled: boolean;
+    birthMonth: number | null;
+    withdrawals: { month: string; balanceBefore: number; ratePercent: number; addition: number; amount: number; balanceAfter: number }[];
+  };
+};
+
+export type CltFgts = { deposit: number; base: number; label: string; projection?: CltFgtsProjection };
 
 export type CltResult = {
   kind: CltKind;
@@ -67,6 +97,7 @@ export type CltResult = {
     extra: CltParcel;
     thirteenthAdvance?: CltParcel;
   };
+  fgts?: CltFgts;
   notes: string[];
   sources: string[];
 };
@@ -125,7 +156,20 @@ export function useSetCltDefault() {
 }
 
 export const DEFAULT_CLT_INPUTS: Record<CltKind, CltInputs> = {
-  salary: { kind: 'salary', grossSalary: 5000, extras: 0, dependents: 0, alimony: 0, otherDiscounts: 0 },
+  salary: {
+    kind: 'salary',
+    grossSalary: 5000,
+    extras: 0,
+    dependents: 0,
+    alimony: 0,
+    otherDiscounts: 0,
+    fgtsInitialBalance: 0,
+    fgtsStartMonth: new Date().getMonth() + 1,
+    fgtsMonths: 12,
+    fgtsBirthMonth: null,
+    fgtsBirthdayWithdrawal: false,
+    fgtsVacationMonth: null,
+  },
   vacation: { kind: 'vacation', grossSalary: 5000, extrasAverage: 0, days: 30, soldDays: 0, advanceThirteenth: false, dependents: 0, alimony: 0, otherDiscounts: 0 },
   thirteenth: { kind: 'thirteenth', grossSalary: 5000, extrasAverage: 0, monthsWorked: 12, installments: 2, dependents: 0, alimony: 0, otherDiscounts: 0 },
   plr: { kind: 'plr', amount: 10000, previousPlrInYear: 0, previousTaxWithheld: 0, alimony: 0, otherDiscounts: 0 },

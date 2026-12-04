@@ -2,6 +2,7 @@
 
 import { cn, formatCurrency } from '@/lib/utils';
 import type { CltParcel, CltResult } from '@/lib/clt-simulations';
+import { CltFgtsCard } from './clt-fgts';
 
 const pct = (v: number) => `${v.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
 
@@ -100,6 +101,8 @@ export function CltBreakdown({ result }: { result: CltResult }) {
           ))}
         </div>
       ) : null}
+
+      {result.fgts ? <CltFgtsCard fgts={result.fgts} /> : null}
 
       {result.irrf ? (
         <p className="text-xs text-slate-500 dark:text-slate-400">
