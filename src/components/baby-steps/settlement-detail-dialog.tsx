@@ -6,6 +6,7 @@ import { ExternalLink } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn, formatCurrency } from '@/lib/utils';
+import { useBabySteps } from '@/hooks/use-baby-steps';
 
 export type DetailItem = { name: string; amount: number; note?: string };
 export type SettlementDetail = {
@@ -299,70 +300,168 @@ function DebtBar({ row }: { row: DebtsOverviewRow }) {
   );
 }
 
+export function Stat({
+  label,
+  value,
+  className,
+  size = 'md',
+}: {
+  label: string;
+  value: ReactNode;
+  className?: string;
+  size?: 'sm' | 'md' | 'lg';
+}) {
+  return (
+    <div className="min-w-0">
+      <p className="truncate text-[11px] font-medium uppercase tracking-wide text-slate-400">{label}</p>
+      <p
+        className={cn(
+          'truncate font-bold tracking-tight tabular-nums text-slate-900 dark:text-white',
+          size === 'lg' ? 'text-2xl' : size === 'md' ? 'text-base' : 'text-sm',
+          className,
+        )}
+      >
+        {value}
+      </p>
+    </div>
+  );
+}
+
+function Bar({ percent, className }: { percent: number; className: string }) {
+  return (
+    <div className="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
+      <div className={cn('h-full rounded-full', className)} style={{ width: `${Math.max(0, Math.min(100, percent))}%` }} />
+    </div>
+  );
+}
+
+type PlanDebt = { id: string; balance: number; minimum: number };
+
+/** Bola de neve: paga os mínimos e manda o resto do orçamento para a menor dívida. Devolve meses até quitar cada uma. */
+function simulatePayoff(debts: PlanDebt[], extra: number) {
+  const live = debts.filter((debt) => debt.balance > 0.009).map((debt) => ({ ...debt }));
+  const budget = live.reduce((sum, debt) => sum + debt.minimum, 0) + Math.max(0, extra);
+  const months: Record<string, number> = {};
+  if (budget <= 0.009) return months;
+  for (let month = 1; month <= 600 && live.some((debt) => debt.balance > 0.009); month++) {
+    let available = budget;
+    const open = live.filter((debt) => debt.balance > 0.009).sort((a, b) => a.balance - b.balance);
+    for (const debt of open) {
+      const pay = Math.min(debt.minimum, debt.balance, available);
+      debt.balance -= pay;
+      available -= pay;
+    }
+    for (const debt of open) {
+      if (available <= 0.009) break;
+      const pay = Math.min(debt.balance, available);
+      debt.balance -= pay;
+      available -= pay;
+    }
+    for (const debt of open) if (debt.balance <= 0.009 && months[debt.id] == null) months[debt.id] = month;
+  }
+  return months;
+}
+
+const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+function monthLabel(offset: number) {
+  const date = new Date();
+  date.setDate(1);
+  date.setMonth(date.getMonth() + offset);
+  return `${MONTHS[date.getMonth()]}/${date.getFullYear()}`;
+}
+
 function DebtsBody({ split }: { split: DetailSplit }) {
+  const { data: steps } = useBabySteps();
   const overview = debtsOverview(split);
   const tone = debtsTone(overview.rows);
-  const percent = overview.planned > 0.009 ? Math.min(100, (overview.paid / overview.planned) * 100) : 100;
+  const monthPercent = overview.planned > 0.009 ? Math.min(100, (overview.paid / overview.planned) * 100) : 100;
+
+  const all = (steps?.metrics.snowballDebts ?? []).filter((debt) => debt.kind !== 'credit_card' && debt.id !== CARD_DEBT_ID);
+  const byId = new Map(all.map((debt) => [debt.id, debt]));
+  const balanceTotal = all.reduce((sum, debt) => sum + debt.remainingBalance, 0);
+  const originalTotal = all.reduce((sum, debt) => sum + Math.max(debt.originalAmount ?? debt.remainingBalance, debt.remainingBalance), 0);
+  const settledTotal = Math.max(0, originalTotal - balanceTotal);
+  const settledPercent = originalTotal > 0.009 ? (settledTotal / originalTotal) * 100 : 0;
+  const payoff = simulatePayoff(
+    all.map((debt) => ({ id: debt.id, balance: debt.remainingBalance, minimum: debt.installmentAmount })),
+    overview.extra,
+  );
+  // O mês atual ainda conta se falta pagar algo nele.
+  const startOffset = overview.missing > 0.009 ? -1 : 0;
+  const lastMonth = Object.values(payoff).reduce((max, month) => Math.max(max, month), 0);
+  const minimumsPaid = overview.rows.filter((row) => row.minimumPaid).length;
+
   return (
     <>
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
-        <div className={cn('flex items-center gap-4 rounded-2xl border p-4', DEBTS_TONE[tone].border, DEBTS_TONE[tone].tint)}>
-          <Ring percent={percent} tone={tone} />
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Pago no mês</p>
-            <PaidOf paid={overview.paid} planned={overview.planned} className={cn('text-2xl', DEBTS_TONE[tone].text)} />
+      <div className="grid gap-3 lg:grid-cols-2">
+        <section className="rounded-2xl border border-slate-200 p-4 dark:border-white/10">
+          <div className="flex items-center gap-4">
+            <Ring percent={settledPercent} tone="done" />
+            <div className="grid flex-1 grid-cols-2 gap-x-4 gap-y-2.5">
+              <Stat label="Saldo devedor" value={brl(balanceTotal)} size="lg" className="text-red-600 dark:text-red-400" />
+              <Stat label="Já quitado" value={brl(settledTotal)} size="lg" className="text-brand-green-700 dark:text-brand-green-400" />
+              <Stat label="Dívidas abertas" value={all.length} />
+              <Stat label="Quitação prevista" value={lastMonth > 0 ? monthLabel(lastMonth + startOffset) : '—'} />
+            </div>
           </div>
-        </div>
-        <div className="space-y-2 lg:w-56">
-          <Link
-            href="/dashboard/despesas"
-            className="inline-flex h-10 w-full items-center justify-center rounded-xl bg-brand-600 text-sm font-semibold text-white transition-colors hover:bg-brand-700"
-          >
-            Lançar pagamento
-          </Link>
-          <p className="text-[11px] text-slate-400">O extra é a sobra do mês e vai para a menor dívida, até quitá-la.</p>
-        </div>
+        </section>
+        <section className={cn('space-y-3 rounded-2xl border p-4', DEBTS_TONE[tone].border, DEBTS_TONE[tone].tint)}>
+          <div className="grid grid-cols-3 gap-3">
+            <Stat label="Pago no mês" value={brl(overview.paid)} size="lg" className={DEBTS_TONE[tone].text} />
+            <Stat label="Previsto" value={brl(overview.planned)} />
+            <Stat label="Mínimos pagos" value={`${minimumsPaid} de ${overview.rows.length}`} />
+          </div>
+          <Bar percent={monthPercent} className={DEBTS_TONE[tone].bar} />
+          <div className="flex items-center justify-between gap-3">
+            <Stat label="Extra do mês" value={brl(overview.extra)} size="sm" />
+            <Link
+              href="/dashboard/despesas"
+              className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-700"
+            >
+              Lançar pagamento
+            </Link>
+          </div>
+        </section>
       </div>
       <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
         {overview.rows.map((row) => {
           const rowTone: DebtsTone = !row.minimumPaid ? 'open' : row.missing > 0.009 ? 'extra' : 'done';
+          const info = byId.get(row.id);
+          const balance = info?.remainingBalance ?? row.remainingBalance ?? 0;
+          const original = Math.max(info?.originalAmount ?? balance, balance);
+          const debtPercent = original > 0.009 ? ((original - balance) / original) * 100 : 0;
+          const months = payoff[row.id];
           return (
             <li key={row.id} className={cn('space-y-2.5 rounded-2xl border p-3.5', DEBTS_TONE[rowTone].border)}>
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold">{row.name}</p>
                 <div className="mt-1 flex flex-wrap gap-1">
-                  <Chip className={row.minimumPaid ? DEBTS_TONE.done.chip : DEBTS_TONE.open.chip}>
-                    {row.minimumPaid ? 'Mínimo pago' : 'Em aberto'}
-                  </Chip>
+                  {row.missing <= 0.009 ? (
+                    <Chip className={DEBTS_TONE.done.chip}>Mês quitado</Chip>
+                  ) : (
+                    <Chip className={row.minimumPaid ? DEBTS_TONE.done.chip : DEBTS_TONE.open.chip}>
+                      {row.minimumPaid ? 'Mínimo pago' : 'Mínimo em aberto'}
+                    </Chip>
+                  )}
                   {row.target && <Chip className={DEBTS_TONE.extra.chip}>Foco do extra</Chip>}
                 </div>
               </div>
-              {row.missing > 0.009 ? (
-                <PaidOf paid={row.paid} planned={row.due + row.extra} className={cn('text-base', DEBTS_TONE[rowTone].text)} />
-              ) : (
-                <p className={cn('text-base font-bold', DEBTS_TONE.done.text)}>Quitado</p>
-              )}
-              <DebtBar row={row} />
-              <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                <span>Mínimo {brl(row.due)}</span>
-                {row.target && <span>Extra {brl(row.extra)}</span>}
-                {row.remainingBalance != null && <span>Saldo {brl(row.remainingBalance)}</span>}
+              <div className="grid grid-cols-2 gap-2">
+                <Stat label="Pago no mês" value={brl(row.paid)} className={DEBTS_TONE[rowTone].text} />
+                <Stat label="Previsto" value={brl(row.due + row.extra)} />
               </div>
+              <DebtBar row={row} />
+              <div className="grid grid-cols-3 gap-2 border-t border-slate-100 pt-2.5 dark:border-white/[0.06]">
+                <Stat label="Saldo" value={brl(balance)} size="sm" />
+                <Stat label="Quitado" value={`${Math.round(debtPercent)}%`} size="sm" />
+                <Stat label="Quita em" value={months ? monthLabel(months + startOffset) : '—'} size="sm" />
+              </div>
+              <Bar percent={debtPercent} className="bg-brand-green-500" />
             </li>
           );
         })}
       </ul>
     </>
-  );
-}
-
-/** Pago / previsto, com o previsto menor e apagado. */
-export function PaidOf({ paid, planned, className }: { paid: number; planned: number; className?: string }) {
-  return (
-    <p className={cn('font-bold tracking-tight tabular-nums', className)}>
-      {brl(paid)}
-      <span className="ml-1 text-[0.65em] font-medium text-slate-400 dark:text-slate-500">/ {brl(planned)}</span>
-    </p>
   );
 }
 
@@ -414,7 +513,7 @@ export function SettlementDetailDialog({
         <DialogHeader>
           <DialogTitle>{detailKey ? settlementDetailTitle(detailKey, split) : ''}</DialogTitle>
           <DialogDescription>
-            {detailKey?.kind === 'debts' ? 'Mínimos e extra do mês, dívida por dívida.' : 'Como esse valor foi calculado neste mês.'}
+            {detailKey?.kind === 'debts' ? 'Total, mês e cada dívida.' : 'Como esse valor foi calculado neste mês.'}
           </DialogDescription>
         </DialogHeader>
         <ScrollArea className={cn('-mr-5 max-h-[60vh] sm:-mr-6', detailKey?.kind === 'debts' && 'max-h-[72vh]')}>
