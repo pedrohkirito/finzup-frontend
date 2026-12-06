@@ -767,6 +767,9 @@ export interface BabyStepDebtItem {
   remainingBalance: number;
   installmentAmount: number;
   remainingInstallments: number;
+  /** Valor original (parcelas × valor da parcela); só parcelamentos. */
+  originalAmount?: number;
+  totalInstallments?: number;
 }
 
 export interface BabyStepNextAction {
