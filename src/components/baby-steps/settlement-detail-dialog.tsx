@@ -81,6 +81,39 @@ export function debtsOverview(split: DetailSplit) {
   return { rows, planned, paid, missing, extra };
 }
 
+export type DebtsTone = 'open' | 'extra' | 'done';
+
+/** open = algum mínimo em aberto; extra = mínimos pagos, falta o extra; done = mês quitado. */
+export function debtsTone(rows: DebtsOverviewRow[]): DebtsTone {
+  if (rows.some((row) => !row.minimumPaid)) return 'open';
+  if (rows.some((row) => row.missing > 0.009)) return 'extra';
+  return 'done';
+}
+
+export const DEBTS_TONE = {
+  open: {
+    bar: 'bg-red-500',
+    text: 'text-red-600 dark:text-red-400',
+    border: 'border-red-200 dark:border-red-500/30',
+    chip: 'bg-red-500/15 text-red-600 dark:text-red-400',
+    tint: 'bg-red-50/60 dark:bg-red-500/[0.06]',
+  },
+  extra: {
+    bar: 'bg-amber-500',
+    text: 'text-amber-600 dark:text-amber-400',
+    border: 'border-amber-200 dark:border-amber-500/30',
+    chip: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+    tint: 'bg-amber-50/60 dark:bg-amber-500/[0.06]',
+  },
+  done: {
+    bar: 'bg-brand-green-500',
+    text: 'text-brand-green-700 dark:text-brand-green-400',
+    border: 'border-brand-green-200 dark:border-brand-green-500/30',
+    chip: 'bg-brand-green-500/15 text-brand-green-700 dark:text-brand-green-400',
+    tint: 'bg-brand-green-50/60 dark:bg-brand-green-500/[0.06]',
+  },
+} as const;
+
 function Section({ title, total, children }: { title: string; total?: number; children?: ReactNode }) {
   return (
     <div className="space-y-1.5">
@@ -215,55 +248,114 @@ function FixedBody({ split, detail }: { split: DetailSplit; detail: SettlementDe
   );
 }
 
+function Chip({ className, children }: { className: string; children: ReactNode }) {
+  return <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', className)}>{children}</span>;
+}
+
+function Ring({ percent, tone }: { percent: number; tone: DebtsTone }) {
+  const r = 30;
+  const c = 2 * Math.PI * r;
+  return (
+    <div className={cn('relative h-20 w-20 shrink-0', DEBTS_TONE[tone].text)}>
+      <svg viewBox="0 0 72 72" className="h-full w-full -rotate-90">
+        <circle cx="36" cy="36" r={r} fill="none" strokeWidth="8" className="stroke-slate-100 dark:stroke-white/10" />
+        <circle
+          cx="36"
+          cy="36"
+          r={r}
+          fill="none"
+          strokeWidth="8"
+          strokeLinecap="round"
+          stroke="currentColor"
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - percent / 100)}
+        />
+      </svg>
+      <span className="absolute inset-0 flex items-center justify-center text-sm font-bold">{Math.round(percent)}%</span>
+    </div>
+  );
+}
+
+function DebtBar({ row }: { row: DebtsOverviewRow }) {
+  const total = row.due + row.extra;
+  if (total <= 0.009) return null;
+  const minPct = (row.due / total) * 100;
+  const paidMin = Math.min(row.paid, row.due);
+  const paidExtra = Math.max(0, Math.min(row.paid - row.due, row.extra));
+  return (
+    <div className="flex h-2 gap-0.5 overflow-hidden rounded-full">
+      <div className="h-full overflow-hidden rounded-l-full bg-slate-100 dark:bg-white/10" style={{ width: `${minPct}%` }}>
+        <div
+          className={cn('h-full', row.minimumPaid ? 'bg-brand-green-500' : 'bg-red-500')}
+          style={{ width: `${row.due > 0 ? (paidMin / row.due) * 100 : 100}%` }}
+        />
+      </div>
+      {row.extra > 0.009 && (
+        <div className="h-full flex-1 overflow-hidden rounded-r-full bg-amber-500/20">
+          <div className="h-full bg-amber-500" style={{ width: `${(paidExtra / row.extra) * 100}%` }} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 function DebtsBody({ split }: { split: DetailSplit }) {
   const overview = debtsOverview(split);
-  const target = split.targetDebtName ?? 'a menor dívida';
+  const tone = debtsTone(overview.rows);
+  const percent = overview.planned > 0.009 ? Math.min(100, (overview.paid / overview.planned) * 100) : 100;
   return (
     <>
-      <div className="space-y-1">
-        <Line label="Previsto no mês" value={brl(overview.planned)} />
-        <Line label="Já pago" value={brl(overview.paid)} />
-        <Line label="Falta pagar" value={brl(overview.missing)} strong tone={overview.missing > 0.009 ? 'bad' : 'good'} />
+      <div className={cn('flex items-center gap-4 rounded-2xl border p-4', DEBTS_TONE[tone].border, DEBTS_TONE[tone].tint)}>
+        <Ring percent={percent} tone={tone} />
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Pago no mês</p>
+          <p className={cn('text-2xl font-bold tracking-tight tabular-nums', DEBTS_TONE[tone].text)}>{brl(overview.paid)}</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            de {brl(overview.planned)}
+            {overview.missing > 0.009 && <> · falta {brl(overview.missing)}</>}
+          </p>
+        </div>
       </div>
-      <ul className="space-y-2">
-        {overview.rows.map((row) => (
-          <li
-            key={row.id}
-            className={cn(
-              'space-y-1 rounded-xl border px-3 py-2.5',
-              row.target
-                ? 'border-brand-200 bg-brand-50/60 dark:border-brand-500/30 dark:bg-brand-500/10'
-                : 'border-slate-100 bg-slate-50 dark:border-white/[0.06] dark:bg-white/[0.04]',
-            )}
-          >
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="min-w-0 truncate text-sm font-semibold">{row.name}</span>
-              {row.target && (
-                <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-brand-600 dark:text-brand-300">
-                  recebe o extra
-                </span>
-              )}
-            </div>
-            <Line
-              label={`Mínimo ${row.minimumPaid ? '· pago' : '· em aberto'}`}
-              value={brl(row.due)}
-              tone={row.minimumPaid ? 'good' : undefined}
-            />
-            {row.target && <Line label="Extra do mês" value={brl(row.extra)} />}
-            <Line label="Pago no mês" value={brl(row.paid)} />
-            <Line label="Falta no mês" value={brl(row.missing)} tone={row.missing > 0.009 ? 'bad' : 'good'} />
-            {row.remainingBalance != null && (
-              <p className="text-xs text-slate-400">Saldo devedor: {brl(row.remainingBalance)}</p>
-            )}
-          </li>
-        ))}
+      <ul className="space-y-2.5">
+        {overview.rows.map((row) => {
+          const rowTone: DebtsTone = !row.minimumPaid ? 'open' : row.missing > 0.009 ? 'extra' : 'done';
+          return (
+            <li key={row.id} className={cn('space-y-2.5 rounded-2xl border p-3.5', DEBTS_TONE[rowTone].border)}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">{row.name}</p>
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    <Chip className={row.minimumPaid ? DEBTS_TONE.done.chip : DEBTS_TONE.open.chip}>
+                      {row.minimumPaid ? 'Mínimo pago' : 'Em aberto'}
+                    </Chip>
+                    {row.target && <Chip className={DEBTS_TONE.extra.chip}>Foco do extra</Chip>}
+                  </div>
+                </div>
+                <div className="shrink-0 text-right">
+                  <p className={cn('text-base font-bold tabular-nums', DEBTS_TONE[rowTone].text)}>
+                    {row.missing > 0.009 ? brl(row.missing) : 'Quitado'}
+                  </p>
+                  {row.missing > 0.009 && <p className="text-[11px] text-slate-400">falta no mês</p>}
+                </div>
+              </div>
+              <DebtBar row={row} />
+              <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                <span>Mínimo {brl(row.due)}</span>
+                {row.target && <span>Extra {brl(row.extra)}</span>}
+                <span>Pago {brl(row.paid)}</span>
+                {row.remainingBalance != null && <span>Saldo {brl(row.remainingBalance)}</span>}
+              </div>
+            </li>
+          );
+        })}
       </ul>
-      <Note>
-        O extra é a sobra do mês no método: depois do dízimo, dos mínimos e das contas fixas, o que sobra vai para{' '}
-        {target}, a menor dívida, nunca mais do que falta para quitá-la.
-        {split.attackCapped ? ' Neste mês o extra foi limitado ao saldo dela; o resto fica livre.' : ''}
-      </Note>
-      <ActionLink href="/dashboard/despesas">Lançar pagamento das dívidas</ActionLink>
+      <p className="text-[11px] text-slate-400">O extra é a sobra do mês e vai para a menor dívida, até quitá-la.</p>
+      <Link
+        href="/dashboard/despesas"
+        className="inline-flex h-10 w-full items-center justify-center rounded-xl bg-brand-600 text-sm font-semibold text-white transition-colors hover:bg-brand-700"
+      >
+        Lançar pagamento
+      </Link>
     </>
   );
 }
@@ -311,7 +403,7 @@ export function SettlementDetailDialog({
         <DialogHeader>
           <DialogTitle>{detailKey ? settlementDetailTitle(detailKey, split) : ''}</DialogTitle>
           <DialogDescription>
-            {detailKey?.kind === 'debts' ? 'O que cada dívida pede neste mês e o que já foi pago.' : 'Como esse valor foi calculado neste mês.'}
+            {detailKey?.kind === 'debts' ? 'Mínimos e extra do mês, dívida por dívida.' : 'Como esse valor foi calculado neste mês.'}
           </DialogDescription>
         </DialogHeader>
         <ScrollArea className="-mr-5 max-h-[60vh] sm:-mr-6">
