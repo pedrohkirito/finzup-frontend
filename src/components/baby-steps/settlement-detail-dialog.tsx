@@ -305,58 +305,64 @@ function DebtsBody({ split }: { split: DetailSplit }) {
   const percent = overview.planned > 0.009 ? Math.min(100, (overview.paid / overview.planned) * 100) : 100;
   return (
     <>
-      <div className={cn('flex items-center gap-4 rounded-2xl border p-4', DEBTS_TONE[tone].border, DEBTS_TONE[tone].tint)}>
-        <Ring percent={percent} tone={tone} />
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Pago no mês</p>
-          <p className={cn('text-2xl font-bold tracking-tight tabular-nums', DEBTS_TONE[tone].text)}>{brl(overview.paid)}</p>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            de {brl(overview.planned)}
-            {overview.missing > 0.009 && <> · falta {brl(overview.missing)}</>}
-          </p>
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+        <div className={cn('flex items-center gap-4 rounded-2xl border p-4', DEBTS_TONE[tone].border, DEBTS_TONE[tone].tint)}>
+          <Ring percent={percent} tone={tone} />
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Pago no mês</p>
+            <PaidOf paid={overview.paid} planned={overview.planned} className={cn('text-2xl', DEBTS_TONE[tone].text)} />
+          </div>
+        </div>
+        <div className="space-y-2 lg:w-56">
+          <Link
+            href="/dashboard/despesas"
+            className="inline-flex h-10 w-full items-center justify-center rounded-xl bg-brand-600 text-sm font-semibold text-white transition-colors hover:bg-brand-700"
+          >
+            Lançar pagamento
+          </Link>
+          <p className="text-[11px] text-slate-400">O extra é a sobra do mês e vai para a menor dívida, até quitá-la.</p>
         </div>
       </div>
-      <ul className="space-y-2.5">
+      <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
         {overview.rows.map((row) => {
           const rowTone: DebtsTone = !row.minimumPaid ? 'open' : row.missing > 0.009 ? 'extra' : 'done';
           return (
             <li key={row.id} className={cn('space-y-2.5 rounded-2xl border p-3.5', DEBTS_TONE[rowTone].border)}>
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold">{row.name}</p>
-                  <div className="mt-1 flex flex-wrap gap-1">
-                    <Chip className={row.minimumPaid ? DEBTS_TONE.done.chip : DEBTS_TONE.open.chip}>
-                      {row.minimumPaid ? 'Mínimo pago' : 'Em aberto'}
-                    </Chip>
-                    {row.target && <Chip className={DEBTS_TONE.extra.chip}>Foco do extra</Chip>}
-                  </div>
-                </div>
-                <div className="shrink-0 text-right">
-                  <p className={cn('text-base font-bold tabular-nums', DEBTS_TONE[rowTone].text)}>
-                    {row.missing > 0.009 ? brl(row.missing) : 'Quitado'}
-                  </p>
-                  {row.missing > 0.009 && <p className="text-[11px] text-slate-400">falta no mês</p>}
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold">{row.name}</p>
+                <div className="mt-1 flex flex-wrap gap-1">
+                  <Chip className={row.minimumPaid ? DEBTS_TONE.done.chip : DEBTS_TONE.open.chip}>
+                    {row.minimumPaid ? 'Mínimo pago' : 'Em aberto'}
+                  </Chip>
+                  {row.target && <Chip className={DEBTS_TONE.extra.chip}>Foco do extra</Chip>}
                 </div>
               </div>
+              {row.missing > 0.009 ? (
+                <PaidOf paid={row.paid} planned={row.due + row.extra} className={cn('text-base', DEBTS_TONE[rowTone].text)} />
+              ) : (
+                <p className={cn('text-base font-bold', DEBTS_TONE.done.text)}>Quitado</p>
+              )}
               <DebtBar row={row} />
               <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
                 <span>Mínimo {brl(row.due)}</span>
                 {row.target && <span>Extra {brl(row.extra)}</span>}
-                <span>Pago {brl(row.paid)}</span>
                 {row.remainingBalance != null && <span>Saldo {brl(row.remainingBalance)}</span>}
               </div>
             </li>
           );
         })}
       </ul>
-      <p className="text-[11px] text-slate-400">O extra é a sobra do mês e vai para a menor dívida, até quitá-la.</p>
-      <Link
-        href="/dashboard/despesas"
-        className="inline-flex h-10 w-full items-center justify-center rounded-xl bg-brand-600 text-sm font-semibold text-white transition-colors hover:bg-brand-700"
-      >
-        Lançar pagamento
-      </Link>
     </>
+  );
+}
+
+/** Pago / previsto, com o previsto menor e apagado. */
+export function PaidOf({ paid, planned, className }: { paid: number; planned: number; className?: string }) {
+  return (
+    <p className={cn('font-bold tracking-tight tabular-nums', className)}>
+      {brl(paid)}
+      <span className="ml-1 text-[0.65em] font-medium text-slate-400 dark:text-slate-500">/ {brl(planned)}</span>
+    </p>
   );
 }
 
@@ -399,14 +405,19 @@ export function SettlementDetailDialog({
   const data = detail ?? { incomeItems: [], donationItems: [], fixedItems: [], variableItems: [], cardItems: [] };
   return (
     <Dialog open={detailKey != null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="!flex max-h-[85vh] !flex-col gap-4 sm:max-w-md">
+      <DialogContent
+        className={cn(
+          '!flex max-h-[85vh] !flex-col gap-4 sm:max-w-md',
+          detailKey?.kind === 'debts' && 'max-h-[90vh] sm:max-w-2xl lg:max-w-5xl',
+        )}
+      >
         <DialogHeader>
           <DialogTitle>{detailKey ? settlementDetailTitle(detailKey, split) : ''}</DialogTitle>
           <DialogDescription>
             {detailKey?.kind === 'debts' ? 'Mínimos e extra do mês, dívida por dívida.' : 'Como esse valor foi calculado neste mês.'}
           </DialogDescription>
         </DialogHeader>
-        <ScrollArea className="-mr-5 max-h-[60vh] sm:-mr-6">
+        <ScrollArea className={cn('-mr-5 max-h-[60vh] sm:-mr-6', detailKey?.kind === 'debts' && 'max-h-[72vh]')}>
           <div className="space-y-4 pr-5 sm:pr-6">
             {detailKey?.kind === 'tithe' && <TitheBody split={split} detail={data} />}
             {detailKey?.kind === 'debt' && <DebtBody split={split} detail={data} id={detailKey.id} />}

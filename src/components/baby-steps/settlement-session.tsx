@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import {
   SettlementDetailDialog,
   debtsOverview,
+  PaidOf,
   debtsTone,
   DEBTS_TONE,
   type DetailKey,
@@ -336,10 +337,7 @@ function DebtsCard({ split, onOpen }: { split: Split; onOpen: () => void }) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Dívidas este mês</p>
-          <p className={cn('mt-1.5 text-xl font-bold tracking-tight sm:text-2xl', colors.text)}>
-            {formatCurrency(overview.paid)}{' '}
-            <span className="text-base font-medium text-slate-500 dark:text-slate-400">pagos de {formatCurrency(overview.planned)}</span>
-          </p>
+          <PaidOf paid={overview.paid} planned={overview.planned} className={cn('mt-1.5 text-xl sm:text-2xl', colors.text)} />
         </div>
         <div className={cn('icon-chip', colors.chip)}>
           {tone === 'done' ? <Check className="h-4 w-4" /> : tone === 'open' ? <AlertTriangle className="h-4 w-4" /> : <Landmark className="h-4 w-4" />}
