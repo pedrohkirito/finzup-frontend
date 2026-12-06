@@ -12,9 +12,17 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { Input } from '@/components/ui/input';
+import {
+  SettlementDetailDialog,
+  type DetailKey,
+  type SettlementDetail,
+} from '@/components/baby-steps/settlement-detail-dialog';
 
 type Spend = { categoryId: string | null; categoryName: string; amount: number };
 type Split = {
+  income: number;
+  minimumsPaid: number;
+  variableSpent: number;
   titheDue: number;
   tithePaid: number;
   tithePercent: number | null;
@@ -39,6 +47,7 @@ export type SettlementSession = {
   pendingCount: number;
   pending: PendingGroup[];
   split: Split | null;
+  detail?: SettlementDetail | null;
 };
 
 function dayLabel(iso: string) {
@@ -76,6 +85,7 @@ function SettlementBody({
   const [amount, setAmount] = useState(0);
   const [saving, setSaving] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [openDetail, setOpenDetail] = useState<DetailKey | null>(null);
   const lock = useMutation({
     mutationFn: () => api.post<{ nextMonthId: string }>('/baby-steps/settlement/lock', { monthId }),
     onSuccess: async () => {
@@ -138,15 +148,26 @@ function SettlementBody({
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {openPoints.map((point) => (
-          <PointCard key={point.key} point={point} />
+          <PointCard key={point.key} point={point} onOpen={() => setOpenDetail(point.detail)} />
         ))}
         {split.eatenBy.length > 0 && (
-          <Card className="relative col-span-2 overflow-hidden p-4 pt-5 xl:col-span-2">
+          <Card
+            role="button"
+            tabIndex={0}
+            onClick={() => setOpenDetail({ kind: 'eaten' })}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                setOpenDetail({ kind: 'eaten' });
+              }
+            }}
+            className="relative col-span-2 cursor-pointer overflow-hidden p-4 pt-5 transition-colors hover:bg-slate-50 xl:col-span-2 dark:hover:bg-white/[0.06]"
+          >
             <span className="absolute inset-x-0 top-0 h-[3px] bg-orange-700" />
             <div className="icon-chip bg-orange-700/10 text-orange-800 dark:bg-orange-500/15 dark:text-orange-300">
               <AlertTriangle className="h-4 w-4" />
             </div>
-            <p className="mt-3 text-xs font-medium text-slate-500 dark:text-slate-400">Comeu o ataque</p>
+            <p className="mt-3 text-xs font-medium text-slate-500 dark:text-slate-400">Gastos que tiraram do extra</p>
             <ul className="mt-2 space-y-1.5">
               {split.eatenBy.map((row) => (
                 <li key={`${row.categoryId ?? row.categoryName}`} className="flex items-baseline justify-between gap-3">
@@ -187,7 +208,7 @@ function SettlementBody({
           </Card>
         ))}
         {donePoints.map((point) => (
-          <PointCard key={point.key} point={point} />
+          <PointCard key={point.key} point={point} onOpen={() => setOpenDetail(point.detail)} />
         ))}
       </div>
 
@@ -217,6 +238,8 @@ function SettlementBody({
           <ChevronRight className="h-3.5 w-3.5" />
         </Link>
       </div>
+
+      <SettlementDetailDialog detailKey={openDetail} split={split} detail={session.detail ?? null} onClose={() => setOpenDetail(null)} />
     </section>
   );
 }
@@ -228,6 +251,7 @@ type Point = {
   gap: number;
   note: string;
   icon: LucideIcon;
+  detail: DetailKey;
 };
 
 function covered(paid: number, due: number) {
@@ -244,8 +268,9 @@ function attentionPoints(split: Split, target: string): Point[] {
       label: split.tithePercent != null ? `Dízimo ${split.tithePercent}%` : 'Dízimo',
       done,
       gap: Math.max(0, split.titheDue - split.tithePaid),
-      note: 'ainda não lançado',
+      note: 'falta lançar doações',
       icon: Heart,
+      detail: { kind: 'tithe' },
     });
   }
 
@@ -257,8 +282,9 @@ function attentionPoints(split: Split, target: string): Point[] {
       label: debt.name,
       done,
       gap: Math.max(0, debt.due - debt.paid),
-      note: debt.target ? 'dívida-alvo' : 'mínimo em aberto',
+      note: debt.target ? 'falta pagar o mínimo (recebe o extra)' : 'falta pagar o mínimo',
       icon: debt.id === 'credit-card-bill' ? CreditCard : Landmark,
+      detail: { kind: 'debt', id: debt.id },
     });
   }
 
@@ -269,8 +295,9 @@ function attentionPoints(split: Split, target: string): Point[] {
       label: 'Contas fixas',
       done,
       gap: Math.max(0, split.fixedDue - split.fixedSpent),
-      note: 'ainda não lançado',
+      note: 'falta lançar',
       icon: Receipt,
+      detail: { kind: 'fixed' },
     });
   }
 
@@ -279,20 +306,22 @@ function attentionPoints(split: Split, target: string): Point[] {
     if (unpaid > 0.009) {
       points.push({
         key: 'attack',
-        label: 'Ataque',
+        label: `Extra para quitar ${target}`,
         done: false,
         gap: unpaid,
-        note: `falta ir para ${target}`,
+        note: 'falta pagar além do mínimo',
         icon: Snowflake,
+        detail: { kind: 'attack' },
       });
     } else if (split.eatenAmount <= 0.009) {
       points.push({
         key: 'attack',
-        label: 'Ataque',
+        label: `Extra para quitar ${target}`,
         done: true,
         gap: 0,
         note: '',
         icon: Snowflake,
+        detail: { kind: 'attack' },
       });
     }
   }
@@ -300,10 +329,21 @@ function attentionPoints(split: Split, target: string): Point[] {
   return points;
 }
 
-function PointCard({ point }: { point: Point }) {
+function PointCard({ point, onOpen }: { point: Point; onOpen: () => void }) {
   const Icon = point.done ? Check : point.icon;
   return (
-    <Card className="relative overflow-hidden p-4 pt-5">
+    <Card
+      role="button"
+      tabIndex={0}
+      onClick={onOpen}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onOpen();
+        }
+      }}
+      className="relative cursor-pointer overflow-hidden p-4 pt-5 transition-colors hover:bg-slate-50 dark:hover:bg-white/[0.06]"
+    >
       <span className={cn('absolute inset-x-0 top-0 h-[3px]', point.done ? 'bg-brand-green-500' : 'bg-orange-700')} />
       <div
         className={cn(
@@ -317,13 +357,19 @@ function PointCard({ point }: { point: Point }) {
       </div>
       <p className="mt-3 truncate text-xs font-medium text-slate-500 dark:text-slate-400">{point.label}</p>
       {point.done ? (
-        <p className="mt-1 text-sm font-semibold text-brand-green-700 dark:text-brand-green-400">Pago</p>
+        <p className="mt-1 flex items-center gap-1 text-sm font-semibold text-brand-green-700 dark:text-brand-green-400">
+          Pago
+          <ChevronRight className="h-3 w-3" />
+        </p>
       ) : (
         <>
           <p className="mt-1 truncate text-lg font-bold tracking-tight text-orange-800 sm:text-xl dark:text-orange-300">
             {formatCurrency(point.gap)}
           </p>
-          <p className="mt-1.5 truncate text-xs text-slate-400">{point.note}</p>
+          <p className="mt-1.5 flex items-center gap-1 text-xs text-slate-400">
+            <span className="truncate">{point.note}</span>
+            <ChevronRight className="h-3 w-3 shrink-0" />
+          </p>
         </>
       )}
     </Card>

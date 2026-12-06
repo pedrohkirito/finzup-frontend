@@ -7,6 +7,7 @@ import { Progress } from '@/components/ui/progress';
 import { financeTones } from '@/lib/finance-tones';
 import { formatCurrency, formatMonthTitle, cn } from '@/lib/utils';
 import type { BudgetSummary, MonthSummary } from '@/types';
+import { CategoryDetailDialog } from '@/components/categories/category-detail-dialog';
 import { CategoryBudgetCard } from '@/components/categories/category-budget-card';
 import { SpendingOverview } from '@/components/categories/spending-overview';
 import { categoryColorFromId, sortByRelevance } from '@/lib/category-visuals';
@@ -26,6 +27,7 @@ function BudgetSection({
 }) {
   const business = useBusinessView();
   const budgetsTitle = budgetTerms(business).title;
+  const [openCategoryId, setOpenCategoryId] = useState<string | null>(null);
   const sorted = sortByRelevance(budgets, (b) => b, (b) => b.name);
   const withLimit = budgets.filter((b) => b.limit > 0);
   const totalLimit = withLimit.reduce((sum, b) => sum + b.limit, 0);
@@ -58,16 +60,22 @@ function BudgetSection({
       <h2 className="px-0.5 text-sm font-semibold text-slate-800 dark:text-slate-100">{budgetsTitle}</h2>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {sorted.map((budget) => (
-          <CategoryBudgetCard
-            key={budget.id}
-            name={budget.name}
-            spent={budget.spent}
-            limit={budget.limit}
-            color={categoryColorFromId(budget.id)}
-            href={`/dashboard/categorias/${budget.id}`}
-          />
+          <div key={budget.id} className="h-full cursor-pointer" onClick={() => setOpenCategoryId(budget.id)}>
+            <CategoryBudgetCard
+              name={budget.name}
+              spent={budget.spent}
+              limit={budget.limit}
+              color={categoryColorFromId(budget.id)}
+              onOpen={() => setOpenCategoryId(budget.id)}
+            />
+          </div>
         ))}
       </div>
+      <CategoryDetailDialog
+        categoryId={openCategoryId}
+        open={openCategoryId != null}
+        onOpenChange={(open) => !open && setOpenCategoryId(null)}
+      />
     </section>
   );
 }
@@ -151,13 +159,6 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
                 )}
               >
                 {formatCurrency(summary.balance)}
-              </p>
-              <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
-                entrou {formatCurrency(summary.totalIncome)}
-                {' · '}
-                saiu {formatCurrency(summary.totalExpenses)}
-                {' · '}
-                doou {formatCurrency(summary.totalDonations)}
               </p>
             </div>
             <div
