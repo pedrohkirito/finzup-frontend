@@ -14,6 +14,7 @@ import { CurrencyInput } from '@/components/ui/currency-input';
 import { Input } from '@/components/ui/input';
 import {
   SettlementDetailDialog,
+  debtsOverview,
   type DetailKey,
   type SettlementDetail,
 } from '@/components/baby-steps/settlement-detail-dialog';
@@ -26,13 +27,14 @@ type Split = {
   titheDue: number;
   tithePaid: number;
   tithePercent: number | null;
-  minimums: Array<{ id: string; name: string; due: number; paid: number; target: boolean }>;
+  minimums: Array<{ id: string; name: string; due: number; paid: number; target: boolean; remainingBalance?: number; isCard?: boolean }>;
   minimumsDue: number;
   fixedDue: number;
   fixedSpent: number;
   attackPlanned: number;
   attackPaid: number;
   attackRemaining: number;
+  attackCapped?: boolean;
   eatenAmount: number;
   targetDebtName: string | null;
   freeToSpend: number;
@@ -112,7 +114,7 @@ function SettlementBody({
     }
   };
 
-  const points = attentionPoints(split, target);
+  const points = attentionPoints(split);
   const openPoints = points.filter((point) => !point.done);
   const donePoints = points.filter((point) => point.done);
   const attackEaten = split.eatenAmount > 0.009;
@@ -147,6 +149,7 @@ function SettlementBody({
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <DebtsCard split={split} onOpen={() => setOpenDetail({ kind: 'debts' })} />
         {openPoints.map((point) => (
           <PointCard key={point.key} point={point} onOpen={() => setOpenDetail(point.detail)} />
         ))}
@@ -258,7 +261,7 @@ function covered(paid: number, due: number) {
   return due <= 0.009 || paid + 0.009 >= due;
 }
 
-function attentionPoints(split: Split, target: string): Point[] {
+function attentionPoints(split: Split): Point[] {
   const points: Point[] = [];
 
   if (split.titheDue > 0.009) {
@@ -274,7 +277,9 @@ function attentionPoints(split: Split, target: string): Point[] {
     });
   }
 
+  // As dívidas entram juntas no card “Dívidas este mês”; só a fatura do cartão mantém card próprio.
   for (const debt of split.minimums) {
+    if (debt.id !== 'credit-card-bill') continue;
     if (debt.due <= 0.009 && debt.paid <= 0.009) continue;
     const done = covered(debt.paid, debt.due);
     points.push({
@@ -301,32 +306,64 @@ function attentionPoints(split: Split, target: string): Point[] {
     });
   }
 
-  if (split.attackPlanned > 0.009) {
-    const unpaid = Math.max(0, split.attackRemaining - split.attackPaid);
-    if (unpaid > 0.009) {
-      points.push({
-        key: 'attack',
-        label: `Extra para quitar ${target}`,
-        done: false,
-        gap: unpaid,
-        note: 'falta pagar além do mínimo',
-        icon: Snowflake,
-        detail: { kind: 'attack' },
-      });
-    } else if (split.eatenAmount <= 0.009) {
-      points.push({
-        key: 'attack',
-        label: `Extra para quitar ${target}`,
-        done: true,
-        gap: 0,
-        note: '',
-        icon: Snowflake,
-        detail: { kind: 'attack' },
-      });
-    }
-  }
-
   return points;
+}
+
+function DebtsCard({ split, onOpen }: { split: Split; onOpen: () => void }) {
+  const overview = debtsOverview(split);
+  if (overview.rows.length === 0) return null;
+  const done = overview.missing <= 0.009;
+  const percent = overview.planned > 0.009 ? Math.min(100, (overview.paid / overview.planned) * 100) : 100;
+  const target = overview.rows.find((row) => row.target);
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={onOpen}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onOpen();
+        }
+      }}
+      className="col-span-2 cursor-pointer rounded-[1.25rem] border border-brand-200 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_rgba(15,23,42,0.05)] transition-colors hover:bg-brand-50/50 sm:p-5 xl:col-span-4 dark:border-brand-500/30 dark:bg-white/[0.04] dark:shadow-none dark:hover:bg-white/[0.07]"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Dívidas este mês</p>
+          <p className="mt-1.5 text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
+            {formatCurrency(overview.paid)}{' '}
+            <span className="text-base font-medium text-slate-500 dark:text-slate-400">pagos de {formatCurrency(overview.planned)}</span>
+          </p>
+        </div>
+        <div
+          className={cn(
+            'icon-chip',
+            done
+              ? 'bg-brand-green-500/15 text-brand-green-700 dark:bg-brand-green-500/15 dark:text-brand-green-400'
+              : 'bg-brand-500/15 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300',
+          )}
+        >
+          {done ? <Check className="h-4 w-4" /> : <Landmark className="h-4 w-4" />}
+        </div>
+      </div>
+      <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
+        <div
+          className={cn('h-full rounded-full', done ? 'bg-brand-green-500' : 'bg-brand-500')}
+          style={{ width: `${percent}%` }}
+        />
+      </div>
+      <p className="mt-2.5 flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
+        <span className="truncate">
+          {done
+            ? 'Tudo pago neste mês'
+            : `Falta ${formatCurrency(overview.missing)}`}
+          {target && overview.extra > 0.009 ? ` · extra de ${formatCurrency(overview.extra)} para ${target.name}` : ''}
+        </span>
+        <ChevronRight className="h-3 w-3 shrink-0" />
+      </p>
+    </div>
+  );
 }
 
 function PointCard({ point, onOpen }: { point: Point; onOpen: () => void }) {

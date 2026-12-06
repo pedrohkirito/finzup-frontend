@@ -20,7 +20,7 @@ export type DetailSplit = {
   titheDue: number;
   tithePaid: number;
   tithePercent: number | null;
-  minimums: Array<{ id: string; name: string; due: number; paid: number; target: boolean }>;
+  minimums: Array<{ id: string; name: string; due: number; paid: number; target: boolean; remainingBalance?: number; isCard?: boolean }>;
   minimumsDue: number;
   minimumsPaid: number;
   fixedDue: number;
@@ -28,17 +28,58 @@ export type DetailSplit = {
   attackPlanned: number;
   attackPaid: number;
   attackRemaining: number;
+  attackCapped?: boolean;
   eatenAmount: number;
   variableSpent: number;
   targetDebtName: string | null;
   eatenBy: Array<{ categoryName: string; amount: number }>;
   locked: boolean;
 };
-export type DetailKey = { kind: 'tithe' | 'fixed' | 'attack' | 'eaten' } | { kind: 'debt'; id: string };
+export type DetailKey = { kind: 'tithe' | 'fixed' | 'debts' | 'eaten' } | { kind: 'debt'; id: string };
 
 const CARD_DEBT_ID = 'credit-card-bill';
 const brl = formatCurrency;
 const gap = (due: number, paid: number) => Math.max(0, due - paid);
+
+export type DebtsOverviewRow = {
+  id: string;
+  name: string;
+  due: number;
+  paid: number;
+  extra: number;
+  missing: number;
+  minimumPaid: boolean;
+  target: boolean;
+  remainingBalance: number | null;
+};
+
+/**
+ * Resumo das dívidas do mês, sem a fatura do cartão (ela tem card próprio e nunca recebe o extra).
+ * Total previsto = mínimos + extra da dívida-alvo. O extra já vem limitado ao saldo dela pelo backend.
+ */
+export function debtsOverview(split: DetailSplit) {
+  const extra = Math.max(split.attackRemaining, split.attackPaid);
+  const rows: DebtsOverviewRow[] = split.minimums
+    .filter((debt) => debt.id !== CARD_DEBT_ID && !debt.isCard)
+    .map((debt) => {
+      const share = debt.target ? extra : 0;
+      return {
+        id: debt.id,
+        name: debt.name,
+        due: debt.due,
+        paid: debt.paid,
+        extra: share,
+        missing: gap(debt.due + share, debt.paid),
+        minimumPaid: debt.due <= 0.009 || debt.paid + 0.009 >= debt.due,
+        target: debt.target,
+        remainingBalance: debt.remainingBalance ?? null,
+      };
+    });
+  const planned = rows.reduce((sum, row) => sum + row.due + row.extra, 0);
+  const paid = rows.reduce((sum, row) => sum + row.paid, 0);
+  const missing = rows.reduce((sum, row) => sum + row.missing, 0);
+  return { rows, planned, paid, missing, extra };
+}
 
 function Section({ title, total, children }: { title: string; total?: number; children?: ReactNode }) {
   return (
@@ -151,7 +192,7 @@ function DebtBody({ split, detail, id }: { split: DetailSplit; detail: Settlemen
         {isCard
           ? 'A fatura aqui soma só as compras avulsas no cartão. Contas fixas, assinaturas, parcelas e doações no cartão aparecem nos seus próprios cards.'
           : debt.target
-            ? `Esta é a dívida que recebe o extra do mês: além do mínimo, ela recebe o que sobrar (veja “Extra para quitar ${debt.name}”).`
+            ? 'Esta é a dívida que recebe o extra do mês: além do mínimo, ela recebe o que sobrar (veja o card “Dívidas este mês”).'
             : 'Você paga o mínimo todo mês; o extra vai para a menor dívida.'}
       </Note>
       <ActionLink href="/dashboard/despesas">{isCard ? 'Ver despesas no cartão' : 'Ir para as despesas e parcelas'}</ActionLink>
@@ -174,35 +215,55 @@ function FixedBody({ split, detail }: { split: DetailSplit; detail: SettlementDe
   );
 }
 
-function AttackBody({ split, detail }: { split: DetailSplit; detail: SettlementDetail }) {
+function DebtsBody({ split }: { split: DetailSplit }) {
+  const overview = debtsOverview(split);
   const target = split.targetDebtName ?? 'a menor dívida';
-  const toPay = gap(split.attackRemaining, split.attackPaid);
   return (
     <>
-      <Section title={split.locked ? 'Valores travados no mês anterior' : 'A conta do mês'}>
-        {!split.locked && <Line label="Receitas" value={brl(split.income)} />}
-        <Line label={`− Dízimo${split.tithePercent != null ? ` (${split.tithePercent}%)` : ''}`} value={brl(split.titheDue)} />
-        <Line label="− Mínimos das dívidas e fatura" value={brl(split.minimumsDue)} />
-        <Line label="− Contas fixas" value={brl(split.fixedDue)} />
-        <Line label={`= Extra para ${target}`} value={brl(split.attackPlanned)} strong />
-      </Section>
-      <Section title="O que já mexeu nesse extra">
-        <Line label="− Gastos do dia a dia" value={brl(split.eatenAmount)} />
-        <Line label="= Extra ainda reservado" value={brl(split.attackRemaining)} strong />
-        <Line label={`− Já pago a ${target} além do mínimo`} value={brl(split.attackPaid)} />
-        <Line label="= Falta pagar" value={brl(toPay)} strong tone={toPay > 0.009 ? 'bad' : 'good'} />
-      </Section>
-      {detail.variableItems.length > 0 && (
-        <Section title="Gastos do dia a dia no mês" total={split.variableSpent}>
-          <Items items={detail.variableItems} empty="" />
-        </Section>
-      )}
+      <div className="space-y-1">
+        <Line label="Previsto no mês" value={brl(overview.planned)} />
+        <Line label="Já pago" value={brl(overview.paid)} />
+        <Line label="Falta pagar" value={brl(overview.missing)} strong tone={overview.missing > 0.009 ? 'bad' : 'good'} />
+      </div>
+      <ul className="space-y-2">
+        {overview.rows.map((row) => (
+          <li
+            key={row.id}
+            className={cn(
+              'space-y-1 rounded-xl border px-3 py-2.5',
+              row.target
+                ? 'border-brand-200 bg-brand-50/60 dark:border-brand-500/30 dark:bg-brand-500/10'
+                : 'border-slate-100 bg-slate-50 dark:border-white/[0.06] dark:bg-white/[0.04]',
+            )}
+          >
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="min-w-0 truncate text-sm font-semibold">{row.name}</span>
+              {row.target && (
+                <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-brand-600 dark:text-brand-300">
+                  recebe o extra
+                </span>
+              )}
+            </div>
+            <Line
+              label={`Mínimo ${row.minimumPaid ? '· pago' : '· em aberto'}`}
+              value={brl(row.due)}
+              tone={row.minimumPaid ? 'good' : undefined}
+            />
+            {row.target && <Line label="Extra do mês" value={brl(row.extra)} />}
+            <Line label="Pago no mês" value={brl(row.paid)} />
+            <Line label="Falta no mês" value={brl(row.missing)} tone={row.missing > 0.009 ? 'bad' : 'good'} />
+            {row.remainingBalance != null && (
+              <p className="text-xs text-slate-400">Saldo devedor: {brl(row.remainingBalance)}</p>
+            )}
+          </li>
+        ))}
+      </ul>
       <Note>
-        No Passo 2, toda a sobra do mês é reservada para quitar a menor dívida. Por isso o extra costuma ser um valor
-        grande: ele é “receita menos tudo que já tem destino”. Gastos do dia a dia saem dele, e o que sobra precisa
-        ser pago à dívida.
+        O extra é a sobra do mês no método: depois do dízimo, dos mínimos e das contas fixas, o que sobra vai para{' '}
+        {target}, a menor dívida, nunca mais do que falta para quitá-la.
+        {split.attackCapped ? ' Neste mês o extra foi limitado ao saldo dela; o resto fica livre.' : ''}
       </Note>
-      <ActionLink href="/dashboard/despesas">Registrar pagamento da dívida</ActionLink>
+      <ActionLink href="/dashboard/despesas">Lançar pagamento das dívidas</ActionLink>
     </>
   );
 }
@@ -227,7 +288,7 @@ export function settlementDetailTitle(key: DetailKey, split: DetailSplit) {
   if (key.kind === 'debt') return split.minimums.find((row) => row.id === key.id)?.name ?? 'Dívida';
   if (key.kind === 'tithe') return split.tithePercent != null ? `Dízimo ${split.tithePercent}%` : 'Dízimo';
   if (key.kind === 'fixed') return 'Contas fixas';
-  if (key.kind === 'attack') return `Extra para quitar ${split.targetDebtName ?? 'a menor dívida'}`;
+  if (key.kind === 'debts') return 'Dívidas este mês';
   if (key.kind === 'eaten') return 'Gastos que tiraram do extra';
   return 'Detalhe';
 }
@@ -249,14 +310,16 @@ export function SettlementDetailDialog({
       <DialogContent className="!flex max-h-[85vh] !flex-col gap-4 sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{detailKey ? settlementDetailTitle(detailKey, split) : ''}</DialogTitle>
-          <DialogDescription>Como esse valor foi calculado neste mês.</DialogDescription>
+          <DialogDescription>
+            {detailKey?.kind === 'debts' ? 'O que cada dívida pede neste mês e o que já foi pago.' : 'Como esse valor foi calculado neste mês.'}
+          </DialogDescription>
         </DialogHeader>
         <ScrollArea className="-mr-5 max-h-[60vh] sm:-mr-6">
           <div className="space-y-4 pr-5 sm:pr-6">
             {detailKey?.kind === 'tithe' && <TitheBody split={split} detail={data} />}
             {detailKey?.kind === 'debt' && <DebtBody split={split} detail={data} id={detailKey.id} />}
             {detailKey?.kind === 'fixed' && <FixedBody split={split} detail={data} />}
-            {detailKey?.kind === 'attack' && <AttackBody split={split} detail={data} />}
+            {detailKey?.kind === 'debts' && <DebtsBody split={split} />}
             {detailKey?.kind === 'eaten' && <EatenBody split={split} />}
           </div>
         </ScrollArea>
