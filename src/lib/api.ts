@@ -1,4 +1,5 @@
 import { spaceHeader } from './space-store';
+import { rememberPendingLaunch } from './pending-launch';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 const SUBSCRIPTION_REDIRECT_KEY = 'finzup:subscription-redirect-at';
@@ -44,6 +45,7 @@ function redirectToLogin() {
   const path = window.location.pathname;
   if (!path.startsWith('/dashboard') && !path.startsWith('/assinatura')) return;
   loginRedirectStarted = true;
+  rememberPendingLaunch();
   window.location.replace('/login');
 }
 

@@ -31,6 +31,7 @@ import { BankAccountsCard } from '@/components/settings/bank-accounts-card';
 import { BusinessScopeCard } from '@/components/settings/business-scope-card';
 import { OnboardingResetCard } from '@/components/settings/onboarding-reset-card';
 import { WhatsAppCard } from '@/components/settings/whatsapp-card';
+import { InstallAppCard } from '@/components/pwa/install-app';
 import type { PaymentMethod, User as UserProfile } from '@/types';
 import {
   ArrowLeftRight,
@@ -583,6 +584,7 @@ export default function ConfiguracoesPage() {
       <BankAccountsCard />
       <BusinessScopeCard />
       <WhatsAppCard />
+      <InstallAppCard />
       <OnboardingResetCard />
       </div>
 

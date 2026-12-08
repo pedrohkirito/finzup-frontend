@@ -1,5 +1,8 @@
 import type { User } from '@/types';
+import { takePendingLaunch } from './pending-launch';
 
-export function getPostAuthRedirect(user: User): '/dashboard' | '/assinatura' {
-  return user.billing?.hasAccess ? '/dashboard' : '/assinatura';
+/** Para onde ir depois de entrar. Se um atalho do app instalado (?novo=...) pediu login, volta para ele. */
+export function getPostAuthRedirect(user: User): string {
+  if (!user.billing?.hasAccess) return '/assinatura';
+  return takePendingLaunch() ?? '/dashboard';
 }

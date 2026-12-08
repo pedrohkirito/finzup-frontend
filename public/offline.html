@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#020618" />
+    <title>Sem conexão · Finzup</title>
+    <style>
+      html, body { height: 100%; margin: 0; }
+      body {
+        display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box;
+        background: #020618; color: #e2e8f0; text-align: center;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      }
+      .brand { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; color: #03b6e6; }
+      h1 { font-size: 20px; margin: 20px 0 8px; color: #fff; }
+      p { font-size: 15px; line-height: 1.5; margin: 0 0 24px; color: #94a3b8; max-width: 320px; }
+      button {
+        min-height: 44px; padding: 0 20px; border: 0; border-radius: 10px; cursor: pointer;
+        background: #03b6e6; color: #020618; font-size: 15px; font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="brand">Finzup</div>
+      <h1>Você está sem conexão</h1>
+      <p>A Finzup precisa de internet para mostrar seus dados sempre atualizados. Confira a conexão e tente de novo.</p>
+      <button type="button" onclick="location.reload()">Tentar novamente</button>
+    </main>
+  </body>
+</html>
