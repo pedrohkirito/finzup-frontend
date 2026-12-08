@@ -1547,3 +1547,38 @@ export interface AdminMonthlyUsage {
   summary: { users: number; activeUsers: number; totalEntries: number; byKind: Record<AdminUsageKind, number> };
   rows: AdminUsageRow[];
 }
+
+export type NetWorthRange = '6' | '12' | 'all';
+
+export interface NetWorthChange {
+  amount: number;
+  /** Nulo quando não há base para comparar (patrimônio zerado no início). */
+  percent: number | null;
+  /** Quantos meses separam as duas pontas da comparação. */
+  months: number;
+}
+
+export interface NetWorthPoint {
+  year: number;
+  month: number;
+  /** Mês reconstruído a partir dos lançamentos (sem foto gravada). */
+  estimated: boolean;
+  accounts: number;
+  investments: number;
+  installmentDebt: number;
+  financingDebt: number;
+  cardDebt: number;
+  assets: number;
+  debts: number;
+  netWorth: number;
+}
+
+export interface NetWorthData {
+  scope: { mode: 'all' } | { mode: 'space'; spaceId: string; kind: FinanceScope; name: string };
+  current: Omit<NetWorthPoint, 'estimated'>;
+  changeMonth: NetWorthChange | null;
+  changeYear: NetWorthChange | null;
+  series: NetWorthPoint[];
+  estimatedMonths: number;
+  hasData: boolean;
+}
