@@ -15,6 +15,7 @@ export type PageKey =
   | 'configuracoes'
   | 'assistente'
   | 'metodo'
+  | 'patrimonio'
   | 'generic';
 
 export type AssistantPageContext = {
@@ -109,6 +110,13 @@ const PAGE_CONTEXTS: Record<string, AssistantPageContext> = {
     description: 'Fluxo de caixa diário do mês: saldo previsto dia a dia, com filtros de conta bancária e PF/PJ.',
     guidance:
       'Use o fluxo de caixa (get_cash_flow) para dizer o saldo em um dia, o menor saldo e quando fica negativo. Sugira mudar datas de entradas/saídas para evitar aperto. Lançamentos sem data contam no início do mês.',
+  },
+  '/dashboard/patrimonio': {
+    key: 'patrimonio',
+    label: 'Patrimônio',
+    description: 'Patrimônio líquido ao longo do tempo: contas e investimentos menos dívidas, com histórico mês a mês.',
+    guidance:
+      'Explique o patrimônio como contas + investimentos − dívidas (parcelas, financiamentos e fatura do cartão). Meses tracejados são estimados a partir dos lançamentos. Não cadastre itens aqui.',
   },
   '/dashboard/open-finance': {
     key: 'importar',
