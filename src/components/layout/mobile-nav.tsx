@@ -27,7 +27,7 @@ type NavItemProps = {
 
 function NavItem({ label, icon: Icon, active, href, onClick, spin, badge }: NavItemProps) {
   const className = cn(
-    'flex h-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-0 text-[10.5px] font-medium transition-colors',
+    'flex h-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-0 text-[10.5px] font-medium transition-colors touch-press',
     active ? 'text-brand-800 dark:text-brand-300' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300',
   );
   const content = (
