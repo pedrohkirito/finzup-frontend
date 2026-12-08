@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -94,7 +94,15 @@ export default function ReceitasPage() {
   const { data: months } = useMonths();
   const selectedMonth = months?.find((m) => m.id === selectedMonthId);
   const isMonthOpen = selectedMonth?.status === 'open';
-  const [open, setOpen] = useState(false);
+  const [manualOpen, setManualOpen] = useState(false);
+  const [launchPending, setLaunchPending] = useState(
+    () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('novo') === 'receita',
+  );
+  const open = manualOpen || (launchPending && isMonthOpen);
+  const setOpen = (next: boolean) => {
+    setLaunchPending(false);
+    setManualOpen(next);
+  };
   const [editTarget, setEditTarget] = useState<IncomeEntry | null>(null);
   const reorder = useReorder();
   const incomesKey = ['incomes', selectedMonthId] as const;
@@ -115,6 +123,14 @@ export default function ReceitasPage() {
     resolver: zodResolver(schema),
     defaultValues: { name: '', amount: 0, carryForward: false },
   });
+
+  // Atalho do app instalado: "?novo=receita" abre o formulário assim que o mês estiver aberto.
+  useEffect(() => {
+    if (!launchPending || !isMonthOpen) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete('novo');
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+  }, [launchPending, isMonthOpen]);
 
   const totalIncome = incomes?.reduce((sum, i) => sum + Number(i.amount), 0) ?? 0;
 

@@ -15,6 +15,7 @@ import { TrialBanner } from '@/components/billing/trial-banner';
 import { useAuth } from '@/hooks/use-auth';
 import { useBusinessEnabled, useMethodVisible, useScopeFilter, useScopeLabel } from '@/hooks/use-finance-scope';
 import { DashboardHomeSkeleton } from '@/components/layout/page-skeletons';
+import { InstallAppBanner } from '@/components/pwa/install-app';
 
 export default function DashboardPage() {
   const { selectedMonthId } = useMonthStore();
@@ -56,6 +57,7 @@ export default function DashboardPage() {
         <ScopeBreakdownCard breakdown={summary.scopeBreakdown} spaces={summary.spaceBreakdown} />
       )}
       <TipsStrip />
+      <InstallAppBanner />
     </div>
   );
 }

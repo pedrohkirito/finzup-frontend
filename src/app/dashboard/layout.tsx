@@ -17,6 +17,7 @@ import { AssistantProvider } from '@/providers/assistant-provider';
 import { QuickAddProvider } from '@/components/despesas/quick-expense-dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { AppShellSkeleton } from '@/components/layout/page-skeletons';
+import { LaunchShortcutHandler } from '@/components/pwa/launch-shortcut-handler';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { data: user, isPending, error, refetch } = useAuth();
@@ -57,6 +58,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <MonthProvider>
       <AssistantProvider>
       <QuickAddProvider>
+      <LaunchShortcutHandler />
       <div className="relative flex min-h-screen bg-[#f3f6f8] bg-app-glow dark:bg-[#020618] md:h-screen md:overflow-hidden">
         <Sidebar />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip md:overflow-hidden">
