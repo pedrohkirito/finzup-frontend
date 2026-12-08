@@ -11,15 +11,33 @@ import { PaymentMethodField } from '@/components/payment-methods/payment-method-
 import { CategorySelect } from '@/components/finance/category-select';
 import { EntrySuggestionSync } from '@/components/finance/entry-suggestion-sync';
 import { EntryExtrasFields, entryExtrasFormShape } from '@/components/finance/entry-extras-fields';
+import { ReceivablesField } from '@/components/despesas/receivables-field';
 import type { PaymentMethod } from '@/types';
 
-export const oneOffExpenseSchema = z.object({
-  name: z.string().min(1),
-  amount: z.coerce.number().positive(),
-  paymentMethodId: z.string().optional(),
-  budgetTemplateId: z.string().uuid().optional().nullable(),
-  ...entryExtrasFormShape,
-});
+export const oneOffExpenseSchema = z
+  .object({
+    name: z.string().min(1),
+    amount: z.coerce.number().positive(),
+    paymentMethodId: z.string().optional(),
+    budgetTemplateId: z.string().uuid().optional().nullable(),
+    /** "Cobrar de alguém": com cobranças, `amount` é o total pago e a parte do usuário é o que sobra. */
+    receivables: z
+      .array(
+        z.object({
+          id: z.string().uuid().optional(),
+          personName: z.string().trim().min(1, 'Informe quem deve.'),
+          amount: z.coerce.number().positive('Informe quanto cobrar.'),
+        }),
+      )
+      .optional(),
+    ...entryExtrasFormShape,
+  })
+  .superRefine((data, ctx) => {
+    const charged = (data.receivables ?? []).reduce((sum, row) => sum + row.amount, 0);
+    if (charged > data.amount + 0.001) {
+      ctx.addIssue({ code: 'custom', path: ['receivables'], message: 'A soma a cobrar passa do valor pago.' });
+    }
+  });
 
 export type OneOffExpenseValues = z.output<typeof oneOffExpenseSchema>;
 export type OneOffExpenseInput = z.input<typeof oneOffExpenseSchema>;
@@ -62,6 +80,7 @@ export function OneOffExpenseForm({
         <Label>Valor</Label>
         <FormCurrencyInput control={form.control} name="amount" placeholder="0,00" />
       </div>
+      <ReceivablesField form={form} />
       <PaymentMethodField
         methods={methods}
         value={form.watch('paymentMethodId') || defaultMethod}

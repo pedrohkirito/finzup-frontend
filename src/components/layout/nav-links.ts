@@ -20,6 +20,7 @@ import {
   Sparkles,
   Tags,
   TrendingUp,
+  Users,
 } from 'lucide-react';
 import { BABY_STEPS_ENABLED } from '@/lib/feature-flags';
 
@@ -68,6 +69,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/dashboard/receitas', label: 'Receitas', icon: TrendingUp },
       { href: '/dashboard/despesas', label: 'Despesas', icon: Receipt },
       { href: '/dashboard/doacoes', label: 'Doações', icon: Heart },
+      { href: '/dashboard/a-receber', label: 'A receber', icon: Users },
     ],
   },
   {

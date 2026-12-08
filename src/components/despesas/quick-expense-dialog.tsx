@@ -88,7 +88,7 @@ function QuickExpenseDialog({ open, onOpenChange }: { open: boolean; onOpenChang
                 paymentMethodId: data.paymentMethodId || defaultMethod,
                 budgetTemplateId: data.budgetTemplateId ?? null,
               });
-              invalidateQueriesLater(queryClient, [['months'], ['summary'], ['expenses'], ['cash-flow'], ['reports'], ['bank-accounts']]);
+              invalidateQueriesLater(queryClient, [['months'], ['summary'], ['expenses'], ['cash-flow'], ['reports'], ['bank-accounts'], ['receivables']]);
               form.reset();
               onOpenChange(false);
             }}

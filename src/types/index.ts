@@ -190,6 +190,59 @@ export interface ExpenseEntry extends EntryExtras {
   budgetTemplate?: BudgetTemplate | null;
   paidAt?: string | null;
   notes?: string | null;
+  /** "Cobrar de alguém": `amount` é só a parte do usuário; `totalPaid` é o que saiu da conta. */
+  receivables?: ExpenseReceivable[];
+  receivableTotal?: number;
+  totalPaid?: number;
+}
+
+export interface ExpenseReceivable {
+  id: string;
+  personName: string;
+  amount: number;
+  received: number;
+}
+
+export type ReceivableStatus = 'open' | 'partial' | 'received';
+
+export interface ReceivablePaymentItem {
+  id: string;
+  amount: number;
+  receivedAt: string;
+  bankAccountId: string | null;
+}
+
+export interface ReceivableItem {
+  id: string;
+  personName: string;
+  expenseId: string;
+  monthId: string;
+  expenseName: string;
+  date: string | null;
+  year: number;
+  month: number;
+  amount: number;
+  received: number;
+  open: number;
+  status: ReceivableStatus;
+  payments: ReceivablePaymentItem[];
+}
+
+export interface ReceivablePerson {
+  personName: string;
+  charged: number;
+  received: number;
+  open: number;
+  openCount: number;
+}
+
+export interface ReceivablesData {
+  totalCharged: number;
+  totalReceived: number;
+  totalOpen: number;
+  openCount: number;
+  people: ReceivablePerson[];
+  items: ReceivableItem[];
 }
 
 export interface BudgetTemplate {

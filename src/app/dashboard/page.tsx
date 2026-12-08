@@ -7,6 +7,7 @@ import { useMonthSummary } from '@/hooks/use-month-summary';
 import { SummaryCards } from '@/components/dashboard/summary-cards';
 import { OnboardingChecklist } from '@/components/onboarding/onboarding-checklist';
 import { TipsStrip } from '@/components/dashboard/tips-strip';
+import { ReceivablesCard } from '@/components/dashboard/receivables-card';
 import { SettlementSessionCard } from '@/components/baby-steps/settlement-session';
 import { ScopeBreakdownCard } from '@/components/dashboard/scope-breakdown-card';
 import { MonthActionsMenu } from '@/components/dashboard/month-actions-menu';
@@ -49,6 +50,7 @@ export default function DashboardPage() {
       <OnboardingChecklist />
       <SettlementSessionCard monthId={selectedMonthId} />
       <SummaryCards summary={summary} />
+      <ReceivablesCard />
       {businessEnabled && scope === 'all' && summary.scopeBreakdown && (
         <ScopeBreakdownCard breakdown={summary.scopeBreakdown} spaces={summary.spaceBreakdown} />
       )}
