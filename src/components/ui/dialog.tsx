@@ -10,6 +10,13 @@ export const Dialog = DialogPrimitive.Root;
 export const DialogTrigger = DialogPrimitive.Trigger;
 export const DialogClose = DialogPrimitive.Close;
 
+/**
+ * Área rolável dentro do diálogo: sangra até as bordas e devolve o mesmo padding do diálogo,
+ * para o conteúdo ficar alinhado ao cabeçalho, simétrico dos dois lados e sem cortar foco/sombra.
+ */
+export const dialogBleedClassName =
+  '-mx-5 -my-1 overflow-y-auto overflow-x-hidden px-5 py-1 scrollbar-thin sm:-mx-6 sm:px-6';
+
 export function DialogContent({ className, children, ...props }: React.ComponentProps<typeof DialogPrimitive.Content>) {
   return (
     <DialogPrimitive.Portal>
@@ -29,9 +36,10 @@ export function DialogContent({ className, children, ...props }: React.Component
         <div className="mx-auto mb-1 h-1 w-10 shrink-0 rounded-full bg-slate-300 sm:hidden dark:bg-white/20" />
         {/*
           O corpo ocupa a largura toda do diálogo (inclusive o padding) e nunca rola na horizontal.
-          Assim, linhas que sangram até a borda (rodapé, -mx/-mr de listas) cabem sem criar scroll lateral.
+          O padding (lateral e 4px em cima/embaixo) fica dentro da área rolável, então anéis de foco,
+          sombras e o rodapé que sangra até a borda não são cortados.
         */}
-        <div className="-mx-5 flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden px-5 scrollbar-thin sm:-mx-6 sm:px-6 has-[[data-dialog-form]]:overflow-hidden">
+        <div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', dialogBleedClassName, 'has-[[data-dialog-form]]:overflow-hidden')}>
           {children}
         </div>
         <DialogPrimitive.Close className="absolute right-2 top-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full opacity-70 transition-opacity hover:bg-slate-100 hover:opacity-100 sm:right-4 sm:top-4 sm:h-8 sm:w-8 dark:hover:bg-white/[0.08]">
@@ -80,12 +88,13 @@ export function DialogForm({
     <form
       data-dialog-form
       {...props}
-      className={cn('flex min-h-0 flex-1 flex-col overflow-hidden', className)}
+      // Ocupa a largura toda do corpo; os campos recebem o padding do diálogo dentro da área rolável.
+      className={cn('-mx-5 -my-1 flex min-h-0 flex-1 flex-col overflow-hidden sm:-mx-6', className)}
     >
-      <div className={cn('min-h-0 flex-1 space-y-4 overflow-y-auto', scrollAreaVariants({ orientation: 'vertical' }))}>
+      <div className={cn('min-h-0 flex-1 space-y-4 px-5 py-1 sm:px-6', scrollAreaVariants({ orientation: 'vertical' }))}>
         {children}
       </div>
-      <DialogFooter>{footer}</DialogFooter>
+      <DialogFooter className="mx-0 sm:mx-0">{footer}</DialogFooter>
     </form>
   );
 }

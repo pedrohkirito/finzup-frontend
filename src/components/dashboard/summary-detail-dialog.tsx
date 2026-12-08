@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, dialogBleedClassName } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -21,8 +21,8 @@ const categoryLabels: Record<string, string> = {
 
 const expenseCategoryOrder = ['avulsa', 'fixa', 'parcelamento', 'assinatura', 'financiamento'] as const;
 
-const summaryScrollClass = '-mr-5 max-h-[50vh] sm:-mr-6';
-const summaryScrollContentClass = 'space-y-2 pt-3 pr-2';
+const summaryScrollClass = cn(dialogBleedClassName, 'max-h-[50vh] shrink-0');
+const summaryScrollContentClass = 'space-y-2 pt-2 pb-3';
 const summaryTotalRowClass =
   'flex items-center justify-between border-b border-slate-200/25 pb-3 text-sm dark:border-white/[0.08]';
 const summaryItemClass =
@@ -80,7 +80,7 @@ export function SummaryDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="!flex max-h-[80vh] !flex-col gap-4 sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
@@ -205,7 +205,7 @@ export function BudgetDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="!flex max-h-[80vh] !flex-col gap-4 sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{budget.name}</DialogTitle>
         </DialogHeader>

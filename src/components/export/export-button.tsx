@@ -74,7 +74,7 @@ export function ExportButton({ primary = 'month', className }: { primary?: Expor
       </div>
       {error && !open && <p className="text-xs text-red-500">{error}</p>}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>Exportar</DialogTitle>
             <DialogDescription>PDF para ler ou enviar ao contador; CSV para abrir no Excel ou Google Planilhas. Usa o mês e o espaço escolhidos no topo.</DialogDescription>
