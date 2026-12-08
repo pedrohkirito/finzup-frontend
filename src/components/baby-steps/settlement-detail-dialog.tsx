@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { ExternalLink } from 'lucide-react';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, dialogBleedClassName } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn, formatCurrency } from '@/lib/utils';
 import { useBabySteps } from '@/hooks/use-baby-steps';
@@ -516,8 +516,8 @@ export function SettlementDetailDialog({
             {detailKey?.kind === 'debts' ? 'Total, mês e cada dívida.' : 'Como esse valor foi calculado neste mês.'}
           </DialogDescription>
         </DialogHeader>
-        <ScrollArea className={cn('-mr-5 max-h-[60vh] sm:-mr-6', detailKey?.kind === 'debts' && 'max-h-[72vh]')}>
-          <div className="space-y-4 pr-5 sm:pr-6">
+        <ScrollArea className={cn(dialogBleedClassName, 'max-h-[60vh]', detailKey?.kind === 'debts' && 'max-h-[72vh]')}>
+          <div className="space-y-4">
             {detailKey?.kind === 'tithe' && <TitheBody split={split} detail={data} />}
             {detailKey?.kind === 'debt' && <DebtBody split={split} detail={data} id={detailKey.id} />}
             {detailKey?.kind === 'fixed' && <FixedBody split={split} detail={data} />}

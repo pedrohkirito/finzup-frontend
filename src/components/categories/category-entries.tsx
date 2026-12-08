@@ -87,7 +87,7 @@ function EntryRow({ entry, onOpen }: { entry: CategoryEntry; onOpen: (entry: Cat
 
   return (
     <li>
-      <button type="button" onClick={() => onOpen(entry)} className={cn(classes, 'w-full')}>
+      <button type="button" onClick={() => onOpen(entry)} className={cn(classes, 'w-[calc(100%+0.5rem)]')}>
         {content}
       </button>
     </li>

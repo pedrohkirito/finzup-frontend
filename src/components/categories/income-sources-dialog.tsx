@@ -128,7 +128,7 @@ function SourcesForm({
         <button
           type="button"
           onClick={() => setSelected(Object.fromEntries(sources.map((s) => [keyOf(s), !allChecked])))}
-          className="-mx-2 flex min-h-11 items-center px-2 text-xs font-semibold text-brand-600 hover:underline dark:text-brand-300"
+          className="flex min-h-11 items-center text-xs font-semibold text-brand-600 hover:underline dark:text-brand-300"
         >
           {allChecked ? 'Desmarcar todas' : 'Marcar todas'}
         </button>

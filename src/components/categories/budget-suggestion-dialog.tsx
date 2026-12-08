@@ -252,7 +252,7 @@ function SuggestionForm({
         <button
           type="button"
           onClick={() => setSelected(Object.fromEntries(items.map((i) => [i.templateId, !allChecked])))}
-          className="-mx-2 flex min-h-11 items-center px-2 text-xs font-semibold text-brand-600 hover:underline dark:text-brand-300"
+          className="flex min-h-11 items-center text-xs font-semibold text-brand-600 hover:underline dark:text-brand-300"
         >
           {allChecked ? 'Desmarcar todas' : 'Aceitar todas'}
         </button>

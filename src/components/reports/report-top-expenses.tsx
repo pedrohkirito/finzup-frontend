@@ -1,13 +1,13 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { formatCurrency } from '@/lib/utils';
+import { cn, formatCurrency } from '@/lib/utils';
 import type { SummaryItem } from '@/types';
 import { ReportSection } from './report-section';
 import { EXPENSE_CATEGORY_LABELS } from './chart-utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, dialogBleedClassName } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
 const INITIAL_VISIBLE = 3;
@@ -71,7 +71,7 @@ function ReportTopExpensesContent({ expenses }: { expenses: SummaryItem[] }) {
       </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-h-[80vh] overflow-hidden sm:max-w-md">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Maiores gastos</DialogTitle>
           </DialogHeader>
@@ -81,7 +81,7 @@ function ReportTopExpensesContent({ expenses }: { expenses: SummaryItem[] }) {
               {formatCurrency(total)}
             </span>
           </div>
-          <ScrollArea className="max-h-[50vh]">
+          <ScrollArea className={cn(dialogBleedClassName, 'max-h-[50vh]')}>
             <ol className="space-y-2">
             {sortedExpenses.map((expense, index) => (
               <TopExpenseItem key={expense.id} expense={expense} rank={index + 1} />

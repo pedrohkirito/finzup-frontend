@@ -136,7 +136,7 @@ export function UpgradeDialog({ open, onOpenChange, plan, cycle, needsTaxId, ret
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="sm:max-w-md">
         {step === 'paid' ? (
           <div className="flex flex-col items-center gap-3 py-4 text-center">
             <CheckCircle2 className="h-12 w-12 text-emerald-500" aria-hidden />
