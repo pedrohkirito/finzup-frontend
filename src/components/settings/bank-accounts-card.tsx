@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
-import { Banknote, CreditCard, Landmark, Pencil, Plus, Trash2, Wallet } from 'lucide-react';
+import { Banknote, CreditCard, Landmark, Pencil, Plus, Star, Trash2, Wallet } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { useOpenFinance } from '@/hooks/use-auth';
 import { cn, formatCurrency } from '@/lib/utils';
@@ -173,6 +173,23 @@ export function BankAccountsCard() {
     }).finally(() => setSaving(false));
   };
 
+  /** Liga/desliga a conta padrão do espaço (uma por espaço). */
+  const toggleDefault = (account: BankAccount) => {
+    const next = !account.isDefault;
+    void runOptimisticQuery<BankAccount[]>(
+      queryClient,
+      BANK_ACCOUNTS_QUERY_KEY,
+      (prev) =>
+        prev?.map((a) =>
+          a.id === account.id ? { ...a, isDefault: next } : next && a.spaceId === account.spaceId ? { ...a, isDefault: false } : a,
+        ),
+      async () => {
+        await api.patch(`/bank-accounts/${account.id}`, { isDefault: next });
+        refresh();
+      },
+    ).catch((err) => setAddError(errorMessage(err, 'Não foi possível mudar a conta padrão.')));
+  };
+
   const confirmDelete = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
@@ -243,7 +260,14 @@ export function BankAccountsCard() {
                     <Icon className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-3">
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-medium text-slate-900 dark:text-white">{account.name}</p>
+                        <p className="flex min-w-0 items-center gap-1.5 font-medium text-slate-900 dark:text-white">
+                          <span className="truncate">{account.name}</span>
+                          {account.isDefault && (
+                            <span className="shrink-0 rounded-full bg-brand-50 px-1.5 py-0.5 text-[10px] font-medium text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">
+                              Padrão
+                            </span>
+                          )}
+                        </p>
                         <p className="truncate text-xs text-slate-400">
                           {meta.label}
                           {space ? ` · ${space}` : ''}
@@ -271,6 +295,16 @@ export function BankAccountsCard() {
                         )}
                       </div>
                     </div>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      aria-label={account.isDefault ? `Deixar de usar ${account.name} como padrão` : `Usar ${account.name} como conta padrão`}
+                      aria-pressed={!!account.isDefault}
+                      title={account.isDefault ? 'Conta padrão dos lançamentos novos' : 'Tornar conta padrão'}
+                      onClick={() => toggleDefault(account)}
+                    >
+                      <Star className={cn('h-4 w-4', account.isDefault ? 'fill-current text-brand-500' : 'text-slate-400')} />
+                    </Button>
                     <Button size="icon" variant="ghost" aria-label={`Editar ${account.name}`} onClick={() => openEdit(account)}>
                       <Pencil className="h-4 w-4" />
                     </Button>
@@ -297,6 +331,7 @@ export function BankAccountsCard() {
             )}
             <p className="text-xs text-slate-400">
               Saldo atual = saldo inicial + o que entrou − o que saiu na conta até hoje. Lançamentos sem conta não mexem em nenhum saldo.
+              A conta com estrela já vem escolhida nas despesas novas.
             </p>
           </>
         ) : (

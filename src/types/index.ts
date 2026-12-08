@@ -159,6 +159,8 @@ export interface BankAccount {
   projectedBalance: number;
   projectedUntil: { year: number; month: number };
   sortOrder: number;
+  /** Conta padrão do espaço: já vem escolhida nos lançamentos novos. */
+  isDefault?: boolean;
   createdAt: string;
   updatedAt: string;
   /** Quantos lançamentos estão ligados à conta. */

@@ -166,6 +166,7 @@ function ExpenseEditDialog({
               submitLabel="Salvar"
               submitting={submitting}
               suggest={false}
+              monthId={monthId}
             />
             {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
           </>

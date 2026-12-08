@@ -300,7 +300,14 @@ export default function DespesasPage() {
 
         <TabsContent value="avulsas" className="space-y-4 pt-4 sm:pt-5">
           {isMonthOpen && (
-          <Dialog open={dialog === 'expense'} onOpenChange={(o) => setDialog(o ? 'expense' : null)}>
+          <Dialog
+            open={dialog === 'expense'}
+            onOpenChange={(o) => {
+              // O formulário é o mesmo da edição: limpa para a despesa nova vir com data de hoje e conta padrão.
+              if (o) expenseForm.reset({});
+              setDialog(o ? 'expense' : null);
+            }}
+          >
             <DialogTrigger asChild>
               <Button><Plus className="h-4 w-4" /> Nova despesa avulsa</Button>
             </DialogTrigger>
@@ -332,7 +339,10 @@ export default function DespesasPage() {
               message="Nenhuma despesa avulsa neste mês."
               action={
                 isMonthOpen ? (
-                  <Button variant="outline" className="h-11" onClick={() => setDialog('expense')}>
+                  <Button variant="outline" className="h-11" onClick={() => {
+                    expenseForm.reset({});
+                    setDialog('expense');
+                  }}>
                     <Plus className="h-4 w-4" />
                     Adicionar despesa
                   </Button>
@@ -454,7 +464,7 @@ export default function DespesasPage() {
                   value={fixedTemplateForm.watch('budgetTemplateId')}
                   onChange={(v) => fixedTemplateForm.setValue('budgetTemplateId', v)}
                 />
-                  <EntryExtrasFields form={fixedTemplateForm} recurring />
+                  <EntryExtrasFields form={fixedTemplateForm} recurring layout="inline" />
               </DialogForm>
               </DialogContent>
             </Dialog>
@@ -603,7 +613,7 @@ export default function DespesasPage() {
                   value={installmentForm.watch('budgetTemplateId')}
                   onChange={(v) => installmentForm.setValue('budgetTemplateId', v)}
                 />
-                <EntryExtrasFields form={installmentForm} recurring />
+                <EntryExtrasFields form={installmentForm} recurring layout="inline" />
               </DialogForm>
             </DialogContent>
           </Dialog>
@@ -742,7 +752,7 @@ export default function DespesasPage() {
                   value={subscriptionForm.watch('budgetTemplateId')}
                   onChange={(v) => subscriptionForm.setValue('budgetTemplateId', v)}
                 />
-                <EntryExtrasFields form={subscriptionForm} recurring />
+                <EntryExtrasFields form={subscriptionForm} recurring layout="inline" />
               </DialogForm>
             </DialogContent>
           </Dialog>
@@ -867,7 +877,7 @@ export default function DespesasPage() {
                   value={financingForm.watch('paymentMethodId')}
                   onChange={(v) => financingForm.setValue('paymentMethodId', v)}
                 />
-                <EntryExtrasFields form={financingForm} recurring />
+                <EntryExtrasFields form={financingForm} recurring layout="inline" />
               </DialogForm>
             </DialogContent>
           </Dialog>
@@ -1037,7 +1047,7 @@ export default function DespesasPage() {
                   value={fixedTemplateForm.watch('budgetTemplateId')}
                   onChange={(v) => fixedTemplateForm.setValue('budgetTemplateId', v)}
                 />
-              <EntryExtrasFields form={fixedTemplateForm} recurring />
+              <EntryExtrasFields form={fixedTemplateForm} recurring layout="inline" />
               </DialogForm>
           )}
 
@@ -1073,7 +1083,7 @@ export default function DespesasPage() {
                   value={installmentForm.watch('budgetTemplateId')}
                   onChange={(v) => installmentForm.setValue('budgetTemplateId', v)}
                 />
-              <EntryExtrasFields form={installmentForm} recurring />
+              <EntryExtrasFields form={installmentForm} recurring layout="inline" />
               </DialogForm>
           )}
 
@@ -1104,7 +1114,7 @@ export default function DespesasPage() {
                   value={subscriptionForm.watch('budgetTemplateId')}
                   onChange={(v) => subscriptionForm.setValue('budgetTemplateId', v)}
                 />
-              <EntryExtrasFields form={subscriptionForm} recurring />
+              <EntryExtrasFields form={subscriptionForm} recurring layout="inline" />
               </DialogForm>
           )}
 
@@ -1128,7 +1138,7 @@ export default function DespesasPage() {
                 value={financingForm.watch('paymentMethodId')}
                 onChange={(v) => financingForm.setValue('paymentMethodId', v)}
               />
-              <EntryExtrasFields form={financingForm} recurring />
+              <EntryExtrasFields form={financingForm} recurring layout="inline" />
               </DialogForm>
           )}
         </DialogContent>
