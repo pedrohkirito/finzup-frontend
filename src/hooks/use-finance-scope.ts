@@ -16,17 +16,20 @@ export function useBusinessEnabled() {
  * ou empresa ("business"). A troca é feita pelo seletor de espaço do topo.
  */
 export function useScopeFilter(): [ScopeFilter, (selection: SpaceSelection) => void] {
-  const [, setSelection] = useSpaceSelection();
+  const [selection, setSelection] = useSpaceSelection();
   const selected = useSelectedSpace();
-  return [selected ? selected.kind : 'all', setSelection];
+  // Enquanto os espaços carregam, o padrão "personal" vale como PF (nunca como consolidado).
+  return [selected ? selected.kind : selection === 'all' ? 'all' : 'personal', setSelection];
 }
 
 /** Nome da visão atual para subtítulos: o espaço escolhido ou "Tudo (pessoal + empresas)". */
 export function useScopeLabel(): string | null {
   const businessEnabled = useBusinessEnabled();
   const selected = useSelectedSpace();
+  const [selection] = useSpaceSelection();
   if (!businessEnabled) return null;
-  return selected ? selected.name : 'Tudo (pessoal + empresas)';
+  if (selection === 'all') return 'Tudo (pessoal + empresas)';
+  return selected ? selected.name : null;
 }
 
 /** Está vendo uma empresa? No lado do dono usamos linguagem gerencial (sem termos contábeis do CRC). */

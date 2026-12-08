@@ -1,5 +1,7 @@
 /**
- * Espaço escolhido no topo do app (consolidado, pessoal ou uma empresa), lembrado no navegador.
+ * Espaço escolhido no topo do app (pessoal, consolidado ou uma empresa), lembrado no navegador.
+ * Sem escolha salva, o padrão é o espaço pessoal: o consolidado só vale quando o usuário o escolhe.
+
  * Fica fora do React para o `api.ts` mandar o header X-Finzup-Space em toda requisição.
  */
 import type { SpaceSelection } from '@/types';
@@ -9,18 +11,19 @@ export const SPACE_CHANGE_EVENT = 'finzup:space-change';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function readSpaceSelection(): SpaceSelection {
-  if (typeof window === 'undefined') return 'all';
+  if (typeof window === 'undefined') return 'personal';
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
-    return stored && UUID_RE.test(stored) ? stored : 'all';
+    if (stored === 'all') return 'all';
+    return stored && UUID_RE.test(stored) ? stored : 'personal';
   } catch {
-    return 'all';
+    return 'personal';
   }
 }
 
 export function writeSpaceSelection(value: SpaceSelection) {
   try {
-    if (value === 'all') localStorage.removeItem(STORAGE_KEY);
+    if (value === 'personal') localStorage.removeItem(STORAGE_KEY);
     else localStorage.setItem(STORAGE_KEY, value);
   } catch {
     // sem localStorage: a escolha vale só até recarregar
@@ -37,8 +40,7 @@ export function subscribeSpaceSelection(onChange: () => void) {
   };
 }
 
-/** Header para a API: só quando há um espaço escolhido (consolidado = sem header). */
+/** Header para a API: sempre explícito ("personal", "all" ou o id da empresa), para nunca cair no consolidado sem querer. */
 export function spaceHeader(): Record<string, string> {
-  const value = readSpaceSelection();
-  return value === 'all' ? {} : { 'X-Finzup-Space': value };
+  return { 'X-Finzup-Space': readSpaceSelection() };
 }

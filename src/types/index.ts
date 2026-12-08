@@ -125,8 +125,8 @@ export interface SpacesResponse {
   tier: string;
 }
 
-/** Espaço escolhido no topo: "all" (consolidado) ou o id de um espaço. */
-export type SpaceSelection = 'all' | string;
+/** Espaço escolhido no topo: "personal" (padrão), "all" (consolidado, só quando escolhido) ou o id de uma empresa. */
+export type SpaceSelection = 'all' | 'personal' | string;
 
 export interface SpaceRef {
   id: string;
