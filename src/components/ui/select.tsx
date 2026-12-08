@@ -25,14 +25,37 @@ export function SelectTrigger({ className, children, ...props }: React.Component
   );
 }
 
-export function SelectContent({ className, children, ...props }: React.ComponentProps<typeof SelectPrimitive.Content>) {
+/**
+ * Lista sempre ancorada embaixo (ou em cima) do gatilho, no modo "popper".
+ * O modo padrão do Radix ("item-aligned") reposiciona e estica a lista enquanto ela rola,
+ * o que fazia a lista pular de lugar e travar a rolagem, principalmente dentro dos modais.
+ * A altura é limitada ao espaço livre na tela; só a lista rola, sem arrastar a página.
+ */
+export function SelectContent({
+  className,
+  children,
+  position = 'popper',
+  sideOffset = 4,
+  collisionPadding = 8,
+  ...props
+}: React.ComponentProps<typeof SelectPrimitive.Content>) {
+  const isPopper = position === 'popper';
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content
-        className={cn('z-50 overflow-hidden rounded-xl', glassSurfaceClassName, className)}
+        position={position}
+        sideOffset={isPopper ? sideOffset : undefined}
+        collisionPadding={isPopper ? collisionPadding : undefined}
+        className={cn(
+          'z-50 flex flex-col overflow-hidden rounded-xl',
+          isPopper &&
+            'max-h-[min(var(--radix-select-content-available-height,18rem),18rem)] min-w-[var(--radix-select-trigger-width)] origin-[var(--radix-select-content-transform-origin)]',
+          glassSurfaceClassName,
+          className,
+        )}
         {...props}
       >
-        <SelectPrimitive.Viewport className="max-h-[min(var(--radix-select-content-available-height,300px),300px)] p-1 scrollbar-thin">
+        <SelectPrimitive.Viewport className="min-h-0 overscroll-contain p-1 scrollbar-thin [-webkit-overflow-scrolling:touch]">
           {children}
         </SelectPrimitive.Viewport>
       </SelectPrimitive.Content>
