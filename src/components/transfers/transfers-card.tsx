@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useForm, useWatch, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ArrowLeftRight, Plus, RefreshCw } from 'lucide-react';
+import { ArrowLeftRight, Link2, Plus, RefreshCw } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { financeTones } from '@/lib/finance-tones';
 import { formatCurrency } from '@/lib/utils';
@@ -39,6 +39,11 @@ const KIND_OPTIONS: { value: TransferKind; label: string }[] = [
 ];
 const KIND_LABEL = Object.fromEntries(KIND_OPTIONS.map((o) => [o.value, o.label])) as Record<TransferKind, string>;
 const SCOPE_SHORT: Record<FinanceScope, string> = { personal: 'PF', business: 'PJ' };
+/** Pagamento ao sócio (PJ → PF): é um registro só, que sai da empresa e entra como receita na PF. */
+const PAYOUT_KINDS: TransferKind[] = ['pro_labore', 'profit_distribution', 'withdrawal'];
+function isPayout(kind: TransferKind, fromScope: FinanceScope, toScope: FinanceScope) {
+  return PAYOUT_KINDS.includes(kind) && fromScope === 'business' && toScope === 'personal';
+}
 const SAME_ACCOUNTS_MESSAGE = 'No mesmo espaço, escolha duas contas diferentes.';
 const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
 
@@ -272,8 +277,10 @@ function TransferForm({
         <Label htmlFor="transferCarryForward">Repetir todo mês</Label>
       </div>
       <p className="text-xs text-slate-400">
-        Não conta como receita nem despesa: sai da origem e entra no destino no mesmo dia do fluxo de caixa. Aqui é o
-        controle gerencial; a formalização do pró-labore e das retiradas é com o seu contador.
+        {isPayout(kind, spaces.find((s) => s.id === fromSpaceId)?.kind ?? 'personal', spaces.find((s) => s.id === toSpaceId)?.kind ?? 'business')
+          ? 'Sai da empresa e entra como receita na PF (conta no dízimo). É um lançamento só, ligado aos dois lados: editar ou apagar aqui atualiza a PF e a PJ. '
+          : 'Não conta como receita nem despesa: sai da origem e entra no destino no mesmo dia do fluxo de caixa. '}
+        Aqui é o controle gerencial; a formalização do pró-labore e das retiradas é com o seu contador.
       </p>
       {(fieldError || error) && <p className="text-sm text-red-500">{fieldError ?? error}</p>}
       <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
@@ -312,7 +319,7 @@ export function TransfersCard({ monthId, isMonthOpen }: { monthId: string; isMon
       <CardHeader className="flex flex-row items-start justify-between gap-3 pb-2">
         <div>
           <CardTitle className="text-base">Transferências</CardTitle>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Pró-labore, lucros, aportes e entre contas.</p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Pró-labore, retiradas, lucros, aportes e entre contas. Pagamentos da PJ ao sócio entram como receita na PF.</p>
         </div>
         {isMonthOpen && (
           <Button variant="outline" size="sm" onClick={() => openForm('new')}>
@@ -352,6 +359,16 @@ export function TransfersCard({ monthId, isMonthOpen }: { monthId: string; isMon
                     <p className="truncate text-sm font-medium text-slate-800 dark:text-slate-100">{t.name}</p>
                     <p className="flex flex-wrap items-center gap-x-2 text-xs text-slate-400">
                       <span>{meta}</span>
+                      {isPayout(t.kind, t.fromScope, t.toScope) && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 font-medium text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">
+                          <Link2 className="h-3 w-3" />
+                          {selected?.kind === 'business'
+                            ? 'Vinculado à PF'
+                            : selected?.kind === 'personal'
+                              ? 'Vinculado à PJ'
+                              : 'Vinculado PJ ↔ PF'}
+                        </span>
+                      )}
                       {t.carryForward && (
                         <span className="inline-flex items-center gap-1">
                           <RefreshCw className="h-3 w-3" />

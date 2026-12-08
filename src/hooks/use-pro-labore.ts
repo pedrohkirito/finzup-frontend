@@ -19,7 +19,7 @@ export function useProLabore(monthId: string | null | undefined, enabled = true)
 function useInvalidate() {
   const qc = useQueryClient();
   return () => {
-    for (const key of [PRO_LABORE_KEY, ['owner-dashboard'], ['months'], ['bank-accounts'], ['baby-steps']]) {
+    for (const key of [PRO_LABORE_KEY, ['owner-dashboard'], ['months'], ['summary'], ['cash-flow'], ['reports'], ['settlement'], ['bank-accounts'], ['baby-steps']]) {
       void qc.invalidateQueries({ queryKey: key as readonly unknown[] });
     }
   };

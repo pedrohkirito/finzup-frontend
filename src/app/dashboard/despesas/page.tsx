@@ -43,7 +43,10 @@ import { ListRowsSkeleton } from '@/components/layout/page-skeletons';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SnowballDebtsCard } from '@/components/baby-steps/snowball-debts-card';
 import { useBabySteps } from '@/hooks/use-baby-steps';
-import { useMethodVisible } from '@/hooks/use-finance-scope';
+import { useBusinessView, useMethodVisible } from '@/hooks/use-finance-scope';
+import { useSelectedSpace } from '@/hooks/use-spaces';
+import { DuePaymentToggle } from '@/components/despesas/due-payment-toggle';
+import { TaxTemplatesDialog } from '@/components/despesas/tax-templates-dialog';
 import { EntrySuggestionSync } from '@/components/finance/entry-suggestion-sync';
 import { CategorySelect } from '@/components/finance/category-select';
 import { OneOffExpenseForm, oneOffExpenseSchema, type OneOffExpenseInput, type OneOffExpenseValues } from '@/components/despesas/one-off-expense-form';
@@ -134,6 +137,8 @@ export default function DespesasPage() {
   const searchParams = useSearchParams();
   const { data: babySteps } = useBabySteps();
   const methodVisible = useMethodVisible();
+  const businessView = useBusinessView();
+  const selectedSpace = useSelectedSpace();
   const tabParam = searchParams.get('tab');
   const initialTab = isExpenseTab(tabParam) ? tabParam : 'avulsas';
   const [expenseTab, setExpenseTab] = useState<ExpenseTab>(initialTab);
@@ -450,6 +455,14 @@ export default function DespesasPage() {
               </DialogForm>
               </DialogContent>
             </Dialog>
+          {businessView && selectedSpace && (
+            <TaxTemplatesDialog
+              space={selectedSpace}
+              existingNames={(fixed ?? []).map((t) => t.name)}
+              paymentMethodId={defaultMethod}
+              onCreated={invalidate}
+            />
+          )}
           {fixed === undefined && <ListRowsSkeleton rows={6} />}
           {fixed?.length === 0 && (
             <EmptyEntries
@@ -514,6 +527,15 @@ export default function DespesasPage() {
                         <CreditPaymentToggle
                           isPaid={isPaid}
                           isMonthOpen={!!isMonthOpen}
+                          onChange={setPaid}
+                        />
+                      ) : monthEntry && businessView && selectedMonth ? (
+                        <DuePaymentToggle
+                          isPaid={isPaid}
+                          isMonthOpen={!!isMonthOpen}
+                          day={monthEntry.day ?? t.day}
+                          year={selectedMonth.year}
+                          month={selectedMonth.month}
                           onChange={setPaid}
                         />
                       ) : null
