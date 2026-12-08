@@ -10,6 +10,9 @@ import { useBabySteps } from '@/hooks/use-baby-steps';
 import { useCommitImport } from '@/hooks/use-statement-imports';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { LoadingRegion } from '@/components/layout/page-skeletons';
+import { BABY_STEPS_ENABLED } from '@/lib/feature-flags';
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { Input } from '@/components/ui/input';
 import {
@@ -60,18 +63,59 @@ function dayLabel(iso: string) {
   return day && month ? `${day}/${month}` : iso;
 }
 
-export function SettlementSessionCard({ monthId }: { monthId: string }) {
-  const { data: steps } = useBabySteps();
-  const enabled = steps?.currentKey === 'debt_snowball';
-  const queryClient = useQueryClient();
-  const { data } = useQuery({
+/** Mesma chave usada pelo card; o resumo dispara em paralelo com o resto da página. */
+export function settlementQueryOptions(monthId: string | null) {
+  return {
     queryKey: ['settlement', monthId],
     queryFn: () => api.get<SettlementSession>(`/baby-steps/settlement?monthId=${monthId}`),
-    enabled,
-  });
+    enabled: BABY_STEPS_ENABLED && !!monthId,
+  };
+}
 
-  if (!enabled || !data?.active || !data.split) return null;
-  return <SettlementBody monthId={monthId} session={data} onChange={() => queryClient.invalidateQueries({ queryKey: ['settlement', monthId] })} />;
+export function SettlementSessionCard({ monthId }: { monthId: string }) {
+  const { data: steps } = useBabySteps();
+  const queryClient = useQueryClient();
+  // O backend já responde "inativo" fora do Passo 2, então não espera o /baby-steps para buscar.
+  const { data, isPending } = useQuery(settlementQueryOptions(monthId));
+
+  if (isPending) return steps?.currentKey === 'debt_snowball' ? <SettlementSkeleton /> : null;
+  if (!data?.active || !data.split) return null;
+  return (
+    <div className="card-reveal">
+      <SettlementBody monthId={monthId} session={data} onChange={() => queryClient.invalidateQueries({ queryKey: ['settlement', monthId] })} />
+    </div>
+  );
+}
+
+/** Mesmo formato do card pronto (destaque + grade de cards), para o layout não pular. */
+function SettlementSkeleton() {
+  return (
+    <LoadingRegion className="space-y-4" label="Carregando o Passo 2">
+      <div className="rounded-[1.25rem] border border-brand-100 bg-gradient-to-br from-brand-50 to-white p-5 sm:p-6 dark:border-white/10 dark:from-brand-500/15 dark:to-white/[0.04]">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="mt-3 h-9 w-44 sm:h-10" />
+            <Skeleton className="mt-4 h-4 w-36" />
+          </div>
+          <Skeleton className="h-9 w-9 rounded-xl" />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        {Array.from({ length: 4 }, (_, i) => (
+          <Card key={i} className="p-4 pt-5">
+            <Skeleton className="h-9 w-9 rounded-xl" />
+            <Skeleton className="mt-3 h-3 w-20" />
+            <Skeleton className="mt-2 h-6 w-24" />
+          </Card>
+        ))}
+      </div>
+      <div className="flex gap-5">
+        <Skeleton className="h-3 w-28" />
+        <Skeleton className="h-3 w-32" />
+      </div>
+    </LoadingRegion>
+  );
 }
 
 function SettlementBody({

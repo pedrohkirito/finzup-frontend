@@ -9,7 +9,11 @@ import { OnboardingChecklist } from '@/components/onboarding/onboarding-checklis
 import { TipsStrip } from '@/components/dashboard/tips-strip';
 import { ReceivablesCard } from '@/components/dashboard/receivables-card';
 import { NetWorthCard } from '@/components/patrimonio/net-worth-card';
-import { SettlementSessionCard } from '@/components/baby-steps/settlement-session';
+import { SettlementSessionCard, settlementQueryOptions } from '@/components/baby-steps/settlement-session';
+import { useQuery } from '@tanstack/react-query';
+import { useBabySteps } from '@/hooks/use-baby-steps';
+import { useNetWorth } from '@/hooks/use-net-worth';
+import { useReceivables } from '@/hooks/use-receivables';
 import { ScopeBreakdownCard } from '@/components/dashboard/scope-breakdown-card';
 import { MonthActionsMenu } from '@/components/dashboard/month-actions-menu';
 import { TrialBanner } from '@/components/billing/trial-banner';
@@ -26,6 +30,12 @@ export default function DashboardPage() {
   const methodVisible = useMethodVisible();
   const { data: user } = useAuth();
   const { data: summary, isLoading } = useMonthSummary(selectedMonthId, scope);
+  // Dispara as consultas dos cards junto com o resumo (antes só começavam depois dele).
+  useBabySteps();
+  const settlement = settlementQueryOptions(selectedMonthId);
+  useQuery({ ...settlement, enabled: settlement.enabled && methodVisible });
+  useNetWorth('6');
+  useReceivables();
 
   if (!selectedMonthId || isLoading) {
     return <DashboardHomeSkeleton />;

@@ -14,7 +14,7 @@ export function ReceivablesCard() {
   const people = data.people.filter((person) => person.open > 0.009);
   const tone = data.totalReceived > 0 ? RECEIVABLE_TONE.partial : RECEIVABLE_TONE.open;
   return (
-    <Link href="/dashboard/a-receber" className="block">
+    <Link href="/dashboard/a-receber" className="card-reveal block">
       <Card className={cn('flex items-center justify-between gap-4 p-4 transition-colors hover:bg-slate-50 sm:p-5 dark:hover:bg-white/[0.06]', tone.border)}>
         <div className="flex min-w-0 items-center gap-4">
           <div className={cn('icon-chip', tone.chip)}>

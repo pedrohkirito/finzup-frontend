@@ -16,7 +16,7 @@ export function NetWorthCard() {
   const rows = toChartRows(data.series);
   const negative = data.current.netWorth < 0;
   return (
-    <Link href="/dashboard/patrimonio" className="block">
+    <Link href="/dashboard/patrimonio" className="card-reveal block">
       <Card className="flex items-center justify-between gap-4 p-4 transition-colors hover:bg-slate-50 sm:p-5 dark:hover:bg-white/[0.06]">
         <div className="flex min-w-0 items-center gap-4">
           <div className="icon-chip bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">

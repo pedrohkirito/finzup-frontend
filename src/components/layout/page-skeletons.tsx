@@ -2,7 +2,7 @@ import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 
-function LoadingRegion({
+export function LoadingRegion({
   className,
   children,
   label = 'Carregando',
