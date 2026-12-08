@@ -12,7 +12,7 @@ import { useQuickAdd } from '@/components/despesas/quick-expense-dialog';
 import { useAssistant } from '@/providers/assistant-provider';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAuth, useLogout } from '@/hooks/use-auth';
-import { useNavLabel } from '@/hooks/use-finance-scope';
+import { useNavLabel, useMethodVisible } from '@/hooks/use-finance-scope';
 import { useTheme } from '@/providers/theme-provider';
 
 type NavItemProps = {
@@ -65,12 +65,14 @@ export function MobileNav() {
   const [moreOpen, setMoreOpen] = useState(false);
   const { data: user } = useAuth({ refetchOnWindowFocus: false });
   const navLabel = useNavLabel();
+  const methodVisible = useMethodVisible();
   const [supportOpen, setSupportOpen] = useState(false);
   const { openQuickExpense } = useQuickAdd();
   const { openAssistant, open: assistantOpen, loading: assistantLoading, unread: assistantUnread } = useAssistant();
   const moreGroups = visibleNavGroups({
     openFinance: user?.openFinance,
     isAdmin: user?.isAdmin,
+    method: methodVisible,
   })
     .map((group) => ({
       ...group,

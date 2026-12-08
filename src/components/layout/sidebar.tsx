@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { SupportLink } from '@/components/layout/support-link';
 import { visibleNavGroups } from '@/components/layout/nav-links';
 import { useAuth, useLogout } from '@/hooks/use-auth';
-import { useNavLabel } from '@/hooks/use-finance-scope';
+import { useNavLabel, useMethodVisible } from '@/hooks/use-finance-scope';
 import { useTheme } from '@/providers/theme-provider';
 
 const STORAGE_KEY = 'finzup-sidebar-collapsed';
@@ -47,12 +47,14 @@ export function Sidebar() {
   const pathname = usePathname();
   const { data: user } = useAuth({ refetchOnWindowFocus: false });
   const navLabel = useNavLabel();
+  const methodVisible = useMethodVisible();
   const logout = useLogout();
   const { theme, toggle } = useTheme();
   const collapsed = useSyncExternalStore(subscribeCollapsed, getCollapsed, () => false);
   const groups = visibleNavGroups({
     openFinance: user?.openFinance,
     isAdmin: user?.isAdmin,
+    method: methodVisible,
   });
   const themeLabel = theme === 'dark' ? 'Modo claro' : 'Modo escuro';
 

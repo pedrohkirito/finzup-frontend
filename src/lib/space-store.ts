@@ -7,6 +7,7 @@
 import type { SpaceSelection } from '@/types';
 
 const STORAGE_KEY = 'finzup:space';
+export const SPACE_STORAGE_KEY = STORAGE_KEY;
 export const SPACE_CHANGE_EVENT = 'finzup:space-change';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

@@ -1,7 +1,8 @@
 'use client';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { SPACE_STORAGE_KEY } from '@/lib/space-store';
 import { ApiError } from '@/lib/api';
 
 function shouldRetryQuery(failureCount: number, error: unknown) {
@@ -18,6 +19,16 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
         },
       }),
   );
+
+  // Espaço trocado em outra aba: limpa o cache para esta aba não mostrar dados do espaço anterior.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== SPACE_STORAGE_KEY) return;
+      void client.resetQueries({ predicate: (q) => q.queryKey[0] !== 'auth' && q.queryKey[0] !== 'spaces' });
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [client]);
 
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }

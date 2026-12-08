@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useScopeFilter } from '@/hooks/use-finance-scope';
+import { useSpaceSelection } from '@/hooks/use-spaces';
 import type { ReceivablesData } from '@/types';
 
 export const RECEIVABLES_KEY = ['receivables'] as const;
@@ -11,8 +12,9 @@ const AFTER_RECEIPT_KEYS = [['bank-accounts'], ['cash-flow'], ['months']] as con
 
 export function useReceivables() {
   const [scope] = useScopeFilter();
+  const [space] = useSpaceSelection();
   return useQuery({
-    queryKey: [...RECEIVABLES_KEY, 'list', scope],
+    queryKey: [...RECEIVABLES_KEY, 'list', space, scope],
     queryFn: () => api.get<ReceivablesData>(`/receivables?scope=${scope}`),
     staleTime: 30_000,
   });

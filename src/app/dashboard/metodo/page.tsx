@@ -18,12 +18,32 @@ import { useBabySteps } from '@/hooks/use-baby-steps';
 import { cn } from '@/lib/utils';
 import { BABY_STEPS_ENABLED } from '@/lib/feature-flags';
 import { MethodPageSkeleton } from '@/components/layout/page-skeletons';
+import { useMethodVisible } from '@/hooks/use-finance-scope';
+import { useSpaceSelection } from '@/hooks/use-spaces';
 
 export default function MetodoPage() {
   const { data: state, isLoading } = useBabySteps();
+  const methodVisible = useMethodVisible();
+  const [, setSelection] = useSpaceSelection();
 
   if (!BABY_STEPS_ENABLED) {
     redirect('/dashboard');
+  }
+
+  if (!methodVisible) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-6">
+        <PageHeader title="Método Finzup" description="O Método organiza a vida pessoal: dízimo, dívidas, reserva e metas." />
+        <Card>
+          <CardContent className="space-y-4 pt-6">
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              Você está vendo uma empresa. O Método usa só as finanças do espaço Pessoal.
+            </p>
+            <Button onClick={() => setSelection('personal')}>Abrir o espaço Pessoal</Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   if (isLoading || !state) {
