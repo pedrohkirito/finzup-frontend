@@ -15,6 +15,8 @@ export type SettlementDetail = {
   fixedItems: DetailItem[];
   variableItems: DetailItem[];
   cardItems: DetailItem[];
+  /** Gastos pagos com caixinha: ficam fora do Método. */
+  pocketItems?: DetailItem[];
 };
 export type DetailSplit = {
   income: number;
