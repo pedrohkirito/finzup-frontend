@@ -19,6 +19,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { AppShellSkeleton } from '@/components/layout/page-skeletons';
 import { LaunchShortcutHandler } from '@/components/pwa/launch-shortcut-handler';
 import { PullToRefresh } from '@/components/native/pull-to-refresh';
+import { SwipeNavigation } from '@/components/native/swipe-navigation';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { data: user, isPending, error, refetch } = useAuth();
@@ -61,6 +62,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <QuickAddProvider>
       <LaunchShortcutHandler />
       <PullToRefresh />
+      <SwipeNavigation />
       <div className="relative flex min-h-screen bg-[#f3f6f8] bg-app-glow dark:bg-[#020618] md:h-screen md:overflow-hidden">
         <Sidebar />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip md:overflow-hidden">
