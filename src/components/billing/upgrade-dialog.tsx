@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SegmentedControl } from '@/components/finance/segmented-control';
 import { api, ApiError } from '@/lib/api';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrencyPlain } from '@/lib/utils';
 import { PLAN_QUERY_KEYS } from '@/hooks/use-plan';
 import type { PlanCatalogEntry, PlanCycle, UpgradeStartResponse, UpgradeStatus } from '@/types';
 
@@ -157,8 +157,8 @@ export function UpgradeDialog({ open, onOpenChange, plan, cycle, needsTaxId, ret
               {price && (
                 <DialogDescription>
                   {cycle === 'annual'
-                    ? `${formatCurrency(price.value)} por ano (${formatCurrency(price.monthlyEquivalent)}/mês)`
-                    : `${formatCurrency(price.value)} por mês`}
+                    ? `${formatCurrencyPlain(price.value)} por ano (${formatCurrencyPlain(price.monthlyEquivalent)}/mês)`
+                    : `${formatCurrencyPlain(price.value)} por mês`}
                   . Se você já assina outro plano, a assinatura anterior é cancelada quando este pagamento for confirmado.
                 </DialogDescription>
               )}

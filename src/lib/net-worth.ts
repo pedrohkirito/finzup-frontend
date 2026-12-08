@@ -1,10 +1,12 @@
 import type { NetWorthChange, NetWorthPoint } from '@/types';
 import { formatMonthShort } from '@/lib/utils';
+import { areValuesHidden } from '@/lib/privacy';
 
 const compact = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', notation: 'compact', maximumFractionDigits: 1 });
 
 /** Valor curto para eixos de gráfico: "R$ 12 mil". */
 export function formatCompactCurrency(value: number): string {
+  if (areValuesHidden()) return 'R$ •••';
   return compact.format(value);
 }
 
