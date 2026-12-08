@@ -15,26 +15,28 @@ const MANAGE = '__manage__';
  */
 export function SpaceSwitcher({ className }: { className?: string }) {
   const router = useRouter();
-  const { spaces, businesses, isSuccess } = useActiveSpaces();
+  const { spaces, personal, businesses, isSuccess } = useActiveSpaces();
   const [selection, setSelection] = useSpaceSelection();
-  const valid = selection === 'all' || spaces.some((s) => s.id === selection);
+  // "personal" (padrão) aparece no seletor como o id do espaço pessoal.
+  const current = selection === 'personal' ? (personal?.id ?? 'personal') : selection;
+  const valid = selection === 'all' || selection === 'personal' || spaces.some((s) => s.id === selection);
 
-  // Espaço lembrado que não existe mais (arquivado/excluído): volta para o consolidado.
+  // Espaço lembrado que não existe mais (arquivado/excluído): volta para o pessoal, nunca para o consolidado.
   useEffect(() => {
-    if (isSuccess && !valid) setSelection('all');
+    if (isSuccess && !valid) setSelection('personal');
   }, [isSuccess, valid, setSelection]);
 
   if (!businesses.length) return null;
 
   return (
     <Select
-      value={valid ? selection : 'all'}
+      value={valid ? current : (personal?.id ?? 'all')}
       onValueChange={(v) => {
         if (v === MANAGE) {
           router.push('/dashboard/empresas');
           return;
         }
-        setSelection(v);
+        setSelection(v === personal?.id ? 'personal' : v);
       }}
     >
       <SelectTrigger aria-label="Espaço" className={cn('h-9 w-full min-w-[11rem] sm:w-auto', className)}>

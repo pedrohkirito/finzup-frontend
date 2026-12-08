@@ -41,14 +41,14 @@ function SpaceRow({ space }: { space: Space }) {
   const toggleArchive = () => {
     setError(null);
     const archived = !space.archived;
-    if (!space.archived && selection === space.id) setSelection('all');
+    if (!space.archived && selection === space.id) setSelection('personal');
     update.mutate({ id: space.id, archived }, { onError: (err) => setError(errorMessage(err)) });
   };
 
   const destroy = () => {
     if (!window.confirm(`Excluir a empresa "${space.name}"? Só dá para excluir empresas sem lançamentos.`)) return;
     setError(null);
-    if (selection === space.id) setSelection('all');
+    if (selection === space.id) setSelection('personal');
     remove.mutate(space.id, { onError: (err) => setError(errorMessage(err)) });
   };
 

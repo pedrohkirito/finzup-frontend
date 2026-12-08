@@ -32,7 +32,7 @@ export function useActiveSpaces() {
  */
 export function useSpaceSelection(): [SpaceSelection, (value: SpaceSelection) => void] {
   const queryClient = useQueryClient();
-  const value = useSyncExternalStore(subscribeSpaceSelection, readSpaceSelection, () => 'all');
+  const value = useSyncExternalStore(subscribeSpaceSelection, readSpaceSelection, () => 'personal');
   const setValue = useCallback(
     (next: SpaceSelection) => {
       writeSpaceSelection(next);
@@ -47,8 +47,9 @@ export function useSpaceSelection(): [SpaceSelection, (value: SpaceSelection) =>
 /** Espaço escolhido (objeto), ou null na visão consolidada / enquanto carrega. */
 export function useSelectedSpace(): Space | null {
   const [selection] = useSpaceSelection();
-  const { spaces } = useActiveSpaces();
+  const { spaces, personal } = useActiveSpaces();
   if (selection === 'all') return null;
+  if (selection === 'personal') return personal ?? null;
   return spaces.find((s) => s.id === selection) ?? null;
 }
 
