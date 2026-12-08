@@ -20,10 +20,13 @@ import { AppShellSkeleton } from '@/components/layout/page-skeletons';
 import { LaunchShortcutHandler } from '@/components/pwa/launch-shortcut-handler';
 import { PullToRefresh } from '@/components/native/pull-to-refresh';
 import { SwipeNavigation } from '@/components/native/swipe-navigation';
+import { HideValuesButton } from '@/components/privacy/hide-values-button';
+import { useValuesHidden } from '@/hooks/use-values-hidden';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { data: user, isPending, error, refetch } = useAuth();
   const router = useRouter();
+  const { hidden: valuesHidden } = useValuesHidden();
   const sentToSubscription = useRef(false);
   const hasAccess = !!user?.billing?.hasAccess;
 
@@ -63,7 +66,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <LaunchShortcutHandler />
       <PullToRefresh />
       <SwipeNavigation />
-      <div className="relative flex min-h-screen bg-[#f3f6f8] bg-app-glow dark:bg-[#020618] md:h-screen md:overflow-hidden">
+      {/* A key remonta o app ao ligar/desligar "ocultar valores", para todo valor formatado refletir a escolha. */}
+      <div key={valuesHidden ? 'valores-ocultos' : 'valores-visiveis'} className="relative flex min-h-screen bg-[#f3f6f8] bg-app-glow dark:bg-[#020618] md:h-screen md:overflow-hidden">
         <Sidebar />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip md:overflow-hidden">
           <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 px-3 pt-mobile-header pb-2 backdrop-blur-xl md:px-6 md:py-3 dark:border-white/[0.08] dark:bg-[#020618]/80">
@@ -85,6 +89,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <div className="hidden items-center gap-1.5 md:flex sm:gap-2">
                   <CloseMonthControl />
                 </div>
+                <HideValuesButton />
                 <AssistantHeaderButton />
               </div>
             </div>

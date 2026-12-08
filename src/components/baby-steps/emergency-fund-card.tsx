@@ -69,9 +69,8 @@ export function EmergencyFundCard({ state }: EmergencyFundCardProps) {
           <CardTitle>Reserva de emergência</CardTitle>
         </div>
         <CardDescription>
-          Informe quanto você tem guardado em local líquido. Passo 1: R${' '}
-          {state.metrics.step1Min.toLocaleString('pt-BR')} a R${' '}
-          {state.metrics.step1Ideal.toLocaleString('pt-BR')}. Passo 3: ~{' '}
+          Informe quanto você tem guardado em local líquido. Passo 1:{' '}
+          {formatCurrency(state.metrics.step1Min)} a {formatCurrency(state.metrics.step1Ideal)}. Passo 3: ~{' '}
           {state.metrics.reserveTargetMonths} meses do custo de vida.
         </CardDescription>
       </CardHeader>

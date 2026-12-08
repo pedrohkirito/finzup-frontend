@@ -1,4 +1,4 @@
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrencyPlain } from '@/lib/utils';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const AMOUNT_KEYS = new Set(['amount', 'defaultAmount', 'installmentAmount', 'totalAmount', 'earlyPaymentAmount']);
@@ -15,7 +15,7 @@ function pushText(out: string[], value: string) {
 
 function pushAmount(out: string[], value: number) {
   if (!Number.isFinite(value)) return;
-  pushText(out, formatCurrency(value));
+  pushText(out, formatCurrencyPlain(value));
   pushText(out, value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
   pushText(out, String(Math.trunc(value)));
 }

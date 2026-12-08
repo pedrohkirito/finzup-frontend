@@ -1,12 +1,22 @@
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { areValuesHidden, HIDDEN_CURRENCY } from '@/lib/privacy';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+const currencyFormat = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
+/** Valor em R$ para exibir; vira "R$ ••••" com o modo ocultar valores ligado. */
 export function formatCurrency(value: number): string {
-  return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+  if (areValuesHidden()) return HIDDEN_CURRENCY;
+  return currencyFormat.format(value);
+}
+
+/** Valor em R$ sempre visível: preço de plano, busca, texto para copiar/compartilhar. */
+export function formatCurrencyPlain(value: number): string {
+  return currencyFormat.format(value);
 }
 
 export function numberToCents(value: number): number {

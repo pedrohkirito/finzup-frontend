@@ -2,11 +2,13 @@
 
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatCurrency } from '@/lib/utils';
+import { areValuesHidden } from '@/lib/privacy';
 import { BRAND_GREEN, CHART_AXIS_TICK_FILL } from '@/components/reports/chart-utils';
 import { ReportChartTooltip } from '@/components/reports/report-chart-tooltip';
 import type { CashFlow } from '@/types';
 
 function compactCurrency(value: number) {
+  if (areValuesHidden()) return '••••';
   const abs = Math.abs(value);
   if (abs >= 1000) return `${value < 0 ? '-' : ''}${(abs / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil`;
   return value.toLocaleString('pt-BR', { maximumFractionDigits: 0 });

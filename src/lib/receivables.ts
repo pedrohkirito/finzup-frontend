@@ -1,4 +1,4 @@
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrencyPlain } from '@/lib/utils';
 import type { ExpenseEntry, ReceivableItem, ReceivableStatus } from '@/types';
 
 export const RECEIVABLE_TONE: Record<ReceivableStatus, { label: string; chip: string; text: string; bar: string; border: string }> = {
@@ -42,10 +42,10 @@ export function collectionMessage(personName: string, items: ReceivableItem[]): 
   const total = open.reduce((sum, item) => sum + item.open, 0);
   if (open.length === 1) {
     const item = open[0];
-    return `Oi, ${first}! Ficou ${formatCurrency(item.open)} referente a ${item.expenseName} de ${receivableDateLabel(item)}.`;
+    return `Oi, ${first}! Ficou ${formatCurrencyPlain(item.open)} referente a ${item.expenseName} de ${receivableDateLabel(item)}.`;
   }
-  const lines = open.map((item) => `• ${item.expenseName} (${receivableDateLabel(item)}): ${formatCurrency(item.open)}`);
-  return `Oi, ${first}! Ficou ${formatCurrency(total)} no total:\n${lines.join('\n')}`;
+  const lines = open.map((item) => `• ${item.expenseName} (${receivableDateLabel(item)}): ${formatCurrencyPlain(item.open)}`);
+  return `Oi, ${first}! Ficou ${formatCurrencyPlain(total)} no total:\n${lines.join('\n')}`;
 }
 
 /** Valores do formulário de despesa a partir de uma despesa já salva (total pago + cobranças). */

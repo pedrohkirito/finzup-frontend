@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Check, Crown, MessageCircle, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/finance/segmented-control';
-import { cn, formatCurrency } from '@/lib/utils';
+import { cn, formatCurrencyPlain } from '@/lib/utils';
 import type { PlanCatalog, PlanCatalogEntry, PlanCycle, PlanTier } from '@/types';
 
 const TIER_RANK: Record<PlanTier, number> = { free: 0, essencial: 1, dono: 2, cfo: 3, conselho: 4 };
@@ -80,15 +80,15 @@ export function PlanCatalogGrid({
               {price && (
                 <div className="mt-4">
                   {price.compareAt && priceCycle === 'annual' && (
-                    <p className="text-xs text-slate-400 line-through">{formatCurrency(price.compareAt)}/ano</p>
+                    <p className="text-xs text-slate-400 line-through">{formatCurrencyPlain(price.compareAt)}/ano</p>
                   )}
                   <p className="text-2xl font-bold text-slate-900 dark:text-white">
-                    {formatCurrency(price.monthlyEquivalent)}
+                    {formatCurrencyPlain(price.monthlyEquivalent)}
                     <span className="text-sm font-medium text-slate-500">/mês</span>
                   </p>
                   <p className="text-xs text-slate-500">
-                    {priceCycle === 'annual' ? `${formatCurrency(price.value)} por ano` : 'cobrado todo mês'}
-                    {plan.setupFee ? ` · implantação de ${formatCurrency(plan.setupFee)}` : ''}
+                    {priceCycle === 'annual' ? `${formatCurrencyPlain(price.value)} por ano` : 'cobrado todo mês'}
+                    {plan.setupFee ? ` · implantação de ${formatCurrencyPlain(plan.setupFee)}` : ''}
                     {plan.minimumMonths ? ` · mínimo de ${plan.minimumMonths} meses` : ''}
                   </p>
                 </div>
