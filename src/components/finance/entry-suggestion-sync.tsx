@@ -41,6 +41,7 @@ export function EntrySuggestionSync({
   fields,
   methods = [],
   methodType,
+  presets = {},
 }: {
   form: UseFormReturn<any>; // eslint-disable-line @typescript-eslint/no-explicit-any
   type: EntrySuggestionType;
@@ -48,6 +49,8 @@ export function EntrySuggestionSync({
   methods?: PaymentMethod[];
   /** Parcelamentos só aceitam cartão de crédito. */
   methodType?: PaymentMethod['type'];
+  /** Valores que o formulário preenche sozinho (ex.: conta padrão): não contam como escolha do usuário. */
+  presets?: Partial<Record<EntrySuggestionField, string | null>>;
 }) {
   const f = form as UseFormReturn<FieldValues>;
   const queryClient = useQueryClient();
@@ -83,7 +86,7 @@ export function EntrySuggestionSync({
       seen.current[k] = getValue(k);
     }
     // Só no mount: o que já estava no formulário conta como escolha do usuário (ver `touched` abaixo).
-    for (const k of active) if (initial.current[k]) touched.current.add(k);
+    for (const k of active) if (initial.current[k] && initial.current[k] !== presets[k]) touched.current.add(k);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -92,6 +95,12 @@ export function EntrySuggestionSync({
     active.forEach((k, i) => {
       const value = typeof watched[i] === 'string' && watched[i] ? (watched[i] as string) : null;
       if (value !== (seen.current[k] ?? null)) {
+        seen.current[k] = value;
+        // Preenchimento automático (ex.: conta padrão) antes de o usuário mexer: vira o valor inicial, não escolha.
+        if (!touched.current.has(k) && !applied.current.has(k) && value === (presets[k] ?? null)) {
+          initial.current[k] = value;
+          return;
+        }
         touched.current.add(k);
         applied.current.delete(k);
         setShown((s) => s.filter((x) => x !== k));

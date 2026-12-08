@@ -18,3 +18,13 @@ export function useBankAccounts(options: { fresh?: boolean } = {}) {
     ...(options.fresh && { refetchOnMount: 'always' as const }),
   });
 }
+
+/**
+ * Conta que já vem escolhida num lançamento novo do espaço: a marcada como padrão (estrela em Configurações)
+ * ou, sem padrão, a única conta do espaço. Com várias contas e nenhuma padrão, não escolhe nenhuma.
+ */
+export function pickDefaultBankAccount(accounts: BankAccount[] | undefined, spaceId: string | undefined): string | null {
+  if (!accounts || !spaceId) return null;
+  const inSpace = accounts.filter((a) => a.spaceId === spaceId);
+  return inSpace.find((a) => a.isDefault)?.id ?? (inSpace.length === 1 ? inSpace[0].id : null);
+}
