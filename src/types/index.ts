@@ -194,6 +194,8 @@ export interface ExpenseEntry extends EntryExtras {
   receivables?: ExpenseReceivable[];
   receivableTotal?: number;
   totalPaid?: number;
+  /** Paga com uma caixinha: a despesa conta normalmente e a caixinha diminui. */
+  pocket?: { id: string; name: string; color: string | null } | null;
 }
 
 export interface ExpenseReceivable {
@@ -644,6 +646,8 @@ export interface MonthSummary {
     items: SummaryItem[];
   };
   investment: { targetAmount: number; totalInvested: number; progress: number };
+  /** Caixinhas: guardado agora e quanto variou no mês (não é receita nem despesa). */
+  pockets?: { count: number; saved: number; movedInMonth: number };
   budgets: BudgetSummary[];
   items: {
     incomes: SummaryItem[];
@@ -1581,4 +1585,46 @@ export interface NetWorthData {
   series: NetWorthPoint[];
   estimatedMonths: number;
   hasData: boolean;
+}
+
+export type PocketMovementKind = 'deposit' | 'withdraw' | 'spend';
+
+export interface PocketGoal {
+  percent: number | null;
+  remaining: number | null;
+  reached: boolean;
+  monthlyNeeded: number | null;
+}
+
+export interface Pocket {
+  id: string;
+  name: string;
+  color: string | null;
+  icon: string | null;
+  spaceId: string;
+  scope: FinanceScope;
+  goalAmount: number | null;
+  /** AAAA-MM-DD */
+  goalDate: string | null;
+  balance: number;
+  goal: PocketGoal;
+}
+
+export interface PocketsData {
+  summary: { count: number; saved: number; goalTotal: number };
+  items: Pocket[];
+}
+
+export interface PocketMovementItem {
+  id: string;
+  kind: PocketMovementKind;
+  amount: number;
+  date: string;
+  note: string | null;
+  bankAccount: { id: string; name: string } | null;
+  expense: { id: string; name: string } | null;
+}
+
+export interface PocketDetail extends Pocket {
+  movements: PocketMovementItem[];
 }

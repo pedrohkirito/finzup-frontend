@@ -27,6 +27,7 @@ import { PaymentMethodField } from '@/components/payment-methods/payment-method-
 import { cn, formatCurrency } from '@/lib/utils';
 import { ReceivableBadge } from '@/components/despesas/receivable-badge';
 import { receivableFormValues } from '@/lib/receivables';
+import { PocketBadge } from '@/components/despesas/pocket-badge';
 import type {
   ExpenseEntry,
   FixedExpenseTemplate,
@@ -152,7 +153,7 @@ export default function DespesasPage() {
   }, [tabParam]);
 
   const invalidate = () =>
-    invalidateQueriesLater(queryClient, [['months'], ['summary'], ['expenses'], ['cash-flow'], ['reports'], ['bank-accounts'], ['installments'], ['baby-steps'], ['receivables']]);
+    invalidateQueriesLater(queryClient, [['months'], ['summary'], ['expenses'], ['cash-flow'], ['reports'], ['bank-accounts'], ['installments'], ['baby-steps'], ['receivables'], ['pockets']]);
 
   const { data: methods } = useQuery({
     queryKey: ['payment-methods'],
@@ -215,6 +216,7 @@ export default function DespesasPage() {
         ...receivableFormValues(e),
         paymentMethodId: e.paymentMethodId ?? defaultMethod,
         budgetTemplateId: e.budgetTemplateId ?? null,
+        pocketId: e.pocket?.id ?? null,
         ...extrasFormValues(e),
       });
     } else if (type === 'fixed') {
@@ -369,10 +371,11 @@ export default function DespesasPage() {
                     title={e.name}
                     meta={<EntryExtrasMeta entry={e} hideDay prefix={[e.paymentMethod?.name]} />}
                     badges={
-                      e.budgetTemplate || e.receivables?.length ? (
+                      e.budgetTemplate || e.receivables?.length || e.pocket ? (
                         <>
                           {e.budgetTemplate ? <CategoryChip name={e.budgetTemplate.name} /> : null}
                           <ReceivableBadge expense={e} />
+                          <PocketBadge expense={e} />
                         </>
                       ) : null
                     }
