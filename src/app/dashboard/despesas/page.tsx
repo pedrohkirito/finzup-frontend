@@ -25,6 +25,8 @@ import { AnticipateInstallmentsSection } from '@/components/despesas/anticipate-
 import { SortableList } from '@/components/despesas/sortable-list';
 import { PaymentMethodField } from '@/components/payment-methods/payment-method-field';
 import { cn, formatCurrency } from '@/lib/utils';
+import { ReceivableBadge } from '@/components/despesas/receivable-badge';
+import { receivableFormValues } from '@/lib/receivables';
 import type {
   ExpenseEntry,
   FixedExpenseTemplate,
@@ -143,7 +145,7 @@ export default function DespesasPage() {
   }, [tabParam]);
 
   const invalidate = () =>
-    invalidateQueriesLater(queryClient, [['months'], ['summary'], ['expenses'], ['cash-flow'], ['reports'], ['bank-accounts'], ['installments'], ['baby-steps']]);
+    invalidateQueriesLater(queryClient, [['months'], ['summary'], ['expenses'], ['cash-flow'], ['reports'], ['bank-accounts'], ['installments'], ['baby-steps'], ['receivables']]);
 
   const { data: methods } = useQuery({
     queryKey: ['payment-methods'],
@@ -203,7 +205,7 @@ export default function DespesasPage() {
       const e = item as ExpenseEntry;
       expenseForm.reset({
         name: e.name,
-        amount: Number(e.amount),
+        ...receivableFormValues(e),
         paymentMethodId: e.paymentMethodId ?? defaultMethod,
         budgetTemplateId: e.budgetTemplateId ?? null,
         ...extrasFormValues(e),
@@ -359,7 +361,14 @@ export default function DespesasPage() {
                   <ExpenseCardLayout
                     title={e.name}
                     meta={<EntryExtrasMeta entry={e} hideDay prefix={[e.paymentMethod?.name]} />}
-                    badges={e.budgetTemplate ? <CategoryChip name={e.budgetTemplate.name} /> : null}
+                    badges={
+                      e.budgetTemplate || e.receivables?.length ? (
+                        <>
+                          {e.budgetTemplate ? <CategoryChip name={e.budgetTemplate.name} /> : null}
+                          <ReceivableBadge expense={e} />
+                        </>
+                      ) : null
+                    }
                     amount={<SignedAmount tone={expenseAmountTone(isCredit, isPaid)} value={Number(e.amount)} />}
                     status={
                       isCredit ? (

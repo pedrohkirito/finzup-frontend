@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { receivableFormValues } from '@/lib/receivables';
 import { OneOffExpenseForm, oneOffExpenseSchema, type OneOffExpenseInput, type OneOffExpenseValues } from '@/components/despesas/one-off-expense-form';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CATEGORY_RELATED_KEYS } from '@/hooks/use-categories';
@@ -122,7 +123,7 @@ function ExpenseEditDialog({
     resolver: zodResolver(oneOffExpenseSchema),
     values: {
       name: full?.name ?? entry.name,
-      amount: Number(full?.amount ?? entry.amount),
+      ...(full ? receivableFormValues(full) : { amount: Number(entry.amount) }),
       paymentMethodId: full?.paymentMethodId ?? entry.paymentMethod?.id ?? undefined,
       budgetTemplateId: full?.budgetTemplateId ?? categoryId,
       day: full?.day ?? entry.day ?? undefined,

@@ -10,6 +10,7 @@ export const CATEGORIES_QUERY_KEY = ['categories'] as const;
 /** Tudo que mostra categorias ou orçamentos e precisa recarregar depois de mudar uma categoria. */
 export const CATEGORY_RELATED_KEYS = [
   ['categories'],
+  ['receivables'],
   ['budget-templates'],
   ['budgets'],
   ['summary'],
