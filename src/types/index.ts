@@ -1500,3 +1500,27 @@ export interface OnboardingState {
   total: number;
   allDone: boolean;
 }
+
+export type AdminUsageKind = 'incomes' | 'expenses' | 'donations' | 'investments' | 'transfers' | 'receivables';
+
+export interface AdminUsageRow {
+  id: string;
+  name: string;
+  email: string;
+  createdAt: string;
+  plan: PlanTier;
+  onboardingCompleted: boolean;
+  spaces: number;
+  counts: Record<AdminUsageKind, number>;
+  total: number;
+  aiMessages: number;
+  aiCreditsUsed: number;
+  lastActivityAt: string | null;
+}
+
+export interface AdminMonthlyUsage {
+  month: { year: number; month: number; key: string };
+  generatedAt: string;
+  summary: { users: number; activeUsers: number; totalEntries: number; byKind: Record<AdminUsageKind, number> };
+  rows: AdminUsageRow[];
+}

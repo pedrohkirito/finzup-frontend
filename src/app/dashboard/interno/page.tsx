@@ -15,6 +15,7 @@ import { api, ApiError } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import type { AdminCreatedUser, AdminMetrics, AdminUser, PlanTier, ValidationSignal } from '@/types';
 import { InternoPageSkeleton } from '@/components/layout/page-skeletons';
+import { MonthlyUsageCard } from '@/components/admin/monthly-usage-card';
 
 function fmt(value: number | null, unit: 'count' | 'percent' = 'count') {
   if (value === null || value === undefined) return '—';
@@ -372,6 +373,7 @@ export default function InternoPage() {
 
       {user?.isAdmin && (
         <div className="space-y-4">
+          <MonthlyUsageCard />
           <CreateUser />
           <PlanChanger />
         </div>
