@@ -12,6 +12,7 @@ import { CategorySelect } from '@/components/finance/category-select';
 import { EntrySuggestionSync } from '@/components/finance/entry-suggestion-sync';
 import { EntryExtrasFields, entryExtrasFormShape } from '@/components/finance/entry-extras-fields';
 import { ReceivablesField } from '@/components/despesas/receivables-field';
+import { PocketField } from '@/components/despesas/pocket-field';
 import type { PaymentMethod } from '@/types';
 
 export const oneOffExpenseSchema = z
@@ -20,6 +21,8 @@ export const oneOffExpenseSchema = z
     amount: z.coerce.number().positive(),
     paymentMethodId: z.string().optional(),
     budgetTemplateId: z.string().uuid().optional().nullable(),
+    /** "Pagar com a caixinha": id da caixinha (null solta). */
+    pocketId: z.string().uuid().optional().nullable(),
     /** "Cobrar de alguém": com cobranças, `amount` é o total pago e a parte do usuário é o que sobra. */
     receivables: z
       .array(
@@ -85,6 +88,10 @@ export function OneOffExpenseForm({
         methods={methods}
         value={form.watch('paymentMethodId') || defaultMethod}
         onChange={(v) => form.setValue('paymentMethodId', v)}
+      />
+      <PocketField
+        form={form}
+        creditSelected={methods.find((m) => m.id === (form.watch('paymentMethodId') || defaultMethod))?.type === 'credit'}
       />
       <CategorySelect
         kind="expense"

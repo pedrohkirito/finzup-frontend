@@ -22,6 +22,7 @@ import {
   Tags,
   TrendingUp,
   Users,
+  Wallet,
 } from 'lucide-react';
 import { BABY_STEPS_ENABLED } from '@/lib/feature-flags';
 
@@ -80,6 +81,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/dashboard/categorias', label: 'Categorias', icon: Tags },
       { href: '/dashboard/planejamento', label: 'Planejamento', icon: CalendarRange },
       { href: '/dashboard/investimentos', label: 'Investimentos', icon: PiggyBank },
+      { href: '/dashboard/caixinhas', label: 'Caixinhas', icon: Wallet },
       { href: '/dashboard/simulacoes-clt', label: 'Simulações CLT', icon: Calculator },
       { href: '/dashboard/open-finance', label: 'Open Finance', icon: Landmark },
       ...(BABY_STEPS_ENABLED

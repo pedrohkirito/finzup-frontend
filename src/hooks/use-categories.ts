@@ -11,6 +11,7 @@ export const CATEGORIES_QUERY_KEY = ['categories'] as const;
 export const CATEGORY_RELATED_KEYS = [
   ['categories'],
   ['receivables'],
+  ['pockets'],
   ['budget-templates'],
   ['budgets'],
   ['summary'],

@@ -126,6 +126,7 @@ function ExpenseEditDialog({
       ...(full ? receivableFormValues(full) : { amount: Number(entry.amount) }),
       paymentMethodId: full?.paymentMethodId ?? entry.paymentMethod?.id ?? undefined,
       budgetTemplateId: full?.budgetTemplateId ?? categoryId,
+      pocketId: full?.pocket?.id ?? null,
       day: full?.day ?? entry.day ?? undefined,
       spaceId: full?.spaceId,
       bankAccountId: full?.bankAccountId ?? entry.bankAccount?.id ?? undefined,

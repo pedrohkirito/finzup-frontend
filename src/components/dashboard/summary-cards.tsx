@@ -334,6 +334,7 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
         totalDonations={summary.totalDonations}
         totalInvested={summary.investment.totalInvested}
         balance={summary.balance}
+        pockets={summary.pockets}
       />
 
       <SummaryDetailDialog

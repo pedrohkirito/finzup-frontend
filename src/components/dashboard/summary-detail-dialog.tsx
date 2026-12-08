@@ -155,6 +155,7 @@ export function BalanceDetailDialog({
   totalDonations,
   totalInvested,
   balance,
+  pockets,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -163,6 +164,8 @@ export function BalanceDetailDialog({
   totalDonations: number;
   totalInvested: number;
   balance: number;
+  /** Caixinhas: guardado agora e variação do guardado no mês. */
+  pockets?: { count: number; saved: number; movedInMonth: number };
 }) {
   const rows = [
     { label: 'Receitas', value: totalIncome, color: 'text-emerald-600 dark:text-emerald-400', prefix: '+' },
@@ -192,6 +195,26 @@ export function BalanceDetailDialog({
               {formatCurrency(balance)}
             </span>
           </div>
+          {pockets && pockets.count > 0 && (
+            <div className="space-y-3 border-t pt-3">
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-slate-500">Guardado em caixinhas (no mês)</span>
+                <span className="font-semibold text-sky-600 dark:text-sky-400">
+                  {pockets.movedInMonth >= 0 ? '−' : '+'} {formatCurrency(Math.abs(pockets.movedInMonth))}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="font-medium">Saldo livre</span>
+                <span className="text-lg font-bold">{formatCurrency(balance - pockets.movedInMonth)}</span>
+              </div>
+              <div className="flex items-center justify-between text-xs text-slate-500">
+                <span>Total guardado em caixinhas</span>
+                <Link href="/dashboard/caixinhas" className="font-semibold text-brand-600 hover:underline dark:text-brand-300">
+                  {formatCurrency(pockets.saved)}
+                </Link>
+              </div>
+            </div>
+          )}
         </div>
       </DialogContent>
     </Dialog>
