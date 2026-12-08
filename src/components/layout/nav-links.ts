@@ -107,10 +107,14 @@ export const NAV_GROUPS: NavGroup[] = [
 export function visibleNavGroups(options: {
   openFinance?: boolean;
   isAdmin?: boolean;
+  /** Falso quando uma empresa está aberta: o Método é só da vida pessoal. */
+  method?: boolean;
 }): NavGroup[] {
   return NAV_GROUPS.map((group) => {
     const links = group.links.filter(
-      (link) => link.href !== '/dashboard/open-finance' || options.openFinance,
+      (link) =>
+        (link.href !== '/dashboard/open-finance' || options.openFinance) &&
+        (link.href !== '/dashboard/metodo' || options.method !== false),
     );
     if (group.label === 'Conta' && options.isAdmin) links.push(ADMIN_LINK);
     return { ...group, links };

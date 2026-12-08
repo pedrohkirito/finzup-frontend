@@ -43,6 +43,7 @@ import { ListRowsSkeleton } from '@/components/layout/page-skeletons';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SnowballDebtsCard } from '@/components/baby-steps/snowball-debts-card';
 import { useBabySteps } from '@/hooks/use-baby-steps';
+import { useMethodVisible } from '@/hooks/use-finance-scope';
 import { EntrySuggestionSync } from '@/components/finance/entry-suggestion-sync';
 import { CategorySelect } from '@/components/finance/category-select';
 import { OneOffExpenseForm, oneOffExpenseSchema, type OneOffExpenseInput, type OneOffExpenseValues } from '@/components/despesas/one-off-expense-form';
@@ -132,6 +133,7 @@ export default function DespesasPage() {
   const reorder = useReorder();
   const searchParams = useSearchParams();
   const { data: babySteps } = useBabySteps();
+  const methodVisible = useMethodVisible();
   const tabParam = searchParams.get('tab');
   const initialTab = isExpenseTab(tabParam) ? tabParam : 'avulsas';
   const [expenseTab, setExpenseTab] = useState<ExpenseTab>(initialTab);
@@ -272,7 +274,7 @@ export default function DespesasPage() {
         }
       />
 
-      {babySteps?.steps.some((step) => step.step === 2 && step.status === 'current') && (
+      {methodVisible && babySteps?.steps.some((step) => step.step === 2 && step.status === 'current') && (
         <SnowballDebtsCard
           state={babySteps}
           hideWhenEmpty

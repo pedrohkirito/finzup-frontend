@@ -13,7 +13,7 @@ import { ScopeBreakdownCard } from '@/components/dashboard/scope-breakdown-card'
 import { MonthActionsMenu } from '@/components/dashboard/month-actions-menu';
 import { TrialBanner } from '@/components/billing/trial-banner';
 import { useAuth } from '@/hooks/use-auth';
-import { useBusinessEnabled, useScopeFilter, useScopeLabel } from '@/hooks/use-finance-scope';
+import { useBusinessEnabled, useMethodVisible, useScopeFilter, useScopeLabel } from '@/hooks/use-finance-scope';
 import { DashboardHomeSkeleton } from '@/components/layout/page-skeletons';
 
 export default function DashboardPage() {
@@ -21,6 +21,7 @@ export default function DashboardPage() {
   const [scope] = useScopeFilter();
   const scopeLabel = useScopeLabel();
   const businessEnabled = useBusinessEnabled();
+  const methodVisible = useMethodVisible();
   const { data: user } = useAuth();
   const { data: summary, isLoading } = useMonthSummary(selectedMonthId, scope);
 
@@ -48,7 +49,7 @@ export default function DashboardPage() {
         }
       />
       <OnboardingChecklist />
-      <SettlementSessionCard monthId={selectedMonthId} />
+      {methodVisible && <SettlementSessionCard monthId={selectedMonthId} />}
       <SummaryCards summary={summary} />
       <ReceivablesCard />
       {businessEnabled && scope === 'all' && summary.scopeBreakdown && (

@@ -9,6 +9,7 @@ import { useAiSuggestionActions, useAiSuggestions } from '@/hooks/use-ai-suggest
 import { useBabySteps } from '@/hooks/use-baby-steps';
 import { useAssistant } from '@/providers/assistant-provider';
 import { BABY_STEPS_ENABLED } from '@/lib/feature-flags';
+import { useMethodVisible } from '@/hooks/use-finance-scope';
 import { cn } from '@/lib/utils';
 
 const METHOD_TRIGGER_KEYS = new Set([
@@ -31,7 +32,9 @@ export function TipsStrip() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [picked, setPicked] = useState(false);
 
-  const visibleSuggestions = (BABY_STEPS_ENABLED
+  const methodVisible = useMethodVisible();
+  const methodOn = BABY_STEPS_ENABLED && methodVisible;
+  const visibleSuggestions = (methodOn
     ? suggestions
     : suggestions?.filter(
         (suggestion) =>
@@ -42,7 +45,7 @@ export function TipsStrip() {
   const currentStep = babySteps.data?.steps.find((step) => step.status === 'current');
   const items: TipItem[] = [];
 
-  if (BABY_STEPS_ENABLED && babySteps.data) {
+  if (methodOn && babySteps.data) {
     items.push({
       id: 'method',
       title: currentStep

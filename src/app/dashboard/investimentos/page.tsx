@@ -43,6 +43,7 @@ import { EntryExtrasMeta } from '@/components/finance/entry-extras-meta';
 import { EmergencyFundCard } from '@/components/baby-steps/emergency-fund-card';
 import { HouseDownPaymentCard } from '@/components/baby-steps/house-down-payment-card';
 import { useBabySteps } from '@/hooks/use-baby-steps';
+import { useMethodVisible } from '@/hooks/use-finance-scope';
 import { BABY_STEPS_ENABLED } from '@/lib/feature-flags';
 import { ConnectedHoldingsCard } from '@/components/open-finance/connected-holdings';
 import { ChartCardSkeleton, ListRowsSkeleton } from '@/components/layout/page-skeletons';
@@ -327,6 +328,9 @@ export default function InvestimentosPage() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { data: babySteps } = useBabySteps();
+  // Reserva e entrada da casa são passos do Método (só PF): somem quando uma empresa está aberta.
+  const methodVisible = useMethodVisible();
+  const methodTabs = BABY_STEPS_ENABLED && methodVisible;
   const tabFromUrl = resolveInvestmentTabFromUrl(pathname, searchParams.get('tab'));
   const [activeTab, setActiveTab] = useState<InvestmentTab>(tabFromUrl ?? 'aportes');
   const { data: simulations } = useQuery({
@@ -402,7 +406,7 @@ export default function InvestimentosPage() {
         <PageHeader
           title="Investimentos"
           description={
-            BABY_STEPS_ENABLED
+            methodTabs
               ? 'Reserva, aportes, entrada da casa e simulações'
               : 'Aportes do mês e simulações de longo prazo'
           }
@@ -411,17 +415,17 @@ export default function InvestimentosPage() {
         <ConnectedHoldingsCard />
 
         <Tabs
-          value={activeTab}
+          value={!methodTabs && (activeTab === 'reserva' || activeTab === 'casa') ? 'aportes' : activeTab}
           onValueChange={(v) => handleTabChange(v as InvestmentTab)}
           className="w-full"
         >
           <TabsList className="flex h-auto flex-wrap gap-1">
-            {BABY_STEPS_ENABLED && <TabsTrigger value="reserva">Reserva</TabsTrigger>}
+            {methodTabs && <TabsTrigger value="reserva">Reserva</TabsTrigger>}
             <TabsTrigger value="aportes">Aportes</TabsTrigger>
-            {BABY_STEPS_ENABLED && <TabsTrigger value="casa">Casa</TabsTrigger>}
+            {methodTabs && <TabsTrigger value="casa">Casa</TabsTrigger>}
             <TabsTrigger value="simulador">Simulador</TabsTrigger>
           </TabsList>
-          {BABY_STEPS_ENABLED && (
+          {methodTabs && (
             <TabsContent value="reserva" className="mt-4">
               {babySteps ? (
                 <EmergencyFundCard state={babySteps} />
@@ -433,7 +437,7 @@ export default function InvestimentosPage() {
           <TabsContent value="aportes" className="mt-4">
             <InvestmentAportesTab />
           </TabsContent>
-          {BABY_STEPS_ENABLED && (
+          {methodTabs && (
             <TabsContent value="casa" className="mt-4">
               {babySteps ? (
                 <HouseDownPaymentCard state={babySteps} />

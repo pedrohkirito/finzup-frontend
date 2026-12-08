@@ -37,6 +37,14 @@ export function useBusinessView(): boolean {
   return useSelectedSpace()?.kind === 'business';
 }
 
+/**
+ * O Método Finzup (Passos, Passo 2, dízimo, dívidas, reserva) é da vida pessoal: some quando uma empresa está aberta.
+ * No pessoal e no consolidado continua visível (o backend calcula o Método sempre com os dados do PF).
+ */
+export function useMethodVisible(): boolean {
+  return !useBusinessView();
+}
+
 /** Rótulos que mudam na visão de empresa. Relatórios permanece Relatórios — "Painel do dono" é outra rota. */
 export const BUSINESS_NAV_LABELS: Record<string, string> = {};
 
