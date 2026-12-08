@@ -121,6 +121,7 @@ function SettlementBody({
   const openPoints = points.filter((point) => !point.done);
   const donePoints = points.filter((point) => point.done);
   const attackEaten = split.eatenAmount > 0.009;
+  const pocketSpent = (session.detail?.pocketItems ?? []).reduce((sum, item) => sum + item.amount, 0);
 
   return (
     <section className="space-y-4">
@@ -137,6 +138,11 @@ function SettlementBody({
               {formatCurrency(split.freeToSpend)}
             </p>
             <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">Passo 2 · {target}</p>
+            {pocketSpent > 0.009 && (
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                Gastos pagos com caixinha ({formatCurrency(pocketSpent)}) não entram aqui.
+              </p>
+            )}
           </div>
           <div
             className={cn(
