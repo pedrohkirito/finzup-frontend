@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { formatCurrency, cn } from '@/lib/utils';
 import type { SummaryItem } from '@/types';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, Link2 } from 'lucide-react';
 
 const categoryLabels: Record<string, string> = {
   avulsa: 'Avulsas',
@@ -119,6 +119,12 @@ export function SummaryDetailDialog({
                     {item.category && (
                       <Badge variant="secondary" className="mt-1 text-xs">
                         {categoryLabels[item.category] ?? item.category}
+                      </Badge>
+                    )}
+                    {item.linkedTo && (
+                      <Badge variant="secondary" className="mt-1 gap-1 bg-sky-100 text-xs text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">
+                        <Link2 className="h-3 w-3" />
+                        Vinculado à PJ · {item.linkedTo}
                       </Badge>
                     )}
                   </div>

@@ -429,6 +429,28 @@ export interface SummaryItem {
   name: string;
   amount: number;
   category?: string;
+  /** Receita que é o pagamento da empresa ao sócio (mesmo registro da transferência). */
+  linkedTransferId?: string;
+  /** Nome da empresa de onde veio (ligação PJ ↔ PF). */
+  linkedTo?: string;
+}
+
+export interface PartnerPayoutItem {
+  id: string;
+  name: string;
+  kind: TransferKind;
+  amount: number;
+  day: number | null;
+  side: 'in' | 'out';
+  counterpart: string | null;
+}
+
+/** Pró-labore, retirada e lucros da empresa ao sócio: `out` = retirado da PJ, `in` = recebido na PF. */
+export interface PartnerPayouts {
+  out: number;
+  in: number;
+  count: number;
+  items: PartnerPayoutItem[];
 }
 
 export interface BudgetSummary {
@@ -615,6 +637,7 @@ export interface MonthSummary {
   /** No PF/PJ, já inclui `transfers.net`. */
   balance: number;
   transfers?: TransferTotals;
+  partnerPayouts?: PartnerPayouts;
   creditCardBill: {
     total: number;
     breakdown: { expenses: number; installments: number; subscriptions: number; financings: number; donations: number };

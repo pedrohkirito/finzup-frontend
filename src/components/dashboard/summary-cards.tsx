@@ -12,7 +12,7 @@ import { CategoryBudgetCard } from '@/components/categories/category-budget-card
 import { SpendingOverview } from '@/components/categories/spending-overview';
 import { categoryColorFromId, sortByRelevance } from '@/lib/category-visuals';
 import { budgetTerms, useBusinessView } from '@/hooks/use-finance-scope';
-import { TrendingUp, TrendingDown, Wallet, CreditCard, PiggyBank, Heart, ChevronRight } from 'lucide-react';
+import { TrendingUp, TrendingDown, Wallet, CreditCard, PiggyBank, Heart, ChevronRight, ArrowLeftRight } from 'lucide-react';
 import {
   BalanceDetailDialog,
   SummaryDetailDialog,
@@ -85,12 +85,18 @@ type DialogKey =
   | 'despesas'
   | 'doacoes'
   | 'saldo'
+  | 'retirada'
   | 'fatura'
   | 'investimentos'
   | null;
 
 export function SummaryCards({ summary }: { summary: MonthSummary }) {
   const [openDialog, setOpenDialog] = useState<DialogKey>(null);
+  const business = useBusinessView();
+  const payouts = summary.partnerPayouts;
+  const payoutItems = (payouts?.items ?? [])
+    .filter((p) => p.side === 'out')
+    .map((p) => ({ id: p.id, name: p.name, amount: p.amount, linkedToPf: p.counterpart ?? 'PF' }));
 
   const items = summary.items ?? { incomes: [], expenses: [], donations: [], investments: [] };
   const creditCardItems = summary.creditCardBill.items ?? [];
@@ -209,6 +215,31 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
           ))}
         </div>
 
+        {business && payouts && (
+          <Card
+            className="cursor-pointer p-4 transition-colors hover:bg-slate-50 dark:hover:bg-white/[0.06]"
+            onClick={() => setOpenDialog('retirada')}
+          >
+            <div className="flex items-center gap-3">
+              <div className="icon-chip bg-sky-500/15 text-sky-600 dark:text-sky-400">
+                <ArrowLeftRight className="h-4 w-4" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Retirado para a PF</p>
+                <p className="truncate text-lg font-bold tracking-tight text-sky-700 dark:text-sky-300">
+                  {formatCurrency(payouts.out)}
+                </p>
+                <p className="text-xs text-slate-400">
+                  {payoutItems.length === 0
+                    ? 'Pró-labore, retiradas e lucros do mês'
+                    : `${payoutItems.length} ${payoutItems.length === 1 ? 'lançamento' : 'lançamentos'} · pró-labore, retiradas e lucros`}
+                </p>
+              </div>
+              <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+            </div>
+          </Card>
+        )}
+
         <Card
           className="cursor-pointer transition-colors hover:bg-slate-50 dark:hover:bg-white/[0.06]"
           onClick={() => setOpenDialog('investimentos')}
@@ -262,6 +293,16 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
         total={summary.totalIncome}
         valueColor="text-brand-green-700 dark:text-brand-green-400"
         href="/dashboard/receitas"
+      />
+
+      <SummaryDetailDialog
+        open={openDialog === 'retirada'}
+        onOpenChange={(open) => setOpenDialog(open ? 'retirada' : null)}
+        title="Retirado para a PF"
+        items={payoutItems.map((p) => ({ id: p.id, name: p.name, amount: p.amount }))}
+        total={payouts?.out ?? 0}
+        valueColor="text-sky-700 dark:text-sky-300"
+        href="/dashboard/fluxo"
       />
 
       <SummaryDetailDialog
