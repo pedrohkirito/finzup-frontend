@@ -1,10 +1,12 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
-import { CheckCircle2, Download, PlusSquare, Share, Smartphone, X } from 'lucide-react';
+import { useState, useSyncExternalStore } from 'react';
+import { CheckCircle2, Download, Smartphone, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { promptInstall, useInstallPlatform } from '@/lib/pwa';
+import { IosInstallSheet, IosShareIcon } from '@/components/pwa/ios-install-sheet';
+import { haptic } from '@/lib/haptics';
 
 const DISMISS_KEY = 'finzup-install-dismissed';
 const dismissListeners = new Set<() => void>();
@@ -31,19 +33,24 @@ function dismissBanner() {
   dismissListeners.forEach((listener) => listener());
 }
 
-/** Passo a passo do iOS: o Safari não tem botão de instalar, só "Adicionar à Tela de Início". */
-function IosSteps() {
+/** Botão "Instalar app": no Android abre o diálogo nativo; no iOS, o passo a passo visual. */
+function InstallButton({ platform, size }: { platform: 'android' | 'ios'; size?: 'sm' }) {
+  const [iosOpen, setIosOpen] = useState(false);
   return (
-    <ol className="space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
-      <li className="flex items-center gap-2">
-        <Share className="h-4 w-4 shrink-0 text-brand-600 dark:text-brand-300" aria-hidden />
-        No Safari, toque em <strong className="font-semibold">Compartilhar</strong>
-      </li>
-      <li className="flex items-center gap-2">
-        <PlusSquare className="h-4 w-4 shrink-0 text-brand-600 dark:text-brand-300" aria-hidden />
-        Escolha <strong className="font-semibold">Adicionar à Tela de Início</strong>
-      </li>
-    </ol>
+    <>
+      <Button
+        size={size}
+        onClick={() => {
+          haptic();
+          if (platform === 'android') void promptInstall();
+          else setIosOpen(true);
+        }}
+      >
+        <Download className="h-4 w-4" aria-hidden />
+        Instalar app
+      </Button>
+      {platform === 'ios' && <IosInstallSheet open={iosOpen} onOpenChange={setIosOpen} />}
+    </>
   );
 }
 
@@ -72,13 +79,7 @@ export function InstallAppCard() {
             <p className="text-sm text-slate-600 dark:text-slate-400">
               Abra a Finzup pela tela inicial, em tela cheia, com atalhos para lançar uma despesa ou receita.
             </p>
-            {platform === 'android' && (
-              <Button onClick={() => void promptInstall()}>
-                <Download className="h-4 w-4" aria-hidden />
-                Instalar
-              </Button>
-            )}
-            {platform === 'ios' && <IosSteps />}
+            {(platform === 'android' || platform === 'ios') && <InstallButton platform={platform} />}
             {platform === 'unsupported' && (
               <p className="text-sm text-slate-500 dark:text-slate-400">
                 No celular, abra a Finzup no Chrome (Android) ou no Safari (iPhone) para instalar.
@@ -91,15 +92,26 @@ export function InstallAppCard() {
   );
 }
 
-/** Aviso discreto no dashboard, só no celular, que some quando dispensado ou instalado. */
-export function InstallAppBanner() {
+/**
+ * Aviso no dashboard, só no celular, que some quando dispensado ou instalado.
+ * No iOS fica no topo e em destaque (lá não existe convite do sistema); no Android, discreto no fim.
+ */
+export function InstallAppBanner({ position }: { position: 'top' | 'bottom' }) {
   const platform = useInstallPlatform();
   const dismissed = useSyncExternalStore(subscribeDismissed, readDismissed, () => true);
 
   if (dismissed || (platform !== 'android' && platform !== 'ios')) return null;
+  if ((platform === 'ios') !== (position === 'top')) return null;
+  const highlight = platform === 'ios';
 
   return (
-    <Card className="relative p-4 md:hidden">
+    <Card
+      className={
+        highlight
+          ? 'relative overflow-hidden border-brand-500/50 bg-gradient-to-br from-brand-50 to-white p-4 md:hidden dark:border-brand-400/40 dark:from-brand-500/15 dark:to-transparent'
+          : 'relative p-4 md:hidden'
+      }
+    >
       <button
         type="button"
         onClick={dismissBanner}
@@ -110,21 +122,14 @@ export function InstallAppBanner() {
       </button>
       <div className="flex items-start gap-3 pr-8">
         <div className="icon-chip shrink-0 bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
-          <Smartphone className="h-4 w-4" aria-hidden />
+          {highlight ? <IosShareIcon className="h-4 w-4" /> : <Smartphone className="h-4 w-4" aria-hidden />}
         </div>
         <div className="min-w-0 space-y-2">
-          <p className="text-sm font-semibold">Instalar a Finzup</p>
-          {platform === 'android' ? (
-            <>
-              <p className="text-sm text-slate-600 dark:text-slate-400">Abra pela tela inicial, em tela cheia.</p>
-              <Button size="sm" onClick={() => void promptInstall()}>
-                <Download className="h-4 w-4" aria-hidden />
-                Instalar
-              </Button>
-            </>
-          ) : (
-            <IosSteps />
-          )}
+          <p className="text-sm font-semibold">{highlight ? 'Use a Finzup como app' : 'Instalar a Finzup'}</p>
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            {highlight ? 'Ícone na tela inicial, tela cheia e lançamento rápido.' : 'Abra pela tela inicial, em tela cheia.'}
+          </p>
+          <InstallButton platform={platform} size="sm" />
         </div>
       </div>
     </Card>

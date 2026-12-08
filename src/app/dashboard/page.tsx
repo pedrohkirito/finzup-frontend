@@ -50,6 +50,7 @@ export default function DashboardPage() {
           </>
         }
       />
+      <InstallAppBanner position="top" />
       <OnboardingChecklist />
       {methodVisible && <SettlementSessionCard monthId={selectedMonthId} />}
       <SummaryCards summary={summary} />
@@ -59,7 +60,7 @@ export default function DashboardPage() {
         <ScopeBreakdownCard breakdown={summary.scopeBreakdown} spaces={summary.spaceBreakdown} />
       )}
       <TipsStrip />
-      <InstallAppBanner />
+      <InstallAppBanner position="bottom" />
     </div>
   );
 }

@@ -77,3 +77,24 @@ export async function promptInstall() {
   notify();
   return outcome === 'accepted';
 }
+
+export type IosBrowser = 'safari' | 'chrome' | 'firefox' | 'edge' | 'in-app' | 'other';
+
+/** Em qual navegador do iOS a Finzup está aberta (cada um tem o "Compartilhar" num lugar). */
+export function getIosBrowser(): IosBrowser {
+  if (typeof navigator === 'undefined') return 'safari';
+  const ua = navigator.userAgent;
+  if (/FBAN|FBAV|Instagram|Line\/|WhatsApp|LinkedInApp|Twitter|TikTok|GSA\//i.test(ua)) return 'in-app';
+  if (/CriOS/i.test(ua)) return 'chrome';
+  if (/FxiOS/i.test(ua)) return 'firefox';
+  if (/EdgiOS/i.test(ua)) return 'edge';
+  if (/OPiOS|YaBrowser|DuckDuckGo|Brave/i.test(ua)) return 'other';
+  return 'safari';
+}
+
+/** iPad (inclusive o iPadOS que se apresenta como Mac): o Compartilhar fica no topo da tela. */
+export function isIpad() {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent;
+  return /iPad/.test(ua) || (ua.includes('Macintosh') && navigator.maxTouchPoints > 1);
+}
