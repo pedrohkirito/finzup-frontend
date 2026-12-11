@@ -31,6 +31,8 @@ interface ClosePreview {
     eatenBy: { categoryName: string; amount: number }[];
     locked: boolean;
   } | null;
+  /** O mês seguinte já foi planejado: fechar não copia nada para ele. */
+  nextMonthPlanned?: boolean;
 }
 
 export function CloseMonthBanner({
@@ -154,7 +156,13 @@ export function CloseMonthBanner({
               </Button>
             </div>
           )}
-          {preview && (
+          {preview?.nextMonthPlanned && (
+            <p className="rounded-md bg-slate-100 p-3 text-sm text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+              O mês seguinte já está planejado. Fechar só marca este mês como conferido: nada é copiado para o
+              próximo, e o que você ajustou ou apagou lá continua como está.
+            </p>
+          )}
+          {preview && !preview.nextMonthPlanned && (
             <ScrollArea className="max-h-64">
               <div className="space-y-3 text-sm">
               {preview.incomesToCarry.length > 0 && (
