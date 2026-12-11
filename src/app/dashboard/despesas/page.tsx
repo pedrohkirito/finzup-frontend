@@ -152,6 +152,22 @@ function canCancelFinancingEntry(entry: FinancingEntry, financing: Financing) {
   return entry.installmentNumber === paid || entry.installmentNumber === paid + 1;
 }
 
+/** Na edição, as parcelas pagas vêm dos meses fechados: o app conta, o usuário não digita. */
+function withoutPaid<T extends { installmentsPaid?: number }>(data: T): Omit<T, 'installmentsPaid'> {
+  const rest = { ...data };
+  delete rest.installmentsPaid;
+  return rest;
+}
+
+function PaidInstallmentsNote({ paid }: { paid: number }) {
+  return (
+    <p className="text-xs text-slate-500 dark:text-slate-400">
+      {paid === 1 ? '1 parcela paga' : `${paid} parcelas pagas`} até o último mês fechado. O app conta sozinho a cada
+      fechamento; para quitar parcelas antes, use antecipar.
+    </p>
+  );
+}
+
 export default function DespesasPage() {
   const { selectedMonthId } = useMonthStore();
   const { data: months } = useMonths();
@@ -1105,7 +1121,7 @@ export default function DespesasPage() {
             <DialogForm
               onSubmit={installmentForm.handleSubmit(async (data) => {
                 await api.patch(`/installment-plans/${editTarget.id}`, {
-                  ...data,
+                  ...withoutPaid(data),
                   budgetTemplateId: data.budgetTemplateId ?? null,
                   monthId: selectedMonthId,
                   applyTo,
@@ -1122,7 +1138,7 @@ export default function DespesasPage() {
               {amountEdited(installmentForm.watch('installmentAmount'), editStartAmount) && (
                 <ApplyToField value={applyTo} onChange={setApplyTo} />
               )}
-              <div className="space-y-2"><Label>Parcelas já pagas</Label><Input type="number" {...installmentForm.register('installmentsPaid')} /></div>
+              <PaidInstallmentsNote paid={Number(installmentForm.watch('installmentsPaid') ?? 0)} />
               <PaymentMethodField
                 methods={methods ?? []}
                 typeFilter="credit"
@@ -1181,7 +1197,7 @@ export default function DespesasPage() {
           {editTarget?.type === 'financing' && (
             <DialogForm
               onSubmit={financingForm.handleSubmit(async (data) => {
-                await api.patch(`/financings/${editTarget.id}`, data);
+                await api.patch(`/financings/${editTarget.id}`, withoutPaid(data));
                 invalidate();
                 setEditTarget(null);
               })}
@@ -1191,7 +1207,7 @@ export default function DespesasPage() {
               <div className="space-y-2"><Label>Nome</Label><Input {...financingForm.register('name')} /></div>
               <div className="space-y-2"><Label>Valor da parcela</Label><FormCurrencyInput control={financingForm.control} name="installmentAmount" placeholder="0,00" /></div>
               <div className="space-y-2"><Label>Total de parcelas</Label><Input type="number" {...financingForm.register('totalInstallments')} /></div>
-              <div className="space-y-2"><Label>Parcelas já pagas</Label><Input type="number" {...financingForm.register('installmentsPaid')} /></div>
+              <PaidInstallmentsNote paid={Number(financingForm.watch('installmentsPaid') ?? 0)} />
               <div className="space-y-2"><Label>Valor pago no adiantamento</Label><FormCurrencyInput control={financingForm.control} name="earlyPaymentAmount" placeholder="0,00" /></div>
               <PaymentMethodField
                 methods={methods ?? []}
