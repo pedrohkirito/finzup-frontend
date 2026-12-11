@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { ApplyToField, type ApplyTo } from '@/components/despesas/apply-to-field';
+import { existedInMonth } from '@/lib/year-month';
 import { useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
@@ -122,10 +124,21 @@ const financingSchema = z.object({
   ...entryExtrasFormShape,
 });
 
+/** O valor no formulário é diferente do que o mês tinha ao abrir a edição? */
+function amountEdited(value: unknown, start: number | null) {
+  if (start === null) return false;
+  const n = Number(value);
+  return Number.isFinite(n) && Math.round(n * 100) !== Math.round(start * 100);
+}
+
 type EditType = 'one_off' | 'fixed' | 'installment' | 'subscription' | 'financing';
 
-function canCancelFinancingEntry(entry: FinancingEntry, installmentsPaid: number) {
-  return entry.installmentNumber === installmentsPaid || entry.installmentNumber === installmentsPaid + 1;
+/** Só a parcela de número mais alto do financiamento pode ser cancelada, para não deixar buracos na numeração. */
+function canCancelFinancingEntry(entry: FinancingEntry, financing: Financing) {
+  const highest = Math.max(0, ...(financing.financingEntries ?? []).map((e) => e.installmentNumber));
+  if (entry.installmentNumber !== highest) return false;
+  const paid = financing.installmentsPaid;
+  return entry.installmentNumber === paid || entry.installmentNumber === paid + 1;
 }
 
 export default function DespesasPage() {
@@ -145,6 +158,9 @@ export default function DespesasPage() {
   const [expenseTab, setExpenseTab] = useState<ExpenseTab>(initialTab);
   const [dialog, setDialog] = useState<string | null>(null);
   const [editTarget, setEditTarget] = useState<{ type: EditType; id: string } | null>(null);
+  // Alcance da mudança de valor de assinatura/parcelamento e o valor que o mês tinha ao abrir a edição.
+  const [applyTo, setApplyTo] = useState<ApplyTo>('this_and_next');
+  const [editStartAmount, setEditStartAmount] = useState<number | null>(null);
 
   useEffect(() => {
     if (isExpenseTab(tabParam)) {
@@ -230,10 +246,14 @@ export default function DespesasPage() {
       });
     } else if (type === 'installment') {
       const p = item as InstallmentPlan;
+      const monthEntry = p.installmentEntries?.find((e) => e.financialMonthId === selectedMonthId);
+      const amount = Number(monthEntry?.amount ?? p.installmentAmount);
+      setApplyTo('this_and_next');
+      setEditStartAmount(amount);
       installmentForm.reset({
         name: p.name,
         totalInstallments: p.totalInstallments,
-        installmentAmount: Number(p.installmentAmount),
+        installmentAmount: amount,
         installmentsPaid: p.installmentsPaid,
         paymentMethodId: p.paymentMethod.id,
         budgetTemplateId: p.budgetTemplateId ?? null,
@@ -241,9 +261,13 @@ export default function DespesasPage() {
       });
     } else if (type === 'subscription') {
       const s = item as Subscription;
+      const monthEntry = s.subscriptionEntries?.find((e) => e.financialMonthId === selectedMonthId);
+      const amount = Number(monthEntry?.amount ?? s.amount);
+      setApplyTo('this_and_next');
+      setEditStartAmount(amount);
       subscriptionForm.reset({
         name: s.name,
-        amount: Number(s.amount),
+        amount,
         paymentMethodId: s.paymentMethod.id,
         budgetTemplateId: s.budgetTemplateId ?? null,
         ...extrasFormValues(s),
@@ -771,7 +795,12 @@ export default function DespesasPage() {
           )}
           {subscriptions && subscriptions.length > 0 && (
             <DatedEntryList
-              items={subscriptions}
+              items={subscriptions.filter(
+                (s) =>
+                  !selectedMonth ||
+                  s.subscriptionEntries?.some((e) => e.financialMonthId === selectedMonthId) ||
+                  existedInMonth(s.createdAt, selectedMonth.year, selectedMonth.month),
+              )}
               onReorder={(items) => reorder(['subscriptions'], '/subscriptions/reorder', items)}
             >
               {(s) => {
@@ -960,7 +989,7 @@ export default function DespesasPage() {
                       </summary>
                       <div className="mt-2 space-y-1">
                       {monthEntries.map((entry) => {
-                        const cancellable = isMonthOpen && canCancelFinancingEntry(entry, f.installmentsPaid);
+                        const cancellable = isMonthOpen && canCancelFinancingEntry(entry, f);
                         return (
                           <div key={entry.id} className="flex min-h-9 items-center justify-between gap-2">
                             <span className="min-w-0 truncate">
@@ -1057,6 +1086,8 @@ export default function DespesasPage() {
                 await api.patch(`/installment-plans/${editTarget.id}`, {
                   ...data,
                   budgetTemplateId: data.budgetTemplateId ?? null,
+                  monthId: selectedMonthId,
+                  applyTo,
                 });
                 invalidate();
                 setEditTarget(null);
@@ -1067,6 +1098,9 @@ export default function DespesasPage() {
               <div className="space-y-2"><Label>Nome</Label><Input {...installmentForm.register('name')} /></div>
               <div className="space-y-2"><Label>Total de parcelas</Label><Input type="number" {...installmentForm.register('totalInstallments')} /></div>
               <div className="space-y-2"><Label>Valor da parcela</Label><FormCurrencyInput control={installmentForm.control} name="installmentAmount" placeholder="0,00" /></div>
+              {amountEdited(installmentForm.watch('installmentAmount'), editStartAmount) && (
+                <ApplyToField value={applyTo} onChange={setApplyTo} />
+              )}
               <div className="space-y-2"><Label>Parcelas já pagas</Label><Input type="number" {...installmentForm.register('installmentsPaid')} /></div>
               <PaymentMethodField
                 methods={methods ?? []}
@@ -1093,6 +1127,8 @@ export default function DespesasPage() {
                 await api.patch(`/subscriptions/${editTarget.id}`, {
                   ...data,
                   budgetTemplateId: data.budgetTemplateId ?? null,
+                  monthId: selectedMonthId,
+                  applyTo,
                 });
                 invalidate();
                 setEditTarget(null);
@@ -1102,6 +1138,9 @@ export default function DespesasPage() {
 
               <div className="space-y-2"><Label>Nome</Label><Input {...subscriptionForm.register('name')} /></div>
               <div className="space-y-2"><Label>Valor mensal</Label><FormCurrencyInput control={subscriptionForm.control} name="amount" placeholder="0,00" /></div>
+              {amountEdited(subscriptionForm.watch('amount'), editStartAmount) && (
+                <ApplyToField value={applyTo} onChange={setApplyTo} />
+              )}
               <PaymentMethodField
                 methods={methods ?? []}
                 value={subscriptionForm.watch('paymentMethodId')}

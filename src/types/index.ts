@@ -534,6 +534,7 @@ export interface Subscription extends EntryExtras {
   budgetTemplate?: BudgetTemplate | null;
   paymentMethod: PaymentMethod;
   subscriptionEntries?: SubscriptionEntry[];
+  createdAt?: string;
 }
 
 export interface FinancingEntry {
