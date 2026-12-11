@@ -133,9 +133,20 @@ function amountEdited(value: unknown, start: number | null) {
 
 type EditType = 'one_off' | 'fixed' | 'installment' | 'subscription' | 'financing';
 
-/** Só a parcela de número mais alto do financiamento pode ser cancelada, para não deixar buracos na numeração. */
+/**
+ * Qual parcela do financiamento pode ser cancelada.
+ * Com série (financiamentos novos ou migrados), adiantar quita as últimas: só a antecipação mais recente
+ * (a de menor número entre as antecipadas) pode ser desfeita, e a parcela regular do mês só depois das
+ * antecipações daquele mês. Sem série, vale a regra antiga: só a parcela de número mais alto.
+ */
 function canCancelFinancingEntry(entry: FinancingEntry, financing: Financing) {
-  const highest = Math.max(0, ...(financing.financingEntries ?? []).map((e) => e.installmentNumber));
+  const entries = financing.financingEntries ?? [];
+  if (financing.seriesStartYear) {
+    const effectiveTotal = financing.totalInstallments - (financing.anticipatedInstallments ?? 0);
+    if (entry.installmentNumber > effectiveTotal) return entry.installmentNumber === effectiveTotal + 1;
+    return !entries.some((e) => e.financialMonthId === entry.financialMonthId && e.installmentNumber > effectiveTotal);
+  }
+  const highest = Math.max(0, ...entries.map((e) => e.installmentNumber));
   if (entry.installmentNumber !== highest) return false;
   const paid = financing.installmentsPaid;
   return entry.installmentNumber === paid || entry.installmentNumber === paid + 1;
@@ -969,7 +980,7 @@ export default function DespesasPage() {
                     />
                   }
                 >
-                  {f.active && f.installmentsPaid < f.totalInstallments && selectedMonthId && isMonthOpen && (
+                  {f.active && f.installmentsPaid < f.totalInstallments - (f.anticipatedInstallments ?? 0) && selectedMonthId && isMonthOpen && (
                     <Button
                       size="sm"
                       variant="outline"
@@ -979,7 +990,7 @@ export default function DespesasPage() {
                         invalidate();
                       }}
                     >
-                      Adiantar 1 parcela
+                      {f.seriesStartYear ? 'Antecipar a última parcela' : 'Adiantar 1 parcela'}
                     </Button>
                   )}
                   {monthEntries.length > 0 && (
@@ -994,7 +1005,11 @@ export default function DespesasPage() {
                           <div key={entry.id} className="flex min-h-9 items-center justify-between gap-2">
                             <span className="min-w-0 truncate">
                               Parcela {entry.installmentNumber} — {formatCurrency(Number(entry.amount))}
-                              {entry.discountApplied && <span className="ml-1">adiantamento</span>}
+                              {f.seriesStartYear && entry.installmentNumber > f.totalInstallments - (f.anticipatedInstallments ?? 0) ? (
+                                <span className="ml-1">antecipada</span>
+                              ) : (
+                                entry.discountApplied && <span className="ml-1">adiantamento</span>
+                              )}
                             </span>
                             {cancellable && (
                               <Button

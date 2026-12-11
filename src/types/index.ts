@@ -556,6 +556,11 @@ export interface Financing extends EntryExtras {
   active: boolean;
   paymentMethod: PaymentMethod;
   financingEntries?: FinancingEntry[];
+  /** Mês da parcela 1; null em financiamentos antigos ainda não migrados. */
+  seriesStartYear?: number | null;
+  seriesStartMonth?: number | null;
+  /** Parcelas finais quitadas por antecipação. */
+  anticipatedInstallments?: number;
 }
 
 export interface InvestmentEntry extends EntryExtras {
