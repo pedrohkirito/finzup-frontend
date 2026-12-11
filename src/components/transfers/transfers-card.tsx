@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { ApplyToField, type ApplyTo } from '@/components/despesas/apply-to-field';
 import { useForm, useWatch, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -303,6 +305,9 @@ export function TransfersCard({ monthId, isMonthOpen }: { monthId: string; isMon
   const spaceName = (id: string | undefined, scope: FinanceScope) =>
     (id && spacesData?.spaces.find((s) => s.id === id)?.name) || SCOPE_SHORT[scope];
   const [editing, setEditing] = useState<TransferEntry | 'new' | null>(null);
+  // Alcance da edição de transferência recorrente.
+  const [applyTo, setApplyTo] = useState<ApplyTo>('this_and_next');
+  const queryClient = useQueryClient();
   const form = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: EMPTY });
 
   const openForm = (target: TransferEntry | 'new') => {
@@ -395,11 +400,14 @@ export function TransfersCard({ monthId, isMonthOpen }: { monthId: string; isMon
         )}
       </CardContent>
 
-      <Dialog open={editing !== null} onOpenChange={(o) => !o && setEditing(null)}>
+      <Dialog open={editing !== null} onOpenChange={(o) => { if (!o) { setEditing(null); setApplyTo('this_and_next'); } }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{editing === 'new' ? 'Nova transferência' : 'Editar transferência'}</DialogTitle>
           </DialogHeader>
+          {editing !== null && editing !== 'new' && editing.carryForward && (
+            <ApplyToField label="Aplicar a mudança a" value={applyTo} onChange={setApplyTo} />
+          )}
           {editing !== null && (
             <TransferForm
               spaces={spaces}
@@ -430,10 +438,13 @@ export function TransfersCard({ monthId, isMonthOpen }: { monthId: string; isMon
                   await optimistic.patch(
                     editing.id,
                     { ...payload, amount: payload.amount },
-                    () => api.patch<TransferEntry>(`/months/${monthId}/transfers/${editing.id}`, payload),
+                    () => api.patch<TransferEntry>(`/months/${monthId}/transfers/${editing.id}`, editing.carryForward ? { ...payload, applyTo } : payload),
                   );
+                  // A mudança também valeu em outros meses: recarrega as transferências deles.
+                  if (editing.carryForward && applyTo !== 'this') void queryClient.invalidateQueries({ queryKey: ['months'] });
                 }
                 setEditing(null);
+                setApplyTo('this_and_next');
               }}
             />
           )}

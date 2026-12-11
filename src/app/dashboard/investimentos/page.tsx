@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { ApplyToField, type ApplyTo } from '@/components/despesas/apply-to-field';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
@@ -73,6 +74,8 @@ function InvestmentAportesTab() {
   const isMonthOpen = selectedMonth?.status === 'open';
   const [open, setOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<InvestmentEntry | null>(null);
+  // Alcance da edição de aporte recorrente.
+  const [applyTo, setApplyTo] = useState<ApplyTo>('this_and_next');
   const queryClient = useQueryClient();
   const reorder = useReorder();
   const investmentsKey = ['investments', selectedMonthId] as const;
@@ -295,7 +298,7 @@ function InvestmentAportesTab() {
         </DatedEntryList>
       )}
 
-      <Dialog open={!!editTarget} onOpenChange={(isOpen) => !isOpen && setEditTarget(null)}>
+      <Dialog open={!!editTarget} onOpenChange={(isOpen) => { if (!isOpen) { setEditTarget(null); setApplyTo('this_and_next'); } }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Editar aporte</DialogTitle>
@@ -304,14 +307,20 @@ function InvestmentAportesTab() {
             <form
               onSubmit={editForm.handleSubmit(async (data) => {
                 const id = editTarget.id;
+                const scoped = !!editTarget.carryForward && applyTo !== 'this';
                 await optimistic.patch(id, { ...data, amount: data.amount }, () =>
-                  api.patch<InvestmentEntry>(`/months/${selectedMonthId}/investments/${id}`, data),
+                  api.patch<InvestmentEntry>(`/months/${selectedMonthId}/investments/${id}`, editTarget.carryForward ? { ...data, applyTo } : data),
                 );
+                if (scoped) void queryClient.invalidateQueries({ queryKey: ['investments'] });
                 setEditTarget(null);
+                setApplyTo('this_and_next');
               })}
               className="space-y-4"
             >
               {renderEntryFields(editForm)}
+              {editTarget.carryForward && (
+                <ApplyToField label="Aplicar a mudança a" value={applyTo} onChange={setApplyTo} />
+              )}
               <Button type="submit" className="w-full">
                 Salvar alterações
               </Button>

@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { ApplyToField, type ApplyTo } from '@/components/despesas/apply-to-field';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -104,6 +105,9 @@ export default function DoacoesPage() {
   const isMonthOpen = selectedMonth?.status === 'open';
   const [open, setOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<DonationEntry | null>(null);
+  // Alcance da edição de doação recorrente.
+  const [applyTo, setApplyTo] = useState<ApplyTo>('this_and_next');
+  const queryClient = useQueryClient();
   const reorder = useReorder();
   const listKey = ['donations', selectedMonthId] as const;
   const optimistic = useOptimisticList<DonationEntry>(listKey);
@@ -249,9 +253,12 @@ export default function DoacoesPage() {
         </DatedEntryList>
       )}
 
-      <Dialog open={!!editTarget} onOpenChange={(open) => !open && setEditTarget(null)}>
+      <Dialog open={!!editTarget} onOpenChange={(open) => { if (!open) { setEditTarget(null); setApplyTo('this_and_next'); } }}>
         <DialogContent>
           <DialogHeader><DialogTitle>Editar doação</DialogTitle></DialogHeader>
+          {editTarget && editTarget.carryForward && (
+            <ApplyToField label="Aplicar a mudança a" value={applyTo} onChange={setApplyTo} />
+          )}
           {editTarget && (
             <DonationForm
               form={editForm}
@@ -260,10 +267,13 @@ export default function DoacoesPage() {
               onSubmit={async (data) => {
                 const id = editTarget.id;
                 const payload = { ...data, budgetTemplateId: data.budgetTemplateId ?? null };
+                const scoped = !!editTarget.carryForward && applyTo !== 'this';
                 await optimistic.patch(id, { ...payload, amount: data.amount }, () =>
-                  api.patch<DonationEntry>(`/months/${selectedMonthId}/donations/${id}`, payload),
+                  api.patch<DonationEntry>(`/months/${selectedMonthId}/donations/${id}`, editTarget.carryForward ? { ...payload, applyTo } : payload),
                 );
+                if (scoped) void queryClient.invalidateQueries({ queryKey: ['donations'] });
                 setEditTarget(null);
+                setApplyTo('this_and_next');
               }}
             />
           )}

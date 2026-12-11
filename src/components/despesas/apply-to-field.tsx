@@ -13,18 +13,26 @@ const OPTIONS: { value: ApplyTo; label: string }[] = [
 ];
 
 const HINTS: Record<ApplyTo, string> = {
-  this: 'Muda só o valor deste mês. Os outros meses continuam como estão.',
-  this_and_next: 'Muda o valor deste mês e dos próximos. Os meses anteriores continuam como estão.',
-  all: 'Muda o valor em todos os meses, inclusive nos anteriores e nos já fechados.',
+  this: 'Muda só este mês. Os outros meses continuam como estão.',
+  this_and_next: 'Muda este mês e os próximos. Os meses anteriores continuam como estão.',
+  all: 'Muda todos os meses, inclusive os anteriores e os já fechados.',
 };
 
-/** Escolha de onde o novo valor vale. Aparece quando o valor do item foi alterado na edição. */
-export function ApplyToField({ value, onChange }: { value: ApplyTo; onChange: (value: ApplyTo) => void }) {
+/** Escolha de em quais meses a edição de um item recorrente vale. */
+export function ApplyToField({
+  value,
+  onChange,
+  label = 'Aplicar o novo valor a',
+}: {
+  value: ApplyTo;
+  onChange: (value: ApplyTo) => void;
+  label?: string;
+}) {
   return (
     <div className="space-y-2">
-      <Label>Aplicar o novo valor a</Label>
+      <Label>{label}</Label>
       <SegmentedControl
-        ariaLabel="Aplicar o novo valor a"
+        ariaLabel={label}
         options={OPTIONS}
         value={value}
         onChange={onChange}

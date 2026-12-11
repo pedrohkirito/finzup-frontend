@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { ApplyToField, type ApplyTo } from '@/components/despesas/apply-to-field';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -104,6 +105,9 @@ export default function ReceitasPage() {
     setManualOpen(next);
   };
   const [editTarget, setEditTarget] = useState<IncomeEntry | null>(null);
+  // Alcance da edição de receita recorrente.
+  const [applyTo, setApplyTo] = useState<ApplyTo>('this_and_next');
+  const queryClient = useQueryClient();
   const reorder = useReorder();
   const incomesKey = ['incomes', selectedMonthId] as const;
   const optimistic = useOptimisticList<IncomeEntry>(incomesKey);
@@ -251,21 +255,29 @@ export default function ReceitasPage() {
       ) : null}
 
       {/* Dialog de edição */}
-      <Dialog open={!!editTarget} onOpenChange={(isOpen) => !isOpen && setEditTarget(null)}>
+      <Dialog open={!!editTarget} onOpenChange={(isOpen) => { if (!isOpen) { setEditTarget(null); setApplyTo('this_and_next'); } }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Editar receita</DialogTitle>
           </DialogHeader>
+          {editTarget && editTarget.carryForward && (
+            <ApplyToField label="Aplicar a mudança a" value={applyTo} onChange={setApplyTo} />
+          )}
           {editTarget && (
             <IncomeForm
               form={editForm}
               submitLabel="Salvar"
               onSubmit={async (data) => {
                 const id = editTarget.id;
+                const scoped = editTarget.carryForward && applyTo !== 'this';
+                const payload = editTarget.carryForward ? { ...data, applyTo } : data;
                 await optimistic.patch(id, { ...data, amount: data.amount }, () =>
-                  api.patch<IncomeEntry>(`/months/${selectedMonthId}/incomes/${id}`, data),
+                  api.patch<IncomeEntry>(`/months/${selectedMonthId}/incomes/${id}`, payload),
                 );
+                // A mudança também valeu em outros meses: recarrega as listas deles.
+                if (scoped) void queryClient.invalidateQueries({ queryKey: ['incomes'] });
                 setEditTarget(null);
+                setApplyTo('this_and_next');
               }}
             />
           )}

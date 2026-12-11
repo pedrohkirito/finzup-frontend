@@ -248,9 +248,12 @@ export default function DespesasPage() {
       });
     } else if (type === 'fixed') {
       const t = item as FixedExpenseTemplate;
+      // O valor vem da conta deste mês (pode ter sido ajustada só nele); sem conta, o valor do modelo.
+      const monthEntry = fixedEntries?.find((e) => e.templateId === t.id);
+      setApplyTo('this_and_next');
       fixedTemplateForm.reset({
         name: t.name,
-        defaultAmount: Number(t.defaultAmount),
+        defaultAmount: Number(monthEntry?.amount ?? t.defaultAmount),
         paymentMethodId: t.paymentMethodId ?? defaultMethod,
         budgetTemplateId: t.budgetTemplateId ?? null,
         ...extrasFormValues(t),
@@ -1070,6 +1073,8 @@ export default function DespesasPage() {
                   ...data,
                   paymentMethodId: data.paymentMethodId || defaultMethod,
                   budgetTemplateId: data.budgetTemplateId ?? null,
+                  monthId: selectedMonthId,
+                  applyTo,
                 });
                 invalidate();
                 setEditTarget(null);
@@ -1078,7 +1083,8 @@ export default function DespesasPage() {
               >
 
               <div className="space-y-2"><Label>Nome</Label><Input {...fixedTemplateForm.register('name')} /></div>
-              <div className="space-y-2"><Label>Valor padrão (R$)</Label><FormCurrencyInput control={fixedTemplateForm.control} name="defaultAmount" placeholder="0,00" /></div>
+              <div className="space-y-2"><Label>Valor (R$)</Label><FormCurrencyInput control={fixedTemplateForm.control} name="defaultAmount" placeholder="0,00" /></div>
+              <ApplyToField label="Aplicar a mudança a" value={applyTo} onChange={setApplyTo} />
               <PaymentMethodField
                 methods={methods ?? []}
                 value={fixedTemplateForm.watch('paymentMethodId') || defaultMethod}
