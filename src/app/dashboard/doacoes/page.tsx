@@ -7,7 +7,7 @@ import { useForm, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { api } from '@/lib/api';
-import { useMonthStore, useMonths } from '@/hooks/use-month';
+import { useMonthStore, useMonths, useIsMonthEditable } from '@/hooks/use-month';
 import { useOptimisticList } from '@/hooks/use-optimistic-list';
 import { useReorder } from '@/hooks/use-reorder';
 import { financeTones } from '@/lib/finance-tones';
@@ -102,7 +102,7 @@ export default function DoacoesPage() {
   const { selectedMonthId } = useMonthStore();
   const { data: months } = useMonths();
   const selectedMonth = months?.find((m) => m.id === selectedMonthId);
-  const isMonthOpen = selectedMonth?.status === 'open';
+  const isMonthOpen = useIsMonthEditable(selectedMonth);
   const [open, setOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<DonationEntry | null>(null);
   // Alcance da edição de doação recorrente.

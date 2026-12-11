@@ -10,7 +10,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { api } from '@/lib/api';
 import { invalidateQueriesLater, runOptimisticQuery } from '@/lib/optimistic-cache';
-import { useMonthStore, useMonths } from '@/hooks/use-month';
+import { useMonthStore, useMonths, useIsMonthEditable } from '@/hooks/use-month';
 import { useReorder } from '@/hooks/use-reorder';
 import { expenseAmountTone, financeTones } from '@/lib/finance-tones';
 import { Button } from '@/components/ui/button';
@@ -156,7 +156,7 @@ export default function DespesasPage() {
   const { selectedMonthId } = useMonthStore();
   const { data: months } = useMonths();
   const selectedMonth = months?.find((m) => m.id === selectedMonthId);
-  const isMonthOpen = selectedMonth?.status === 'open';
+  const isMonthOpen = useIsMonthEditable(selectedMonth);
   const queryClient = useQueryClient();
   const reorder = useReorder();
   const searchParams = useSearchParams();

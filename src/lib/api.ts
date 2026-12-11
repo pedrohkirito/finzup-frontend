@@ -1,4 +1,5 @@
 import { spaceHeader } from './space-store';
+import { editClosedMonthHeader } from './edit-closed-month';
 import { rememberPendingLaunch } from './pending-launch';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
@@ -91,6 +92,7 @@ async function request<T>(path: string, options: InternalRequestInit = {}): Prom
     headers: {
       'Content-Type': 'application/json',
       ...spaceHeader(),
+      ...editClosedMonthHeader(),
       ...fetchOptions.headers,
     },
   });

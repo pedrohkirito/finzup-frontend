@@ -82,7 +82,7 @@ function Breakdown({ flow, showScope }: { flow: CashFlow; showScope: boolean }) 
 }
 
 export default function FluxoDeCaixaPage() {
-  const { selectedMonthId } = useMonthStore();
+  const { selectedMonthId, unlockedClosedMonthId } = useMonthStore();
   const [scope] = useScopeFilter();
   const scopeLabel = useScopeLabel();
   const businessEnabled = useBusinessEnabled();
@@ -287,7 +287,7 @@ export default function FluxoDeCaixaPage() {
         </>
       )}
 
-      {businessEnabled && <TransfersCard monthId={flow.monthId} isMonthOpen={flow.status === 'open'} />}
+      {businessEnabled && <TransfersCard monthId={flow.monthId} isMonthOpen={flow.status === 'open' || flow.monthId === unlockedClosedMonthId} />}
 
       <PayBillDialog
         open={payBill != null}

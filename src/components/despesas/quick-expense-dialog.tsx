@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { api } from '@/lib/api';
 import { invalidateQueriesLater } from '@/lib/optimistic-cache';
-import { useMonthStore, useMonths } from '@/hooks/use-month';
+import { useMonthStore, useMonths, useIsMonthEditable } from '@/hooks/use-month';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { OneOffExpenseForm, oneOffExpenseSchema, type OneOffExpenseInput, type OneOffExpenseValues } from '@/components/despesas/one-off-expense-form';
@@ -45,7 +45,7 @@ function QuickExpenseDialog({ open, onOpenChange }: { open: boolean; onOpenChang
   const { data: months } = useMonths();
   const queryClient = useQueryClient();
   const month = months?.find((item) => item.id === selectedMonthId);
-  const isMonthOpen = month?.status === 'open';
+  const isMonthOpen = useIsMonthEditable(month);
 
   const { data: methods } = useQuery({
     queryKey: ['payment-methods'],
@@ -71,7 +71,7 @@ function QuickExpenseDialog({ open, onOpenChange }: { open: boolean; onOpenChang
           <DialogBodySkeleton rows={3} />
         ) : !isMonthOpen ? (
           <div className="space-y-3 text-sm text-slate-500">
-            <p>Este mês está fechado. Reabra o mês no Resumo (menu ⋯) ou escolha outro mês no topo para lançar.</p>
+            <p>Este mês está fechado. Use “Editar mesmo assim” no aviso do topo da tela, reabra o mês no Resumo (menu ⋯) ou escolha outro mês para lançar.</p>
             <Button variant="outline" className="w-full" onClick={() => onOpenChange(false)}>
               Entendi
             </Button>

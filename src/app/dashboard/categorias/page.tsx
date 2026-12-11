@@ -23,7 +23,7 @@ import { SpendingOverview } from '@/components/categories/spending-overview';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useIncomePlan, usePlanIncome } from '@/hooks/use-income-plan';
-import { useMonthStore, useMonths } from '@/hooks/use-month';
+import { useMonthStore, useMonths, useIsMonthEditable } from '@/hooks/use-month';
 import { useActiveSpaces, useEffectiveSpace } from '@/hooks/use-spaces';
 import {
   useAddDefaultCategories,
@@ -591,7 +591,7 @@ function CategoriasContent() {
   const activeScope: FinanceScope = space?.kind ?? 'personal';
   const { selectedMonthId } = useMonthStore();
   const { data: months } = useMonths();
-  const isMonthOpen = months?.find((m) => m.id === selectedMonthId)?.status === 'open';
+  const isMonthOpen = useIsMonthEditable(months?.find((m) => m.id === selectedMonthId));
   const { data, isPending } = useCategories({ spaceId: space?.id, includeArchived: true, enabled: !!space });
   const { data: budgets } = useQuery({
     queryKey: ['budgets', selectedMonthId, space?.id ?? 'all'],

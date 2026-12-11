@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { api } from '@/lib/api';
 import { useOptimisticList } from '@/hooks/use-optimistic-list';
 import { useReorder } from '@/hooks/use-reorder';
-import { useMonthStore, useMonths } from '@/hooks/use-month';
+import { useMonthStore, useMonths, useIsMonthEditable } from '@/hooks/use-month';
 import { invalidateQueriesLater, runOptimisticQuery } from '@/lib/optimistic-cache';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -71,7 +71,7 @@ function InvestmentAportesTab() {
   const { selectedMonthId } = useMonthStore();
   const { data: months } = useMonths();
   const selectedMonth = months?.find((m) => m.id === selectedMonthId);
-  const isMonthOpen = selectedMonth?.status === 'open';
+  const isMonthOpen = useIsMonthEditable(selectedMonth);
   const [open, setOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<InvestmentEntry | null>(null);
   // Alcance da edição de aporte recorrente.

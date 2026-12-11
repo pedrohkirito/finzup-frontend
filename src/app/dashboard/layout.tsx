@@ -12,6 +12,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { ApiError } from '@/lib/api';
 import { TrialBanner } from '@/components/billing/trial-banner';
 import { CloseMonthControl } from '@/components/dashboard/close-month-banner';
+import { ClosedMonthEditBanner } from '@/components/dashboard/closed-month-edit-banner';
 import { AssistantHeaderButton } from '@/components/assistant/assistant-header-button';
 import { AssistantProvider } from '@/providers/assistant-provider';
 import { QuickAddProvider } from '@/components/despesas/quick-expense-dialog';
@@ -96,6 +97,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </header>
           <main className="min-h-0 flex-1 overflow-x-clip md:overflow-hidden">
             <ScrollArea className="h-full bg-transparent p-4 pb-mobile-nav md:p-8 md:pb-8">
+              <ClosedMonthEditBanner />
               {children}
             </ScrollArea>
           </main>
