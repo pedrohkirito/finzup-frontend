@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CreditCard } from 'lucide-react';
+import { ChevronDown, CreditCard } from 'lucide-react';
 import { api } from '@/lib/api';
 import { cn, formatCurrency } from '@/lib/utils';
 import { dayMonthLabel } from '@/lib/card-bills';
@@ -42,16 +42,7 @@ function openBillMovement(bill: CardBill): CashFlowMovement {
 function BillDates({ bill }: { bill: CardBill }) {
   const closing = dayMonthLabel(bill.closingDate);
   const due = dayMonthLabel(bill.dueDate);
-  if (!closing) {
-    return (
-      <span>
-        Sem fechamento cadastrado: a fatura junta o que foi lançado no mês{due ? ` · vence ${due}` : ''}.{' '}
-        <Link href="/dashboard/configuracoes" className="underline underline-offset-2">
-          Cadastrar fechamento
-        </Link>
-      </span>
-    );
-  }
+  if (!closing) return <span>Sem fechamento cadastrado{due ? ` · vence ${due}` : ''}</span>;
   return (
     <span>
       Fecha {closing}
@@ -62,9 +53,20 @@ function BillDates({ bill }: { bill: CardBill }) {
 
 function BillCard({ bill, onPay, canPay }: { bill: CardBill; onPay: () => void; canPay: boolean }) {
   const status = STATUS[bill.status];
+  // Começa fechado: a linha mostra só o resumo; abrir mostra as compras e o pagamento.
+  const [expanded, setExpanded] = useState(false);
+  const count = bill.items.length;
+  const detailsId = `card-bill-${bill.card.id}`;
   return (
     <section className="space-y-2">
-      <div className="flex flex-wrap items-start justify-between gap-2 px-1">
+      <div className="flex items-start gap-2 px-1">
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
+          aria-controls={detailsId}
+          className="flex min-h-11 min-w-0 flex-1 items-start gap-2 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+        >
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <CreditCard className="h-4 w-4 shrink-0 text-brand-700 dark:text-brand-300" aria-hidden />
@@ -73,9 +75,10 @@ function BillCard({ bill, onPay, canPay }: { bill: CardBill; onPay: () => void; 
           </div>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
             <BillDates bill={bill} />
+            {` · ${count} ${count === 1 ? 'compra' : 'compras'}`}
           </p>
         </div>
-        <div className="text-right">
+        <div className="ml-auto text-right">
           <p className="text-base font-semibold tabular-nums text-brand-700 dark:text-brand-300">{formatCurrency(bill.total)}</p>
           {bill.paidTotal > 0 && bill.openTotal > 0 && (
             <p className="text-xs tabular-nums text-slate-500 dark:text-slate-400">
@@ -83,8 +86,23 @@ function BillCard({ bill, onPay, canPay }: { bill: CardBill; onPay: () => void; 
             </p>
           )}
         </div>
+          <ChevronDown
+            aria-hidden
+            className={cn('mt-1 h-4 w-4 shrink-0 text-slate-400 transition-transform', expanded && 'rotate-180')}
+          />
+        </button>
       </div>
 
+      {expanded && (
+      <div id={detailsId} className="space-y-2">
+      {!bill.closingDate && (
+        <p className="px-1 text-xs text-slate-500 dark:text-slate-400">
+          Sem fechamento, a fatura junta o que foi lançado no mês.{' '}
+          <Link href="/dashboard/configuracoes" className="underline underline-offset-2">
+            Cadastrar fechamento
+          </Link>
+        </p>
+      )}
       {bill.items.length === 0 ? (
         <EmptyEntries message="Nenhuma compra nesta fatura." />
       ) : (
@@ -113,6 +131,8 @@ function BillCard({ bill, onPay, canPay }: { bill: CardBill; onPay: () => void; 
             Marcar fatura como paga
           </Button>
         </div>
+      )}
+      </div>
       )}
     </section>
   );
