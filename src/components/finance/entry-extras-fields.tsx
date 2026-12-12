@@ -71,6 +71,7 @@ export function EntryExtrasFields({
   showScope,
   layout = 'collapsed',
   month,
+  hideDay = false,
 }: {
   form: FormWithExtras;
   /** Itens que repetem todo mês: o dia vira "dia do mês em que vence/entra". */
@@ -80,6 +81,8 @@ export function EntryExtrasFields({
   layout?: 'collapsed' | 'inline';
   /** Mês do lançamento: com ele, o dia avulso aparece como data ("08/12 · ter"). */
   month?: { year: number; month: number };
+  /** Esconde o dia quando ele vem de outro campo (ex.: a data da compra do parcelamento). */
+  hideDay?: boolean;
 }) {
   const f = form as unknown as UseFormReturn<EntryExtrasFormValues>;
   const [watchedDay, watchedScope, watchedAccount, watchedSpace] = useWatch({
@@ -118,7 +121,7 @@ export function EntryExtrasFields({
   });
 
   const summary = [
-    day ? (recurring ? `todo dia ${day}` : `dia ${day}`) : null,
+    day && !hideDay ? (recurring ? `todo dia ${day}` : `dia ${day}`) : null,
     account?.name ?? null,
   ].filter(Boolean);
   // Pessoal é o padrão: o espaço só entra no resumo quando já há outro detalhe ou quando é empresa.
@@ -129,6 +132,7 @@ export function EntryExtrasFields({
   const fields = (
     <>
       <div className="grid gap-4 sm:grid-cols-2">
+        {!hideDay && (
         <div className="space-y-2">
           <Label>{dayLabel}</Label>
           <Select value={day ? String(day) : 'none'} onValueChange={(v) => setDay(v === 'none' ? null : Number(v))}>
@@ -145,6 +149,7 @@ export function EntryExtrasFields({
             </SelectContent>
           </Select>
         </div>
+        )}
 
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">

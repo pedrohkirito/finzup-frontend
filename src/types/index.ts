@@ -516,6 +516,11 @@ export interface InstallmentPlan extends EntryExtras {
   paymentMethod: PaymentMethod;
   installmentEntries?: InstallmentEntry[];
   anticipations?: InstallmentAnticipation[];
+  /** Mês da parcela 1 (null em séries antigas não migradas). */
+  seriesStartYear?: number | null;
+  seriesStartMonth?: number | null;
+  /** Data da compra (AAAA-MM-DD): início da série + dia. Null nos antigos sem dia. */
+  purchaseDate?: string | null;
 }
 
 export interface SubscriptionEntry {

@@ -3,9 +3,12 @@
 import { useState, useEffect } from 'react';
 import { ApplyToField, type ApplyTo } from '@/components/despesas/apply-to-field';
 import { existedInMonth } from '@/lib/year-month';
+import { defaultPurchaseDate, monthShortLabel, purchasePreview } from '@/lib/card-bills';
+import { todayInSaoPaulo } from '@/lib/today-sp';
+import { PurchaseDateField } from '@/components/despesas/purchase-date-field';
 import { useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { api } from '@/lib/api';
@@ -90,6 +93,8 @@ const installmentSchema = z
     installmentAmount: z.coerce.number().positive().optional(),
     totalAmount: z.coerce.number().positive().optional(),
     installmentsPaid: z.coerce.number().int().min(0).default(0),
+    /** Data da compra (AAAA-MM-DD): o app calcula a parcela do mês e as faturas. */
+    purchaseDate: z.string().optional().nullable(),
     paymentMethodId: z.string().uuid(),
     budgetTemplateId: z.string().uuid().optional().nullable(),
     ...entryExtrasFormShape,
@@ -246,6 +251,22 @@ export default function DespesasPage() {
   const expenseForm = useForm<OneOffExpenseInput, unknown, OneOffExpenseValues>({ resolver: zodResolver(oneOffExpenseSchema) });
   const fixedTemplateForm = useForm({ resolver: zodResolver(fixedTemplateSchema) });
   const installmentForm = useForm({ resolver: zodResolver(installmentSchema), defaultValues: { installmentsPaid: 0 } });
+  const [watchedInstallmentMethod, watchedPurchaseDate, watchedInstallmentTotal] = useWatch({
+    control: installmentForm.control,
+    name: ['paymentMethodId', 'purchaseDate', 'totalInstallments'],
+  });
+  const installmentCard = methods?.find((m) => m.id === watchedInstallmentMethod) ?? null;
+  const editedInstallment = editTarget?.type === 'installment' ? installments?.find((p) => p.id === editTarget.id) : undefined;
+  const installmentPreview = selectedMonth
+    ? purchasePreview({
+        purchaseDate: watchedPurchaseDate,
+        totalInstallments: Number(watchedInstallmentTotal ?? 0) - (editedInstallment?.anticipatedInstallments ?? 0),
+        screenMonth: selectedMonth,
+        card: installmentCard,
+      })
+    : null;
+  // Sem data (ou data incompleta) o backend é quem responde; só bloqueia a prévia que já sabe que vai ser recusada.
+  const installmentPreviewOk = !installmentPreview || installmentPreview.ok;
   const subscriptionForm = useForm({ resolver: zodResolver(subscriptionSchema) });
   const financingForm = useForm({ resolver: zodResolver(financingSchema), defaultValues: { installmentsPaid: 0, earlyPaymentAmount: 0 } });
 
@@ -285,6 +306,7 @@ export default function DespesasPage() {
         totalInstallments: p.totalInstallments,
         installmentAmount: amount,
         installmentsPaid: p.installmentsPaid,
+        purchaseDate: p.purchaseDate ?? '',
         paymentMethodId: p.paymentMethod.id,
         budgetTemplateId: p.budgetTemplateId ?? null,
         ...extrasFormValues(p),
@@ -627,7 +649,13 @@ export default function DespesasPage() {
 
         <TabsContent value="parceladas" className="space-y-4 pt-4 sm:pt-5">
           {isMonthOpen && (
-          <Dialog open={dialog === 'installment'} onOpenChange={(o) => setDialog(o ? 'installment' : null)}>
+          <Dialog
+            open={dialog === 'installment'}
+            onOpenChange={(o) => {
+              if (o && selectedMonth) installmentForm.setValue('purchaseDate', defaultPurchaseDate(selectedMonth, todayInSaoPaulo()));
+              setDialog(o ? 'installment' : null);
+            }}
+          >
             <DialogTrigger asChild>
               <Button><Plus className="h-4 w-4" /> Novo parcelamento</Button>
             </DialogTrigger>
@@ -635,8 +663,11 @@ export default function DespesasPage() {
               <DialogHeader><DialogTitle>Parcelamento no cartão</DialogTitle></DialogHeader>
               <DialogForm
                 onSubmit={installmentForm.handleSubmit(async (data) => {
+                  // Pela data da compra o backend calcula as parcelas pagas e o dia.
+                  const { purchaseDate, ...rest } = withoutPaid(data);
                   await api.post('/installment-plans', {
-                    ...data,
+                    ...rest,
+                    ...(purchaseDate ? { purchaseDate } : { installmentsPaid: data.installmentsPaid }),
                     startMonthId: selectedMonthId,
                     budgetTemplateId: data.budgetTemplateId ?? null,
                   });
@@ -644,14 +675,20 @@ export default function DespesasPage() {
                   installmentForm.reset();
                   setDialog(null);
                 })}
-                footer={<Button type="submit" className="w-full" disabled={!installmentForm.watch('paymentMethodId')}>Salvar</Button>}
+                footer={<Button type="submit" className="w-full" disabled={!installmentForm.watch('paymentMethodId') || !installmentPreviewOk}>Salvar</Button>}
               >
 
                 <div className="space-y-2"><Label>Nome</Label><Input {...installmentForm.register('name')} /></div>
                 <EntrySuggestionSync form={installmentForm} type="installment" fields={{ category: 'budgetTemplateId', paymentMethod: 'paymentMethodId' }} methods={methods ?? []} methodType="credit" />
                 <div className="space-y-2"><Label>Total de parcelas</Label><Input type="number" {...installmentForm.register('totalInstallments')} /></div>
                 <div className="space-y-2"><Label>Valor da parcela</Label><FormCurrencyInput control={installmentForm.control} name="installmentAmount" placeholder="0,00" /></div>
-                <div className="space-y-2"><Label>Parcelas já pagas</Label><Input type="number" {...installmentForm.register('installmentsPaid')} /></div>
+                <PurchaseDateField
+                  inputProps={installmentForm.register('purchaseDate')}
+                  value={installmentForm.watch('purchaseDate')}
+                  totalInstallments={Number(installmentForm.watch('totalInstallments') ?? 0)}
+                  screenMonth={selectedMonth}
+                  card={installmentCard}
+                />
                 <PaymentMethodField
                   methods={methods ?? []}
                   typeFilter="credit"
@@ -667,7 +704,7 @@ export default function DespesasPage() {
                   value={installmentForm.watch('budgetTemplateId')}
                   onChange={(v) => installmentForm.setValue('budgetTemplateId', v)}
                 />
-                <EntryExtrasFields form={installmentForm} recurring layout="inline" />
+                <EntryExtrasFields form={installmentForm} recurring layout="inline" hideDay />
               </DialogForm>
             </DialogContent>
           </Dialog>
@@ -731,7 +768,11 @@ export default function DespesasPage() {
                         entry={p}
                         recurring
                         hideDay
-                        prefix={[p.paymentMethod?.name, installmentProgressLabel(p, selectedMonthId)]}
+                        prefix={[
+                          p.paymentMethod?.name,
+                          installmentProgressLabel(p, selectedMonthId),
+                          p.purchaseDate ? `compra em ${p.purchaseDate.split('-').reverse().join('/')}` : null,
+                        ]}
                       />
                     }
                     badges={p.budgetTemplate ? <CategoryChip name={p.budgetTemplate.name} /> : null}
@@ -1120,8 +1161,10 @@ export default function DespesasPage() {
           {editTarget?.type === 'installment' && (
             <DialogForm
               onSubmit={installmentForm.handleSubmit(async (data) => {
+                const { purchaseDate, ...rest } = withoutPaid(data);
                 await api.patch(`/installment-plans/${editTarget.id}`, {
-                  ...withoutPaid(data),
+                  ...rest,
+                  ...(purchaseDate ? { purchaseDate } : {}),
                   budgetTemplateId: data.budgetTemplateId ?? null,
                   monthId: selectedMonthId,
                   applyTo,
@@ -1129,7 +1172,7 @@ export default function DespesasPage() {
                 invalidate();
                 setEditTarget(null);
               })}
-                footer={<Button type="submit" className="w-full" disabled={!installmentForm.watch('paymentMethodId')}>Salvar alterações</Button>}
+                footer={<Button type="submit" className="w-full" disabled={!installmentForm.watch('paymentMethodId') || (!!installmentForm.watch('purchaseDate') && installmentForm.watch('purchaseDate') !== editedInstallment?.purchaseDate && !installmentPreviewOk)}>Salvar alterações</Button>}
               >
 
               <div className="space-y-2"><Label>Nome</Label><Input {...installmentForm.register('name')} /></div>
@@ -1138,7 +1181,21 @@ export default function DespesasPage() {
               {amountEdited(installmentForm.watch('installmentAmount'), editStartAmount) && (
                 <ApplyToField value={applyTo} onChange={setApplyTo} />
               )}
-              <PaidInstallmentsNote paid={Number(installmentForm.watch('installmentsPaid') ?? 0)} />
+              <PurchaseDateField
+                inputProps={installmentForm.register('purchaseDate')}
+                value={installmentForm.watch('purchaseDate')}
+                totalInstallments={Number(installmentForm.watch('totalInstallments') ?? 0) - (editedInstallment?.anticipatedInstallments ?? 0)}
+                screenMonth={selectedMonth}
+                card={installmentCard}
+                hint={
+                  editedInstallment?.seriesStartYear && editedInstallment.seriesStartMonth
+                    ? `Início em ${monthShortLabel({ year: editedInstallment.seriesStartYear, month: editedInstallment.seriesStartMonth })}. Informe a data da compra para o app calcular o dia e as faturas.`
+                    : 'Informe a data da compra para o app calcular a parcela do mês e as faturas.'
+                }
+              />
+              {!installmentForm.watch('purchaseDate') && (
+                <PaidInstallmentsNote paid={Number(installmentForm.watch('installmentsPaid') ?? 0)} />
+              )}
               <PaymentMethodField
                 methods={methods ?? []}
                 typeFilter="credit"
@@ -1154,7 +1211,7 @@ export default function DespesasPage() {
                   value={installmentForm.watch('budgetTemplateId')}
                   onChange={(v) => installmentForm.setValue('budgetTemplateId', v)}
                 />
-              <EntryExtrasFields form={installmentForm} recurring layout="inline" />
+              <EntryExtrasFields form={installmentForm} recurring layout="inline" hideDay={!!installmentForm.watch('purchaseDate')} />
               </DialogForm>
           )}
 
