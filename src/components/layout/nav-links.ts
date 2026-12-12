@@ -5,6 +5,7 @@ import {
   Calculator,
   Building2,
   CalendarDays,
+  CalendarClock,
   CalendarRange,
   Crown,
   FileUp,
@@ -61,6 +62,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Visão',
     links: [
       { href: '/dashboard', label: 'Resumo', icon: LayoutDashboard },
+      { href: '/dashboard/meses', label: 'Meses', icon: CalendarClock },
       { href: '/dashboard/relatorios', label: 'Relatórios', icon: BarChart3 },
       { href: '/dashboard/fluxo', label: 'Fluxo de caixa', icon: CalendarDays },
       { href: '/dashboard/patrimonio', label: 'Patrimônio', icon: Scale },
