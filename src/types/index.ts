@@ -1641,3 +1641,30 @@ export interface PocketMovementItem {
 export interface PocketDetail extends Pocket {
   movements: PocketMovementItem[];
 }
+
+/** Uma compra dentro da fatura do cartão. */
+export interface CardBillItem {
+  id: string;
+  source: CashFlowSource;
+  name: string;
+  amount: number;
+  /** Data da compra (AAAA-MM-DD), ou null quando o lançamento não tem dia. */
+  purchaseDate: string | null;
+  /** Mês do lançamento (AAAA-MM). */
+  entryMonth: string;
+  paid: boolean;
+}
+
+/** Fatura do cartão do mês (a mesma que entra no fluxo pelo modo do cartão), com as datas reais. */
+export interface CardBill {
+  card: Pick<PaymentMethod, 'id' | 'name' | 'closingDay' | 'dueDay'> & { cashFlowMode: 'purchase_month' | 'bill_month' };
+  /** Mês do fechamento (AAAA-MM). */
+  cycle: string;
+  closingDate: string | null;
+  dueDate: string | null;
+  status: 'open' | 'closed' | 'paid';
+  total: number;
+  openTotal: number;
+  paidTotal: number;
+  items: CardBillItem[];
+}

@@ -6,6 +6,7 @@ import { existedInMonth } from '@/lib/year-month';
 import { defaultPurchaseDate, monthShortLabel, purchasePreview } from '@/lib/card-bills';
 import { todayInSaoPaulo } from '@/lib/today-sp';
 import { PurchaseDateField } from '@/components/despesas/purchase-date-field';
+import { CardBillsTab } from '@/components/despesas/card-bills-tab';
 import { useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
@@ -77,6 +78,7 @@ const EXPENSE_TABS = [
   { value: 'parceladas', label: 'Parceladas' },
   { value: 'assinaturas', label: 'Assinaturas' },
   { value: 'financiamentos', label: 'Financiamentos' },
+  { value: 'cartoes', label: 'Cartões' },
 ] as const;
 
 type ExpenseTab = (typeof EXPENSE_TABS)[number]['value'];
@@ -1097,6 +1099,10 @@ export default function DespesasPage() {
             )}
             </div>
           )}
+        </TabsContent>
+
+        <TabsContent value="cartoes" className="space-y-4 pt-4 sm:pt-5">
+          {expenseTab === 'cartoes' && <CardBillsTab monthId={selectedMonthId} />}
         </TabsContent>
       </Tabs>
 

@@ -344,7 +344,7 @@ export function SummaryCards({ summary }: { summary: MonthSummary }) {
         items={creditCardItems}
         total={summary.creditCardBill.total}
         valueColor="text-brand-700 dark:text-brand-300"
-        href="/dashboard/despesas"
+        href="/dashboard/despesas?tab=cartoes"
         emptyMessage="Nenhum lançamento pendente no cartão"
       />
 
