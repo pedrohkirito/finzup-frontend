@@ -1006,6 +1006,8 @@ export interface CashFlowMovement {
   scope: FinanceScope | 'mixed';
   bankAccountId: string | null;
   paid?: boolean;
+  /** Só na fatura paga: os itens não têm conta, então o pagamento não saiu de nenhum saldo. */
+  missingAccount?: boolean;
   creditCardId?: string;
   items?: CashFlowMovement[];
   /** Só nos itens de uma fatura: mês em que foi lançado (AAAA-MM). */

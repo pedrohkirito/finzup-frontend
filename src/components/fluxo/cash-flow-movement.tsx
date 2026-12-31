@@ -60,7 +60,10 @@ function transferRoute(movement: CashFlowMovement, accountNames?: Map<string, st
 function dotColor(movement: CashFlowMovement) {
   if (movement.direction === 'internal' || movement.source === 'transfer') return 'bg-sky-500';
   if (movement.direction === 'in') return 'bg-emerald-500';
-  if (movement.source === 'credit_card_bill') return movement.paid ? 'bg-emerald-500' : 'bg-violet-500';
+  if (movement.source === 'credit_card_bill') {
+    if (movement.paid) return movement.missingAccount ? 'bg-amber-500' : 'bg-emerald-500';
+    return 'bg-violet-500';
+  }
   return 'bg-orange-500';
 }
 
@@ -102,7 +105,11 @@ export function CashFlowMovementRow({
   const meta = (
     route
       ? [sourceLabel(movement), route, movement.direction === 'internal' ? 'não muda o saldo' : null]
-      : [sourceLabel(movement), accountName]
+      : [
+          sourceLabel(movement),
+          accountName,
+          movement.missingAccount ? 'não saiu do saldo: falta a conta' : null,
+        ]
   )
     .filter(Boolean)
     .join(' · ');

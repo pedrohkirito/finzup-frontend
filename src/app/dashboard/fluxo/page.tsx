@@ -324,8 +324,9 @@ export default function FluxoDeCaixaPage() {
             </span>
             <span className="block">
               A fatura <strong>em aberto</strong> sai do caixa no vencimento. O que já foi marcado como pago aparece como <strong>Fatura paga</strong> no
-              dia do pagamento, só como informação: o valor não entra no saldo nem nas saídas (o pagamento real é a despesa ou o extrato que
-              você lançou). Em cada dia, os itens do mesmo cartão ficam juntos numa linha só; toque nela para ver os itens. Use <strong>Marcar
+              dia do pagamento e sai do saldo da conta escolhida no pagamento. Item pago sem conta fica só como informação (não entra no
+              saldo) e aparece com o aviso <strong>falta a conta</strong>. Não lance o pagamento da fatura como despesa, senão ele conta duas
+              vezes. Em cada dia, os itens do mesmo cartão ficam juntos numa linha só; toque nela para ver os itens. Use <strong>Marcar
               fatura como paga</strong> na fatura em aberto, com a data em que o pagamento saiu da conta — funciona mesmo se o mês da compra já
               estiver fechado. Cada mês começa do zero, então o saldo aqui pode ser diferente do saldo da sua conta e do Resumo.
             </span>
