@@ -26,7 +26,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CreditPaymentToggle } from '@/components/despesas/credit-payment-toggle';
 import { ItemActions } from '@/components/despesas/item-actions';
 import { ExpenseCardLayout } from '@/components/despesas/expense-card-layout';
-import { installmentProgressLabel } from '@/components/despesas/installment-progress';
+import {
+  installmentProgressLabel,
+  isInstallmentPlanSettled,
+  mergeReorderedSubset,
+  splitInstallmentPlansForMonth,
+} from '@/components/despesas/installment-progress';
 import { AnticipateInstallmentsSection } from '@/components/despesas/anticipate-installments-dialog';
 import { SortableList } from '@/components/despesas/sortable-list';
 import { PaymentMethodField } from '@/components/payment-methods/payment-method-field';
@@ -44,7 +49,7 @@ import type {
   PaymentMethod,
   MonthSummary,
 } from '@/types';
-import { Plus } from 'lucide-react';
+import { ChevronRight, Plus } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
 import { ListRowsSkeleton } from '@/components/layout/page-skeletons';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -339,6 +344,89 @@ export default function DespesasPage() {
       });
     }
     setEditTarget({ type, id: item.id });
+  };
+
+  const installmentLists = splitInstallmentPlansForMonth(installments ?? [], selectedMonthId);
+
+  const renderInstallmentPlan = (p: InstallmentPlan) => {
+    const monthEntry = p.installmentEntries?.find((e) => e.financialMonthId === selectedMonthId);
+    const isCredit = p.paymentMethod?.type === 'credit';
+    const isPaid = !!monthEntry?.paidAt;
+    const settled = isInstallmentPlanSettled(p);
+
+    const setPaid = async (paid: boolean) => {
+      if (!monthEntry || paid === isPaid) return;
+      const key = ['installments'] as const;
+      const previous = queryClient.getQueryData<InstallmentPlan[]>(key);
+      const paidAt = paid ? new Date().toISOString() : null;
+      queryClient.setQueryData<InstallmentPlan[]>(key, (old) =>
+        old?.map((plan) =>
+          plan.id !== p.id
+            ? plan
+            : {
+                ...plan,
+                installmentEntries: plan.installmentEntries?.map((entry) =>
+                  entry.id === monthEntry.id ? { ...entry, paidAt } : entry,
+                ),
+              },
+        ),
+      );
+      try {
+        await api.patch(`/installment-plans/entries/${monthEntry.id}/paid`, { paid });
+        invalidate();
+      } catch (error) {
+        queryClient.setQueryData(key, previous);
+        throw error;
+      }
+    };
+
+    return (
+      <ExpenseCardLayout
+        title={p.name}
+        meta={
+          <EntryExtrasMeta
+            entry={p}
+            recurring
+            hideDay
+            prefix={[
+              p.paymentMethod?.name,
+              installmentProgressLabel(p, selectedMonthId),
+              p.purchaseDate ? `compra em ${p.purchaseDate.split('-').reverse().join('/')}` : null,
+            ]}
+          />
+        }
+        badges={p.budgetTemplate ? <CategoryChip name={p.budgetTemplate.name} /> : null}
+        amount={
+          <SignedAmount
+            tone={expenseAmountTone(!!monthEntry && isCredit, isPaid)}
+            value={Number(monthEntry?.amount ?? p.installmentAmount)}
+            suffix={!monthEntry && !settled ? <span className="ml-0.5 text-xs font-medium text-slate-400">/mês</span> : null}
+          />
+        }
+        status={
+          monthEntry && isCredit ? (
+            <CreditPaymentToggle
+              isPaid={isPaid}
+              isMonthOpen={!!isMonthOpen}
+              onChange={setPaid}
+            />
+          ) : null
+        }
+        actions={
+          <ItemActions
+            itemName={p.name}
+            confirmTitle="Remover despesa"
+            onEdit={() => openEdit('installment', p)}
+            onDelete={async () => {
+              await api.delete(`/installment-plans/${p.id}`);
+              invalidate();
+            }}
+          />
+        }
+      >
+        <AnticipateInstallmentsSection plan={p} methods={methods ?? []} onChanged={invalidate} />
+      </ExpenseCardLayout>
+    );
   };
 
   return (
@@ -726,91 +814,36 @@ export default function DespesasPage() {
               }
             />
           )}
-          {installments && installments.length > 0 && (
+          {installmentLists.current.length > 0 && (
             <DatedEntryList
-              items={installments}
-              onReorder={(items) => reorder(['installments'], '/installment-plans/reorder', items)}
+              items={installmentLists.current}
+              onReorder={(items) =>
+                reorder(['installments'], '/installment-plans/reorder', mergeReorderedSubset(installments ?? [], items))
+              }
             >
-              {(p) => {
-                const monthEntry = p.installmentEntries?.find((e) => e.financialMonthId === selectedMonthId);
-                const isCredit = p.paymentMethod?.type === 'credit';
-                const isPaid = !!monthEntry?.paidAt;
-
-                const setPaid = async (paid: boolean) => {
-                  if (!monthEntry || paid === isPaid) return;
-                  const key = ['installments'] as const;
-                  const previous = queryClient.getQueryData<InstallmentPlan[]>(key);
-                  const paidAt = paid ? new Date().toISOString() : null;
-                  queryClient.setQueryData<InstallmentPlan[]>(key, (old) =>
-                    old?.map((plan) =>
-                      plan.id !== p.id
-                        ? plan
-                        : {
-                            ...plan,
-                            installmentEntries: plan.installmentEntries?.map((entry) =>
-                              entry.id === monthEntry.id ? { ...entry, paidAt } : entry,
-                            ),
-                          },
-                    ),
-                  );
-                  try {
-                    await api.patch(`/installment-plans/entries/${monthEntry.id}/paid`, { paid });
-                    invalidate();
-                  } catch (error) {
-                    queryClient.setQueryData(key, previous);
-                    throw error;
-                  }
-                };
-
-                return (
-                  <ExpenseCardLayout
-                    title={p.name}
-                    meta={
-                      <EntryExtrasMeta
-                        entry={p}
-                        recurring
-                        hideDay
-                        prefix={[
-                          p.paymentMethod?.name,
-                          installmentProgressLabel(p, selectedMonthId),
-                          p.purchaseDate ? `compra em ${p.purchaseDate.split('-').reverse().join('/')}` : null,
-                        ]}
-                      />
-                    }
-                    badges={p.budgetTemplate ? <CategoryChip name={p.budgetTemplate.name} /> : null}
-                    amount={
-                      <SignedAmount
-                        tone={expenseAmountTone(!!monthEntry && isCredit, isPaid)}
-                        value={Number(monthEntry?.amount ?? p.installmentAmount)}
-                        suffix={!monthEntry ? <span className="ml-0.5 text-xs font-medium text-slate-400">/mês</span> : null}
-                      />
-                    }
-                    status={
-                      monthEntry && isCredit ? (
-                        <CreditPaymentToggle
-                          isPaid={isPaid}
-                          isMonthOpen={!!isMonthOpen}
-                          onChange={setPaid}
-                        />
-                      ) : null
-                    }
-                    actions={
-                      <ItemActions
-                        itemName={p.name}
-                        confirmTitle="Remover despesa"
-                        onEdit={() => openEdit('installment', p)}
-                        onDelete={async () => {
-                          await api.delete(`/installment-plans/${p.id}`);
-                          invalidate();
-                        }}
-                      />
-                    }
-                  >
-                    <AnticipateInstallmentsSection plan={p} methods={methods ?? []} onChanged={invalidate} />
-                  </ExpenseCardLayout>
-                );
-              }}
+              {renderInstallmentPlan}
             </DatedEntryList>
+          )}
+          {installments && installments.length > 0 && installmentLists.current.length === 0 && (
+            <EmptyEntries message="Nenhum parcelamento com parcela a pagar." />
+          )}
+          {installmentLists.settled.length > 0 && (
+            <details className="group">
+              <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-slate-600">
+                <ChevronRight className="h-4 w-4 transition-transform group-open:rotate-90" />
+                Quitados ({installmentLists.settled.length})
+              </summary>
+              <div className="pt-2">
+                <DatedEntryList
+                  items={installmentLists.settled}
+                  onReorder={(items) =>
+                    reorder(['installments'], '/installment-plans/reorder', mergeReorderedSubset(installments ?? [], items))
+                  }
+                >
+                  {renderInstallmentPlan}
+                </DatedEntryList>
+              </div>
+            </details>
           )}
         </TabsContent>
 
